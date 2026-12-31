@@ -77,6 +77,7 @@ CPU	CPU
 Cable	Kabel
 Cable clamp rail	Szyna mocująca kable
 Cable core	Żyła kabla
+Cable definition	Definicja kabla
 Cable duct	Kanał kablowy
 Cable overview	Przegląd kabli
 Cable tag	Oznaczenie kabla
@@ -100,6 +101,7 @@ Centre point	Środek
 Centred	Wyśrodkowane
 Certificates	Certyfikaty
 Change	Zmiana
+Changed	Zmieniono
 Changing the data or the results afterwards takes the signature away.	Późniejsza zmiana danych lub wyników usuwa podpis.
 Channel	Kanał
 Characteristic	Charakterystyka
@@ -251,6 +253,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 ERP number	Numer ERP
 Earth electrode resistance RA (Ω)	Rezystancja uziemienia RA (Ω)
 Edit	Edycja
+Edit cover sheet layout	Edytuj układ strony tytułowej
 Editor	Redaktor
 Electrical	Elektryczne
 Electrical engineering	Elektrotechnika
@@ -305,6 +308,7 @@ Fluid device	Urządzenie płynowe
 Fluid device groups	Grupy urządzeń płynowych
 Fluid netlist	Lista sieci płynowych
 Format	Format
+Forms and frames	Formularze i ramki
 Frame	Ramka
 Frequency	Częstotliwość
 Frequency converter	Przemiennik częstotliwości
@@ -384,6 +388,7 @@ Invalid segment name: {}	Nieprawidłowa nazwa segmentu: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Nie jest powiązany z właścicielami tych nazw ani przez nich zatwierdzony lub sponsorowany.
 Italic	Kursywa
 Item ids (default: the whole page)	Identyfikatory elementów (domyślnie: cała strona)
+Item number	Numer elementu
 Items	Elementy
 Its MPP tracker (input), from 1	Jego tracker MPP (wejście), od 1
 Job	Zlecenie
@@ -484,6 +489,7 @@ Mounted	Zamontowane
 Mounting	Montaż
 Mounting data	Dane montażowe
 Mounting holes	Otwory montażowe
+Mounting layout	Plan montażu
 Mounting layout {}	Plan montażu {}
 Mounting plate	Płyta montażowa
 Mounting rail	Szyna montażowa
@@ -594,7 +600,6 @@ Number of cables	Liczba kabli
 Number of down conductors (0: as many as the class needs for the walls)	Liczba przewodów odprowadzających (0: tyle, ile klasa wymaga dla ścian)
 Number of pieces	Liczba sztuk
 Number the sections 1, 2, 3 … on every level first	Najpierw numeruj sekcje 1, 2, 3 … na każdym poziomie
-Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Numeruje oznaczenia urządzeń według struktury i litery kodu w kolejności schematu (strona, kolumna, od góry do dołu)
 OK	OK
 Object	Obiekt
 Off	Wył.
@@ -614,6 +619,7 @@ Option {}	Opcja {}
 Option {}: {} is not one of its choices	Opcja {}: {} nie jest jedną z jej wartości do wyboru
 Order number	Numer zamówieniowy
 Orientation	Orientacja
+Origin	Pochodzenie
 Other	Inne
 Other aspect	Inny aspekt
 Outer diameter	Średnica zewnętrzna
@@ -642,6 +648,7 @@ Page name as shown by list_pages	Nazwa strony w postaci wyświetlanej przez list
 Page name as shown by list_pages (default: all pages)	Nazwa strony wyświetlana przez list_pages (domyślnie: wszystkie strony)
 Page name {} is used more than once: cross references are ambiguous	Nazwa strony {} jest używana więcej niż raz: odsyłacze są niejednoznaczne
 Page names, separated by ','	Nazwy stron, rozdzielone znakiem ','
+Page numbers already used there: {}	Numery stron już tam używane: {}
 Page properties	Właściwości strony
 Page templates	Szablony stron
 Page to put it under	Strona, pod którą go umieścić
@@ -727,6 +734,7 @@ Product top group	Grupa główna produktów
 Profile	Profil
 Project	Projekt
 Project data	Dane projektu
+Project imports	Importy projektów
 Project languages	Języki projektu
 Project logo	Logo projektu
 Project management	Zarządzanie projektami
@@ -787,6 +795,7 @@ Remove the reference point	Usuń punkt odniesienia
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	Usunięto {} wpisów historii i {} plików; baza danych ma {} MB zamiast {} MB
 Removes the point	Usuwa punkt
 Rename the devices whose letters do not fit the scheme	Zmień nazwy urządzeń, których litery nie pasują do systemu
+Renumbers the device tags per structure and identifying letter in schematic order	Numeruje oznaczenia urządzeń według struktury i litery kodu w kolejności schematu
 Repair	Naprawa
 Repeat	Powtórz
 Report	Raport
@@ -822,6 +831,7 @@ Round	Okrągły
 Route	Prowadź
 Routing	Prowadzenie
 Routing rules	Reguły prowadzenia
+Row by row (left to right, then down) instead of column by column (top to bottom, then right)	Wierszami (od lewej do prawej, potem w dół) zamiast kolumnami (od góry do dołu, potem w prawo)
 Rows of modules (east-west: rows of pairs)	Rzędy modułów (wschód-zachód: rzędy par)
 Rule	Reguła
 Rule set	Zestaw reguł
@@ -1041,6 +1051,7 @@ Update	Aktualizuj
 Upload	Prześlij
 Uploading {}…	Przesyłanie {}…
 Use	Przeznaczenie
+Used	Użyte
 User	Użytkownik
 User name	Nazwa użytkownika
 Users	Użytkownicy

@@ -77,6 +77,7 @@ CPU	CPU
 Cable	Cabo
 Cable clamp rail	Trilho de fixação de cabos
 Cable core	Veia do cabo
+Cable definition	Definição de cabo
 Cable duct	Canaleta
 Cable overview	Visão geral de cabos
 Cable tag	Identificador do cabo
@@ -100,6 +101,7 @@ Centre point	Centro
 Centred	Centralizado
 Certificates	Certificados
 Change	Alteração
+Changed	Alterado
 Changing the data or the results afterwards takes the signature away.	Alterar depois os dados ou os resultados remove a assinatura.
 Channel	Canal
 Characteristic	Característica
@@ -248,6 +250,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 ERP number	Número ERP
 Earth electrode resistance RA (Ω)	Resistência do eletrodo de aterramento RA (Ω)
 Edit	Editar
+Edit cover sheet layout	Editar layout da folha de rosto
 Editor	Editor
 Electrical	Elétrico
 Electrical engineering	Engenharia elétrica
@@ -301,6 +304,7 @@ Fluid device	Dispositivo de fluido
 Fluid device groups	Grupos de dispositivos de fluido
 Fluid netlist	Lista de redes de fluido
 Format	Formato
+Forms and frames	Formulários e molduras
 Frame	Moldura
 Frequency	Frequência
 Frequency converter	Inversor de frequência
@@ -380,6 +384,7 @@ Invalid segment name: {}	Nome de segmento inválido: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Ele não é afiliado, endossado nem patrocinado pelos proprietários desses nomes.
 Italic	Itálico
 Item ids (default: the whole page)	IDs dos itens (padrão: a página inteira)
+Item number	Número de item
 Items	Itens
 Its MPP tracker (input), from 1	O seu rastreador MPP (entrada), a partir de 1
 Job	Ordem de serviço
@@ -480,6 +485,7 @@ Mounted	Montado
 Mounting	Montagem
 Mounting data	Dados de montagem
 Mounting holes	Furos de fixação
+Mounting layout	Layout de montagem
 Mounting layout {}	Layout de montagem {}
 Mounting plate	Placa de montagem
 Mounting rail	Trilho de montagem
@@ -590,7 +596,6 @@ Number of cables	Número de cabos
 Number of down conductors (0: as many as the class needs for the walls)	Número de descidas (0: tantas quanto a classe exige para as paredes)
 Number of pieces	Número de peças
 Number the sections 1, 2, 3 … on every level first	Numerar primeiro as seções 1, 2, 3 … em cada nível
-Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Numera os identificadores de dispositivo por estrutura e letra de identificação na ordem do esquema elétrico (página, coluna, de cima para baixo)
 OK	OK
 Object	Objeto
 Off	Desativado
@@ -610,6 +615,7 @@ Option {}	Opção {}
 Option {}: {} is not one of its choices	Opção {}: {} não é uma de suas opções
 Order number	Número de pedido
 Orientation	Orientação
+Origin	Origem
 Other	Outro
 Other aspect	Outro aspecto
 Outer diameter	Diâmetro externo
@@ -638,6 +644,7 @@ Page name as shown by list_pages	Nome da página conforme exibido por list_pages
 Page name as shown by list_pages (default: all pages)	Nome da página conforme mostrado por list_pages (padrão: todas as páginas)
 Page name {} is used more than once: cross references are ambiguous	O nome de página {} é usado mais de uma vez: as referências cruzadas são ambíguas
 Page names, separated by ','	Nomes de página, separados por ','
+Page numbers already used there: {}	Números de página já usados lá: {}
 Page properties	Propriedades da página
 Page templates	Modelos de página
 Page to put it under	Página sob a qual posicioná-lo
@@ -723,6 +730,7 @@ Product top group	Grupo principal de produtos
 Profile	Perfil
 Project	Projeto
 Project data	Dados do projeto
+Project imports	Importações de projetos
 Project languages	Idiomas do projeto
 Project logo	Logotipo do projeto
 Project management	Gerenciamento de projetos
@@ -783,6 +791,7 @@ Remove the reference point	Remover o ponto de referência
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	{} entradas de histórico e {} arquivos removidos; o banco de dados tem {} MB em vez de {} MB
 Removes the point	Remove o ponto
 Rename the devices whose letters do not fit the scheme	Renomear os dispositivos cujas letras não estão de acordo com o esquema
+Renumbers the device tags per structure and identifying letter in schematic order	Numera os identificadores de dispositivo por estrutura e letra de identificação na ordem do esquema elétrico
 Repair	Reparo
 Repeat	Repetir
 Report	Relatório
@@ -818,6 +827,7 @@ Round	Redondo
 Route	Rotear
 Routing	Roteamento
 Routing rules	Regras de roteamento
+Row by row (left to right, then down) instead of column by column (top to bottom, then right)	Linha por linha (da esquerda para a direita, depois para baixo) em vez de coluna por coluna (de cima para baixo, depois para a direita)
 Rows of modules (east-west: rows of pairs)	Fileiras de módulos (leste-oeste: fileiras de pares)
 Rule	Regra
 Rule set	Conjunto de regras
@@ -1037,6 +1047,7 @@ Update	Atualizar
 Upload	Enviar
 Uploading {}…	Enviando {}…
 Use	Uso
+Used	Usado
 User	Usuário
 User name	Nome de usuário
 Users	Usuários

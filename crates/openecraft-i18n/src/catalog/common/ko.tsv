@@ -75,6 +75,7 @@ CPU	CPU
 Cable	케이블
 Cable clamp rail	케이블 고정 레일
 Cable core	케이블 심선
+Cable definition	케이블 정의
 Cable duct	케이블 덕트
 Cable overview	케이블 개요
 Cable tag	케이블 태그
@@ -96,6 +97,7 @@ Centre point	중심
 Centred	가운데
 Certificates	인증서
 Change	변경
+Changed	변경됨
 Changing the data or the results afterwards takes the signature away.	나중에 데이터나 결과를 변경하면 서명이 취소됩니다.
 Channel	채널
 Characteristic	특성
@@ -240,6 +242,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 ERP number	ERP 번호
 Earth electrode resistance RA (Ω)	접지 전극 저항 RA (Ω)
 Edit	편집
+Edit cover sheet layout	표지 레이아웃 편집
 Editor	편집자
 Electrical	전기
 Electrical engineering	전기 공학
@@ -293,6 +296,7 @@ Fluid device	유체 장치
 Fluid device groups	유체 장치 그룹
 Fluid netlist	유체 네트 목록
 Format	형식
+Forms and frames	양식 및 프레임
 Frame	프레임
 Frequency	주파수
 Frequency converter	주파수 변환기
@@ -370,6 +374,7 @@ Invalid segment name: {}	잘못된 세그먼트 이름: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	이 이름들의 소유자와 제휴하지 않았으며 그들의 승인이나 후원을 받지 않았습니다.
 Italic	기울임꼴
 Item ids (default: the whole page)	항목 ID(기본값: 페이지 전체)
+Item number	항목 번호
 Items	항목
 Its MPP tracker (input), from 1	해당 MPP 트래커 (입력), 1부터
 Job	작업
@@ -470,6 +475,7 @@ Mounted	장착됨
 Mounting	장착
 Mounting data	장착 데이터
 Mounting holes	장착 구멍
+Mounting layout	장착 레이아웃
 Mounting layout {}	장착 레이아웃 {}
 Mounting plate	장착 플레이트
 Mounting rail	장착 레일
@@ -578,7 +584,6 @@ Number of cables	케이블 수
 Number of down conductors (0: as many as the class needs for the walls)	인하 도선 수 (0: 등급이 벽에 요구하는 만큼)
 Number of pieces	부품 수
 Number the sections 1, 2, 3 … on every level first	먼저 각 수준의 구역에 1, 2, 3 … 번호 매기기
-Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	구조 및 식별 문자별로 회로도 순서(페이지, 열, 위에서 아래)에 따라 장치 태그에 번호를 매깁니다
 OK	OK
 Object	개체
 Off	끄기
@@ -598,6 +603,7 @@ Option {}	옵션 {}
 Option {}: {} is not one of its choices	옵션 {0}: {1}은(는) 선택 항목에 없습니다
 Order number	주문 번호
 Orientation	방향
+Origin	출처
 Other	기타
 Other aspect	기타 측면
 Outer diameter	외경
@@ -626,6 +632,7 @@ Page name as shown by list_pages	list_pages에 표시된 페이지 이름
 Page name as shown by list_pages (default: all pages)	list_pages에 표시되는 페이지 이름(기본값: 모든 페이지)
 Page name {} is used more than once: cross references are ambiguous	페이지 이름 {}이(가) 두 번 이상 사용되었습니다. 상호 참조가 모호합니다
 Page names, separated by ','	페이지 이름(','로 구분)
+Page numbers already used there: {}	그곳에서 이미 사용 중인 페이지 번호: {}
 Page properties	페이지 속성
 Page templates	페이지 템플릿
 Page to put it under	아래에 놓을 페이지
@@ -711,6 +718,7 @@ Product top group	제품 상위 그룹
 Profile	프로필
 Project	프로젝트
 Project data	프로젝트 데이터
+Project imports	프로젝트 가져오기
 Project languages	프로젝트 언어
 Project logo	프로젝트 로고
 Project management	프로젝트 관리
@@ -769,6 +777,7 @@ Remove the lightning protection system	피뢰 시스템 삭제
 Remove the reference point	기준점 제거
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	기록 항목 {}개와 파일 {}개를 제거했습니다. 데이터베이스 크기는 {} MB입니다(이전 {} MB)
 Rename the devices whose letters do not fit the scheme	문자가 스키마에 맞지 않는 장치 이름 바꾸기
+Renumbers the device tags per structure and identifying letter in schematic order	구조 및 식별 문자별로 회로도 순서에 따라 장치 태그에 번호를 매깁니다
 Repair	수리
 Repeat	반복
 Report	보고서
@@ -804,6 +813,7 @@ Round	원형
 Route	경로 설정
 Routing	배선 경로
 Routing rules	배선 경로 규칙
+Row by row (left to right, then down) instead of column by column (top to bottom, then right)	열 단위(위에서 아래, 그다음 오른쪽) 대신 행 단위(왼쪽에서 오른쪽, 그다음 아래)
 Rows of modules (east-west: rows of pairs)	모듈 열 (동서 방향: 쌍의 열)
 Rule	규칙
 Rule set	규칙 세트
@@ -1019,6 +1029,7 @@ Update	업데이트
 Upload	업로드
 Uploading {}…	{} 업로드 중…
 Use	용도
+Used	사용됨
 User	사용자
 User name	사용자 이름
 Users	사용자

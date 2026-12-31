@@ -88,7 +88,10 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   (`<folder>.format<N>.bak`, eine Kopie des ganzen Ordners ohne `.git`, bei einem
   Projektordner oder geteilten Projekt) und schreibt danach das aktuelle Format; ältere
   Versionen von OpenECraft, auch die von Kollegen, können das konvertierte Projekt nicht
-  öffnen.
+  öffnen. Kann das Original nicht erhalten bleiben (kein Schreibzugriff auf den Ordner,
+  Datenträger voll), wird nichts geschrieben, und der Fehler nennt den Grund: Schreiben Sie
+  das Projekt mit `save_project --path` oder `convert_project --output` in einen anderen
+  Ordner; das Original bleibt unverändert.
   `--project` liest es, schreibt es aber ohne `--upgrade` nicht (`run_script` ebenso):
   Geben Sie das an oder konvertieren Sie es mit `convert_project`, das das Original
   ebenso aufbewahrt und einen Projektordner an Ort und Stelle konvertiert.
@@ -677,7 +680,16 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   ID mit Schlüssel, Typ, Auswahlwerten und Einheit. `--project` statt `--path` schreibt die
   Schemas eines Projekts, auch mit seinen eigenen Eigenschaftsdefinitionen, in sein
   `.cache/schemas/` und eine `.vscode/settings.json`, die jeder Datei ihr Schema zuordnet,
-  wenn der Ordner keine hat.
+  wenn der Ordner keine hat. `skill` schreibt die Skill-Sammlung für Agenten aus dem
+  Programm in einen Ordner (`--path`), für einen Agenten ohne das Repository: die Schritte,
+  um Projektdateien von Hand zu bearbeiten (`SKILL.md`), eine Kontextdatei mit einem Beispiel
+  und das Schema jeder Art von Datei sowie die Skripte, die ein Projekt prüfen. Führen Sie es
+  nach einem Update des Programms erneut aus: Abweichende Dateien des Skills werden ersetzt,
+  auch Ihre Änderungen darin, und in `replaced` genannt; andere Dateien bleiben, die in den
+  Ordnern des Skills werden in `other` genannt. Ein Ordner, der andere Dateien mit den Namen
+  des Skills hat, wird abgelehnt. `program` in der Antwort ist das Programm, das die Skripte
+  in `OPENECRAFT_CLI` brauchen, wenn `openecraft-cli` nicht im Pfad ist, wie bei einem
+  MCP-Bundle.
 
   ```bash
   openecraft-cli fmt --path plant --check
@@ -686,6 +698,7 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   openecraft-cli check_files --path plant
   openecraft-cli file_schemas --path schemas
   openecraft-cli file_schemas --project plant
+  openecraft-cli skill --path .claude/skills/openecraft-project-files
   ```
 
 - **Ein Lauf neben dem Editor.** Hat der Editor einen Projektordner geöffnet, ist er der

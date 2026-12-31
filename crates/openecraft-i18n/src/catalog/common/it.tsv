@@ -77,6 +77,7 @@ CPU	CPU
 Cable	Cavo
 Cable clamp rail	Barra fermacavi
 Cable core	Anima del cavo
+Cable definition	Definizione cavo
 Cable duct	Canalina
 Cable overview	Panoramica cavi
 Cable tag	Sigla cavo
@@ -100,6 +101,7 @@ Centre point	Centro
 Centred	Centrato
 Certificates	Certificati
 Change	Modifica
+Changed	Modificato
 Changing the data or the results afterwards takes the signature away.	Modificare in seguito i dati o i risultati toglie la firma.
 Channel	Canale
 Characteristic	Caratteristica
@@ -248,6 +250,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 ERP number	Numero ERP
 Earth electrode resistance RA (Ω)	Resistenza del dispersore RA (Ω)
 Edit	Modifica
+Edit cover sheet layout	Modifica layout della copertina
 Editor	Editor
 Electrical	Elettrico
 Electrical engineering	Elettrotecnica
@@ -301,6 +304,7 @@ Fluid device	Dispositivo fluidico
 Fluid device groups	Gruppi di dispositivi fluidici
 Fluid netlist	Netlist fluidica
 Format	Formato
+Forms and frames	Moduli e cornici
 Frame	Cornice
 Frequency	Frequenza
 Frequency converter	Convertitore di frequenza
@@ -380,6 +384,7 @@ Invalid segment name: {}	Nome del segmento non valido: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Non è affiliato, approvato o sponsorizzato dai proprietari di questi nomi.
 Italic	Corsivo
 Item ids (default: the whole page)	ID elementi (predefinito: l'intera pagina)
+Item number	Numero di elemento
 Items	Elementi
 Its MPP tracker (input), from 1	Il suo inseguitore MPP (ingresso), da 1
 Job	Commessa
@@ -480,6 +485,7 @@ Mounted	Montato
 Mounting	Montaggio
 Mounting data	Dati di montaggio
 Mounting holes	Fori di fissaggio
+Mounting layout	Layout di montaggio
 Mounting layout {}	Layout di montaggio {}
 Mounting plate	Piastra di montaggio
 Mounting rail	Guida di montaggio
@@ -590,7 +596,6 @@ Number of cables	Numero di cavi
 Number of down conductors (0: as many as the class needs for the walls)	Numero di calate (0: quante ne richiede la classe per i muri)
 Number of pieces	Numero di pezzi
 Number the sections 1, 2, 3 … on every level first	Numerare prima le sezioni 1, 2, 3 … a ogni livello
-Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Numera le sigle dispositivo per struttura e lettera identificativa nell'ordine dello schema (pagina, colonna, dall'alto verso il basso)
 OK	OK
 Object	Oggetto
 Off	Disattivato
@@ -610,6 +615,7 @@ Option {}	Opzione {}
 Option {}: {} is not one of its choices	Opzione {}: {} non è una delle sue scelte
 Order number	Codice d'ordine
 Orientation	Orientamento
+Origin	Origine
 Other	Altro
 Other aspect	Altro aspetto
 Outer diameter	Diametro esterno
@@ -638,6 +644,7 @@ Page name as shown by list_pages	Nome pagina come mostrato da list_pages
 Page name as shown by list_pages (default: all pages)	Nome della pagina come mostrato da list_pages (predefinito: tutte le pagine)
 Page name {} is used more than once: cross references are ambiguous	Il nome di pagina {} è usato più volte: i riferimenti incrociati sono ambigui
 Page names, separated by ','	Nomi delle pagine, separati da ','
+Page numbers already used there: {}	Numeri di pagina già usati lì: {}
 Page properties	Proprietà pagina
 Page templates	Modelli di pagina
 Page to put it under	Pagina sotto cui posizionarlo
@@ -723,6 +730,7 @@ Product top group	Gruppo prodotti principale
 Profile	Profilo
 Project	Progetto
 Project data	Dati di progetto
+Project imports	Importazioni di progetti
 Project languages	Lingue del progetto
 Project logo	Logo del progetto
 Project management	Gestione progetti
@@ -783,6 +791,7 @@ Remove the reference point	Rimuovi il punto di riferimento
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	Rimosse {} voci di cronologia e {} file; il database occupa {} MB invece di {} MB
 Removes the point	Rimuove il punto
 Rename the devices whose letters do not fit the scheme	Rinomina i dispositivi le cui lettere non sono conformi allo schema
+Renumbers the device tags per structure and identifying letter in schematic order	Numera le sigle dispositivo per struttura e lettera identificativa nell'ordine dello schema
 Repair	Riparazione
 Repeat	Ripeti
 Report	Report
@@ -818,6 +827,7 @@ Round	Rotondo
 Route	Instrada
 Routing	Instradamento
 Routing rules	Regole di instradamento
+Row by row (left to right, then down) instead of column by column (top to bottom, then right)	Riga per riga (da sinistra a destra, poi verso il basso) anziché colonna per colonna (dall'alto verso il basso, poi a destra)
 Rows of modules (east-west: rows of pairs)	File di moduli (est-ovest: file di coppie)
 Rule	Regola
 Rule set	Set di regole
@@ -1037,6 +1047,7 @@ Update	Aggiorna
 Upload	Carica
 Uploading {}…	Caricamento di {}…
 Use	Uso
+Used	Utilizzato
 User	Utente
 User name	Nome utente
 Users	Utenti

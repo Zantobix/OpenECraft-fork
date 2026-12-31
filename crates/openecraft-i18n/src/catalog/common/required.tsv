@@ -102,6 +102,7 @@ Cabinet	Schrank	Armoire	Armario
 Cable	Kabel	Câble	Cable
 Cable clamp rail	Kabelabfangschiene	Rail de fixation des câbles	Riel de sujeción de cables
 Cable core	Kabelader	Conducteur du câble	Conductor del cable
+Cable definition	Kabeldefinition	Définition de câble	Definición de manguera
 Cable duct	Kabelkanal	Goulotte	Canaleta
 Cable overview	Kabelübersicht	Vue d'ensemble des câbles	Resumen de cables
 Cable tag	Kabel-BMK	Repère du câble	Identificador del cable
@@ -128,6 +129,7 @@ Centred	Zentriert	Centré	Centrado
 Certificates	Zertifikate	Certificats	Certificados
 Change	Änderung	Modification	Cambio
 Change nothing: run the commands on a copy and answer with the changes they would make to each object	Nichts ändern: die Befehle auf einer Kopie ausführen und mit den Änderungen antworten, die sie an jedem Objekt vornehmen würden	Ne rien modifier : exécuter les commandes sur une copie et répondre avec les modifications qu'elles apporteraient à chaque objet	No cambiar nada: ejecutar los comandos en una copia y responder con los cambios que harían en cada objeto
+Changed	Geändert	Modifié	Modificado
 Changing the data or the results afterwards takes the signature away.	Werden Daten oder Ergebnisse danach geändert, entfällt die Unterschrift.	Modifier ensuite les données ou les résultats retire la signature.	Cambiar después los datos o los resultados retira la firma.
 Channel	Kanal	Canal	Canal
 Channel designation	Kanalbezeichnung	Désignation du canal	Designación del canal
@@ -289,10 +291,12 @@ Drive: device type	Antrieb: Gerätetyp	Entraînement : type d'appareil	Accionami
 Drives	Antriebe	Entraînements	Accionamientos
 EMC clearance	EMV-Abstand	Distance CEM	Distancia CEM
 EPLAN macro	EPLAN-Makro	Macro EPLAN	Macro de EPLAN
+EPLAN symbol libraries	EPLAN-Symbolbibliotheken	Bibliothèques de symboles EPLAN	Bibliotecas de símbolos de EPLAN
 EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is an independent project.	EPLAN, TIA Portal und andere Namen sind Marken ihrer Inhaber. OpenECraft ist ein unabhängiges Projekt.	EPLAN, TIA Portal et les autres noms sont des marques de leurs propriétaires. OpenECraft est un projet indépendant.	EPLAN, TIA Portal y otros nombres son marcas de sus propietarios. OpenECraft es un proyecto independiente.
 ERP number	ERP-Nummer	Numéro ERP	Número ERP
 Earth electrode resistance RA (Ω)	Erdungswiderstand RA (Ω)	Résistance de la prise de terre RA (Ω)	Resistencia del electrodo de tierra RA (Ω)
 Edit	Bearbeiten	Édition	Edición
+Edit cover sheet layout	Layout des Deckblatts bearbeiten	Modifier la mise en page de la page de garde	Editar el diseño de la portada
 Edit symbol	Symbol bearbeiten	Modifier le symbole	Editar símbolo
 Editor	Bearbeiter	Éditeur	Editor
 Electrical	Elektrisch	Électrique	Eléctrico
@@ -305,6 +309,7 @@ Email	E-Mail	E-mail	Correo electrónico
 Emergency stop	Not-Halt	Arrêt d'urgence	Parada de emergencia
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Leer: die Vorgabe. Andere Werte setzen, wo die Ausgabe der Norm, nach der die Anlage geprüft wird, abweicht.	Vide : la valeur par défaut. Indiquez d'autres valeurs là où l'édition de la norme selon laquelle l'installation est vérifiée diffère.	Vacío: el valor por defecto. Indique otros valores donde difiera la edición de la norma con la que se verifica la instalación.
 Enclosure	Gehäuse	Enveloppe	Envolvente
+Enclosure not found	Gehäuse nicht gefunden	Armoire introuvable	Armario no encontrado
 Enclosures	Gehäuse	Enveloppes	Envolventes
 Endpoint	Endpunkt	Extrémité	Punto final
 Engineering	Engineering	Ingénierie	Ingeniería
@@ -354,6 +359,7 @@ Fluid device	Fluidgerät	Appareil fluidique	Dispositivo de fluidos
 Fluid device groups	Fluid-Gerätegruppen	Groupes d'appareils fluidiques	Grupos de dispositivos de fluidos
 Fluid netlist	Fluid-Netzliste	Liste des réseaux fluidiques	Lista de redes de fluidos
 Format	Format	Format	Formato
+Forms and frames	Formulare und Rahmen	Formulaires et cadres	Formularios y marcos
 Frame	Rahmen	Cadre	Marco
 Frequency	Frequenz	Fréquence	Frecuencia
 Frequency converter	Frequenzumrichter	Variateur de fréquence	Variador de frecuencia
@@ -447,6 +453,7 @@ Inverter	Wechselrichter	Onduleur	Inversor
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Es steht in keiner Verbindung zu den Inhabern dieser Namen und wird von ihnen weder unterstützt noch gefördert.	Il n'est ni affilié aux propriétaires de ces noms, ni approuvé ou parrainé par eux.	No está afiliado a los propietarios de estos nombres ni cuenta con su aprobación o patrocinio.
 Italic	Kursiv	Italique	Cursiva
 Item ids (default: the whole page)	Element-IDs (Standard: die ganze Seite)	ID des éléments (par défaut : la page entière)	ID de los elementos (por defecto: la página entera)
+Item number	Elementnummer	Numéro d'élément	Número de elemento
 Items	Elemente	Éléments	Elementos
 Its MPP tracker (input), from 1	Sein MPP-Tracker (Eingang), ab 1	Son tracker MPP (entrée), à partir de 1	Su seguidor MPP (entrada), desde 1
 Job	Auftrag	Ordre	Trabajo
@@ -566,6 +573,7 @@ Mounted	Montiert	Monté	Montado
 Mounting	Montage	Montage	Montaje
 Mounting data	Montagedaten	Données de montage	Datos de montaje
 Mounting holes	Befestigungsbohrungen	Trous de fixation	Agujeros de fijación
+Mounting layout	Montageplan	Implantation	Distribución de montaje
 Mounting layout {}	Montageplan {}	Implantation {}	Distribución de montaje {}
 Mounting plate	Montageplatte	Plaque de montage	Placa de montaje
 Mounting rail	Tragschiene	Rail de montage	Carril de montaje
@@ -702,7 +710,6 @@ Number of down conductors (0: as many as the class needs for the walls)	Zahl der
 Number of pieces	Stückzahl	Nombre de pièces	Número de piezas
 Number of slots (0: no limit)	Anzahl der Steckplätze (0: unbegrenzt)	Nombre d'emplacements (0 : sans limite)	Número de ranuras (0: sin límite)
 Number the sections 1, 2, 3 … on every level first	Zuerst die Abschnitte auf jeder Ebene mit 1, 2, 3 … nummerieren	Numéroter d'abord les sections 1, 2, 3 … à chaque niveau	Numerar primero las secciones 1, 2, 3 … en cada nivel
-Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Nummeriert die Betriebsmittelkennzeichen je Struktur und Kennbuchstabe in Schaltplanreihenfolge (Seite, Spalte, von oben nach unten)	Numérote les repères d'appareils par structure et lettre repère dans l'ordre du schéma (page, colonne, de haut en bas)	Numera las identificaciones de dispositivos por estructura y letra de código en el orden del esquema (página, columna, de arriba abajo)
 Numbers the slots of the cards of a rack in the order of its table	Nummeriert die Steckplätze der Karten eines Baugruppenträgers in der Reihenfolge seiner Tabelle	Numérote les emplacements des cartes d'un châssis dans l'ordre de son tableau	Numera las ranuras de las tarjetas de un bastidor en el orden de su tabla
 OK	OK	OK	OK
 Object	Objekt	Objet	Objeto
@@ -724,6 +731,7 @@ Option {}	Option {}	Option {}	Opción {}
 Option {}: {} is not one of its choices	Option {}: {} ist keiner ihrer Auswahlwerte	Option {} : {} ne fait pas partie de ses choix	Opción {}: {} no es una de sus opciones
 Order number	Bestellnummer	Référence de commande	Número de pedido
 Orientation	Ausrichtung	Orientation	Orientación
+Origin	Herkunft	Origine	Origen
 Other	Sonstiges	Autre	Otro
 Other aspect	Sonstiger Aspekt	Autre aspect	Otro aspecto
 Out of date	Veraltet	Périmé	Desactualizado
@@ -754,6 +762,7 @@ Page name as shown by list_pages (a mounting layout takes the panel layout of th
 Page name as shown by list_pages (default: all pages)	Seitenname wie von list_pages angezeigt (Standard: alle Seiten)	Nom de la page tel qu'affiché par list_pages (par défaut : toutes les pages)	Nombre de la página como lo muestra list_pages (por defecto: todas las páginas)
 Page name {} is used more than once: cross references are ambiguous	Der Seitenname {} wird mehrfach verwendet: Querverweise sind nicht eindeutig	Le nom de page {} est utilisé plusieurs fois : les renvois sont ambigus	El nombre de página {} se usa más de una vez: las referencias cruzadas son ambiguas
 Page names, separated by ','	Seitennamen, durch ',' getrennt	Noms de page, séparés par ','	Nombres de página, separados por ','
+Page numbers already used there: {}	Dort bereits verwendete Seitennummern: {}	Numéros de page déjà utilisés à cet endroit : {}	Números de página ya usados allí: {}
 Page properties	Seiteneigenschaften	Propriétés de la page	Propiedades de la página
 Page templates	Seitenvorlagen	Modèles de page	Plantillas de página
 Page to put it under	Seite, unter die sie gelegt wird	Page sous laquelle le placer	Página bajo la que se coloca
@@ -845,6 +854,7 @@ Product top group	Produkthauptgruppe	Groupe de produits principal	Grupo principa
 Profile	Profil	Profil	Perfil
 Project	Projekt	Projet	Proyecto
 Project data	Projektdaten	Données de projet	Datos de proyecto
+Project imports	Projektimporte	Imports de projets	Importaciones de proyectos
 Project languages	Projektsprachen	Langues du projet	Idiomas del proyecto
 Project logo	Projektlogo	Logo du projet	Logotipo del proyecto
 Project management	Projektverwaltung	Gestion de projets	Gestión de proyectos
@@ -909,6 +919,7 @@ Remove the reference point	Bezugspunkt entfernen	Supprimer le point de référen
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	{} Historieneinträge und {} Dateien entfernt; die Datenbank hat {} MB statt {} MB	{} entrées d'historique et {} fichiers supprimés ; la base de données fait {} Mo au lieu de {} Mo	Se eliminaron {} entradas de historial y {} archivos; la base de datos ocupa {} MB en lugar de {} MB
 Removes the point	Entfernt den Punkt	Supprime le point	Elimina el punto
 Rename the devices whose letters do not fit the scheme	Die Betriebsmittel umbenennen, deren Buchstaben nicht zum Schema passen	Renommer les appareils dont les lettres ne conviennent pas au schéma	Renombrar los dispositivos cuyas letras no encajan con el esquema
+Renumbers the device tags per structure and identifying letter in schematic order	Betriebsmittelkennzeichen je Struktur und Kennbuchstabe in Schaltplanreihenfolge neu nummerieren	Renuméroter les repères d'appareils par structure et lettre repère dans l'ordre du schéma	Renumerar las identificaciones de dispositivos por estructura y letra de código en el orden del esquema
 Repair	Instandsetzung	Réparation	Reparación
 Repeat	Wiederholen	Répéter	Repetir
 Report	Bericht	Rapport	Informe
@@ -947,6 +958,7 @@ Route {} has no stretch {} beside another route	Verlegung {} hat keinen Abschnit
 Routing	Verlegung	Cheminement	Tendido
 Routing rule {}: step {} is overruled by routing rule {}	Verlegeregel {}: Schritt {} wird von Verlegeregel {} überstimmt	Règle de routage {0} : la règle de routage {2} l'emporte sur l'étape {1}	Regla de tendido {}: el paso {} queda anulado por la regla de tendido {}
 Routing rules	Verlegeregeln	Règles de routage	Reglas de tendido
+Row by row (left to right, then down) instead of column by column (top to bottom, then right)	Zeile für Zeile (von links nach rechts, dann nach unten) statt Spalte für Spalte (von oben nach unten, dann nach rechts)	Rangée par rangée (de gauche à droite, puis vers le bas) au lieu de colonne par colonne (de haut en bas, puis vers la droite)	Fila por fila (de izquierda a derecha, luego hacia abajo) en lugar de columna por columna (de arriba abajo, luego a la derecha)
 Rows of modules (east-west: rows of pairs)	Modulreihen (Ost-West: Reihen von Paaren)	Rangées de modules (est-ouest : rangées de paires)	Filas de módulos (este-oeste: filas de pares)
 Rule	Regel	Règle	Regla
 Rule set	Regelwerk	Jeu de règles	Conjunto de reglas
@@ -994,6 +1006,7 @@ Show history	Verlauf anzeigen	Afficher l'historique	Mostrar historial
 Show the logos of the catalogs	Logos der Kataloge anzeigen	Afficher les logos des catalogues	Mostrar los logotipos de los catálogos
 Show the page that was open last in the reopened project	Im wieder geöffneten Projekt die zuletzt gezeigte Seite zeigen	Afficher la page affichée en dernier dans le projet rouvert	Mostrar la página mostrada por última vez en el proyecto reabierto
 Show the row after the column	Zeile nach der Spalte anzeigen	Afficher la ligne après la colonne	Mostrar la fila después de la columna
+Shown instead of the length; empty: the length	Wird statt der Länge gezeigt; leer: die Länge	Affiché à la place de la longueur ; vide : la longueur	Se muestra en lugar de la longitud; vacío: la longitud
 Side	Seite	Côté	Lado
 Sign in	Anmelden	Se connecter	Iniciar sesión
 Sign in with Cloudflare Access	Mit Cloudflare Access anmelden	Se connecter avec Cloudflare Access	Iniciar sesión con Cloudflare Access
@@ -1094,6 +1107,7 @@ The change could not be made an undo step and was not made	Die Änderung konnte 
 The change gives objects ids that repeat	Die Änderung gibt Objekten Kennungen, die sich wiederholen	La modification donne aux objets des identifiants qui se répètent	El cambio da a los objetos identificadores que se repiten
 The changes are listed as files only: {}	Die Änderungen sind nur als Dateien aufgelistet: {}	Les modifications ne sont listées que comme fichiers : {}	Los cambios se listan solo como archivos: {}
 The commands in their order: [{\"command\": \"set_page\", \"args\": {\"page\": \"1\", \"description\": \"Power\"}}, …]	Die Befehle in ihrer Reihenfolge: [{\"command\": \"set_page\", \"args\": {\"page\": \"1\", \"description\": \"Power\"}}, …]	Les commandes dans leur ordre : [{\"command\": \"set_page\", \"args\": {\"page\": \"1\", \"description\": \"Power\"}}, …]	Los comandos en su orden: [{\"command\": \"set_page\", \"args\": {\"page\": \"1\", \"description\": \"Power\"}}, …]
+The door and its devices dashed over the mounting plate	Die Tür und ihre Betriebsmittel gestrichelt über der Montageplatte	La porte et ses appareils en tirets sur la plaque de montage	La puerta y sus aparatos en trazos sobre la placa de montaje
 The doors shown closed (otherwise they are left out and the inside shows)	Die Türen geschlossen gezeigt (sonst werden sie weggelassen und das Innere ist zu sehen)	Les portes montrées fermées (sinon elles sont omises et l'intérieur est visible)	Las puertas mostradas cerradas (si no, se omiten y se ve el interior)
 The first {} of {} rows	Die ersten {} von {} Zeilen	Les {} premières lignes sur {}	Las primeras {} de {} filas
 The freestanding PV array {} stands outside the plot boundary	Die Freiflächenanlage {} steht außerhalb der Grundstücksgrenze	Le champ au sol {} se trouve hors de la limite du terrain	El campo sobre suelo {} está fuera del límite de la parcela
@@ -1139,6 +1153,7 @@ The template has no parameter {}	Die Vorlage hat keinen Parameter {}	Le modèle 
 The two sides have no common commit in this repository: fetch the whole history if it is shallow (git fetch --unshallow)	Die beiden Seiten haben in diesem Repository keinen gemeinsamen Commit: Holen Sie den ganzen Verlauf, falls es flach ist (git fetch --unshallow)	Les deux côtés n'ont aucun commit commun dans ce dépôt : récupérez tout l'historique s'il est superficiel (git fetch --unshallow)	Los dos lados no tienen ningún commit común en este repositorio: obtenga todo el historial si es superficial (git fetch --unshallow)
 The upstream branch {} is gone	Der Upstream-Branch {} ist nicht mehr da	La branche amont {} n'existe plus	La rama upstream {} ya no existe
 The values of the operation journal could not be taken: {}	Die Werte des Operationsjournals konnten nicht übernommen werden: {}	Les valeurs du journal des transactions n'ont pas pu être reprises : {}	No se pudieron tomar los valores del diario de operaciones: {}
+The width and height of what the view shows dimensioned	Breite und Höhe des gezeigten Teils werden bemaßt	La largeur et la hauteur de ce que montre la vue sont cotées	Se acotan el ancho y el alto de lo que muestra la vista
 There is a connection symbol at this point already	An diesem Punkt gibt es schon ein Verbindungssymbol	Il y a déjà un symbole de liaison à ce point	Ya hay un símbolo de conexión en este punto
 There is no conflict {}	Es gibt keinen Konflikt {}	Il n'y a pas de conflit {}	No hay ningún conflicto {}
 There is no variant {}	Es gibt keine Variante {}	Il n'y a pas de variante {}	No hay ninguna variante {}
@@ -1212,6 +1227,7 @@ Update	Aktualisieren	Mettre à jour	Actualizar
 Upload	Hochladen	Envoyer	Subir
 Uploading {}…	{} wird hochgeladen…	Envoi de {}…	Subiendo {}…
 Use	Nutzung	Usage	Uso
+Used	Verwendet	Utilisé	Usado
 User	Benutzer	Utilisateur	Usuario
 User name	Benutzername	Nom d'utilisateur	Nombre de usuario
 Users	Benutzer	Utilisateurs	Usuarios

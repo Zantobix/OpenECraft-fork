@@ -77,6 +77,7 @@ CPU	CPU
 Cable	Kabel
 Cable clamp rail	Kabelfästskena
 Cable core	Kabelledare
+Cable definition	Kabeldefinition
 Cable duct	Kabelkanal
 Cable overview	Kabelöversikt
 Cable tag	Kabelbeteckning
@@ -100,6 +101,7 @@ Centre point	Centrum
 Centred	Centrerad
 Certificates	Certifikat
 Change	Ändring
+Changed	Ändrad
 Changing the data or the results afterwards takes the signature away.	Ändras data eller resultat i efterhand tas signaturen bort.
 Channel	Kanal
 Characteristic	Karakteristik
@@ -247,6 +249,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 ERP number	ERP-nummer
 Earth electrode resistance RA (Ω)	Jordtagsresistans RA (Ω)
 Edit	Redigera
+Edit cover sheet layout	Redigera försättsbladets layout
 Editor	Redigerare
 Electrical	Elektriskt
 Electrical engineering	Elektroteknik
@@ -300,6 +303,7 @@ Fluid device	Fluidapparat
 Fluid device groups	Fluidapparatgrupper
 Fluid netlist	Fluidnätlista
 Format	Format
+Forms and frames	Formulär och ramar
 Frame	Ram
 Frequency	Frekvens
 Frequency converter	Frekvensomriktare
@@ -379,6 +383,7 @@ Invalid segment name: {}	Ogiltigt segmentnamn: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Det är inte anslutet till, godkänt av eller sponsrat av ägarna till dessa namn.
 Italic	Kursiv
 Item ids (default: the whole page)	Objekt-ID:n (standard: hela sidan)
+Item number	Objektnummer
 Items	Objekt
 Its MPP tracker (input), from 1	Dess MPP-spårare (ingång), från 1
 Job	Order
@@ -479,6 +484,7 @@ Mounted	Monterad
 Mounting	Montering
 Mounting data	Monteringsdata
 Mounting holes	Fästhål
+Mounting layout	Monteringslayout
 Mounting layout {}	Monteringslayout {}
 Mounting plate	Monteringsplåt
 Mounting rail	Monteringsskena
@@ -589,7 +595,6 @@ Number of cables	Antal kablar
 Number of down conductors (0: as many as the class needs for the walls)	Antal nedledare (0: så många som klassen kräver för väggarna)
 Number of pieces	Antal delar
 Number the sections 1, 2, 3 … on every level first	Numrera först avsnitten 1, 2, 3 … på varje nivå
-Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Numrerar apparatbeteckningarna per struktur och kodbokstav i schemaordning (sida, kolumn, uppifrån och ned)
 OK	OK
 Object	Objekt
 Off	Av
@@ -609,6 +614,7 @@ Option {}	Alternativ {}
 Option {}: {} is not one of its choices	Alternativ {}: {} är inte ett av dess val
 Order number	Beställningsnummer
 Orientation	Orientering
+Origin	Ursprung
 Other	Övrigt
 Other aspect	Annan aspekt
 Outer diameter	Ytterdiameter
@@ -637,6 +643,7 @@ Page name as shown by list_pages	Sidnamn som det visas av list_pages
 Page name as shown by list_pages (default: all pages)	Sidnamn som det visas av list_pages (standard: alla sidor)
 Page name {} is used more than once: cross references are ambiguous	Sidnamnet {} används mer än en gång: korsreferenserna är tvetydiga
 Page names, separated by ','	Sidnamn, åtskilda med ','
+Page numbers already used there: {}	Sidnummer som redan används där: {}
 Page properties	Sidegenskaper
 Page templates	Sidmallar
 Page to put it under	Sida som den läggs under
@@ -722,6 +729,7 @@ Product top group	Produkthuvudgrupp
 Profile	Profil
 Project	Projekt
 Project data	Projektdata
+Project imports	Projektimporter
 Project languages	Projektspråk
 Project logo	Projektets logotyp
 Project management	Projekthantering
@@ -782,6 +790,7 @@ Remove the reference point	Ta bort referenspunkten
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	Tog bort {} historikposter och {} filer; databasen är {} MB i stället för {} MB
 Removes the point	Tar bort punkten
 Rename the devices whose letters do not fit the scheme	Döp om apparaterna vars bokstäver inte passar schemat
+Renumbers the device tags per structure and identifying letter in schematic order	Numrerar apparatbeteckningarna per struktur och kodbokstav i schemaordning
 Repair	Reparation
 Repeat	Upprepa
 Report	Rapport
@@ -817,6 +826,7 @@ Round	Rund
 Route	Dra runt
 Routing	Dragning
 Routing rules	Dragningsregler
+Row by row (left to right, then down) instead of column by column (top to bottom, then right)	Rad för rad (från vänster till höger, sedan nedåt) i stället för kolumn för kolumn (uppifrån och ned, sedan åt höger)
 Rows of modules (east-west: rows of pairs)	Modulrader (öst-väst: rader av par)
 Rule	Regel
 Rule set	Regelverk
@@ -1036,6 +1046,7 @@ Update	Uppdatera
 Upload	Ladda upp
 Uploading {}…	Laddar upp {}…
 Use	Användning
+Used	Används
 User	Användare
 User name	Användarnamn
 Users	Användare

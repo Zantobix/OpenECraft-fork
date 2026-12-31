@@ -82,7 +82,9 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   write keeps the original as `<file>.format<N>.bak` (`<folder>.format<N>.bak`, a copy of
   the whole folder without `.git`, for a project folder or split project) and then writes
   the current format; older versions of OpenECraft, also those of colleagues, cannot open
-  the upgraded project. `--project` reads it but refuses to write it without `--upgrade`
+  the upgraded project. Where the original cannot be kept (no write access to the folder, a full
+  disk), nothing is written and the error says why: write the project to another folder with
+  `save_project --path` or `convert_project --output`; the original stays as it is. `--project` reads it but refuses to write it without `--upgrade`
   (`run_script` too): pass that, or upgrade it with `convert_project`, which keeps the original the same way and converts a project folder
   in place. `vault_open --path` asks for `upgrade` when the local project at `path` is of
   an older format, and keeps it the same way. `batch_project_properties` does not rewrite
@@ -596,6 +598,15 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   key, type, choices and unit. `--project` instead of `--path` writes the schemas of a
   project, with its own property definitions too, into its `.cache/schemas/`, and a
   `.vscode/settings.json` that gives each file its schema if the folder has none.
+  `skill` writes the agent skill set out of the program into a folder (`--path`), for an
+  agent without the repository: the steps to edit project files by hand (`SKILL.md`), a
+  context file with an example and the schema of each kind of file, and the scripts that
+  validate a project. Run it again after an update of the program: files of the skill that
+  differ are replaced, your changes in them too, and named in `replaced`; other files stay,
+  and those in the folders of the skill are named in `other`. A folder that has other files
+  with the names of the skill is refused. `program` in the answer is the program the
+  scripts need in `OPENECRAFT_CLI` when `openecraft-cli` is not on the path, as with an MCP
+  bundle.
 
   ```bash
   openecraft-cli fmt --path plant --check
@@ -604,6 +615,7 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   openecraft-cli check_files --path plant
   openecraft-cli file_schemas --path schemas
   openecraft-cli file_schemas --project plant
+  openecraft-cli skill --path .claude/skills/openecraft-project-files
   ```
 
 - **A run beside the editor.** When the editor has a project folder open, it is the

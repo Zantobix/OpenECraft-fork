@@ -75,6 +75,7 @@ CPU	CPU
 Cable	电缆
 Cable clamp rail	电缆夹紧导轨
 Cable core	电缆芯线
+Cable definition	电缆定义
 Cable duct	线槽
 Cable overview	电缆概览
 Cable tag	电缆标识符
@@ -96,6 +97,7 @@ Centre point	圆心
 Centred	居中
 Certificates	证书
 Change	更改
+Changed	已更改
 Changing the data or the results afterwards takes the signature away.	之后修改数据或结果会撤销签名。
 Channel	通道
 Characteristic	特性
@@ -240,6 +242,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 ERP number	ERP 编号
 Earth electrode resistance RA (Ω)	接地电极电阻 RA (Ω)
 Edit	编辑
+Edit cover sheet layout	编辑封面布局
 Editor	编辑者
 Electrical	电气
 Electrical engineering	电气工程
@@ -293,6 +296,7 @@ Fluid device	流体设备
 Fluid device groups	流体设备组
 Fluid netlist	流体网络表
 Format	格式
+Forms and frames	表单和图框
 Frame	外框
 Frequency	频率
 Frequency converter	变频器
@@ -370,6 +374,7 @@ Invalid segment name: {}	无效的规划段名称：{}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	它与这些名称的所有者没有关联，也未获其认可或赞助。
 Italic	斜体
 Item ids (default: the whole page)	元素 ID（默认：整页）
+Item number	条目编号
 Items	元素
 Its MPP tracker (input), from 1	其 MPP 跟踪器（输入），从 1 开始
 Job	作业
@@ -470,6 +475,7 @@ Mounted	已安装
 Mounting	安装
 Mounting data	安装数据
 Mounting holes	安装孔
+Mounting layout	安装布局
 Mounting layout {}	安装布局 {}
 Mounting plate	安装板
 Mounting rail	安装导轨
@@ -578,7 +584,6 @@ Number of cables	电缆数
 Number of down conductors (0: as many as the class needs for the walls)	引下线数量（0：按类别对墙体所需的数量）
 Number of pieces	件数
 Number the sections 1, 2, 3 … on every level first	先在每一级将分节编号为 1, 2, 3 …
-Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	按结构和标识字母以原理图顺序（页、列、从上到下）为设备标识符编号
 OK	OK
 Object	对象
 Off	关
@@ -598,6 +603,7 @@ Option {}	选项 {}
 Option {}: {} is not one of its choices	选项 {}：{} 不是其选项值之一
 Order number	订货号
 Orientation	方向
+Origin	来源
 Other	其他
 Other aspect	其他方面
 Outer diameter	外径
@@ -626,6 +632,7 @@ Page name as shown by list_pages	list_pages 显示的页名
 Page name as shown by list_pages (default: all pages)	list_pages 显示的页名（默认：所有页）
 Page name {} is used more than once: cross references are ambiguous	页名 {} 被多次使用：交叉引用不明确
 Page names, separated by ','	页名，以 ',' 分隔
+Page numbers already used there: {}	目标处已使用的页码：{}
 Page properties	页属性
 Page templates	页模板
 Page to put it under	放置在其下方的页
@@ -711,6 +718,7 @@ Product top group	产品主组
 Profile	配置文件
 Project	项目
 Project data	项目数据
+Project imports	项目导入
 Project languages	项目语言
 Project logo	项目标志
 Project management	项目管理
@@ -769,6 +777,7 @@ Remove the lightning protection system	删除防雷系统
 Remove the reference point	删除参考点
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	已删除 {} 条历史记录和 {} 个文件；数据库现为 {} MB，之前为 {} MB
 Rename the devices whose letters do not fit the scheme	重命名字母不符合方案的设备
+Renumbers the device tags per structure and identifying letter in schematic order	按结构和标识字母以原理图顺序为设备标识符编号
 Repair	维修
 Repeat	重复
 Report	报表
@@ -804,6 +813,7 @@ Round	圆形
 Route	布线
 Routing	布线
 Routing rules	布线规则
+Row by row (left to right, then down) instead of column by column (top to bottom, then right)	逐行（从左到右，再向下），而不是逐列（从上到下，再向右）
 Rows of modules (east-west: rows of pairs)	组件行数（东西向：成对的行）
 Rule	规则
 Rule set	规则集
@@ -1019,6 +1029,7 @@ Update	更新
 Upload	上传
 Uploading {}…	正在上传 {}…
 Use	用途
+Used	已使用
 User	用户
 User name	用户名
 Users	用户

@@ -86,7 +86,10 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   (`<folder>.format<N>.bak`, une copie du dossier entier sans `.git`, pour un dossier de
   projet ou un projet fractionné) puis écrit le format actuel ; les versions antérieures
   d'OpenECraft, y compris celles de vos collègues, ne peuvent pas ouvrir le projet
-  converti. `--project` le lit mais
+  converti. Si l'original ne peut pas être conservé (pas d'accès en écriture au dossier, disque
+  plein), rien n'est écrit et l'erreur dit pourquoi : écrivez le projet dans un autre dossier
+  avec `save_project --path` ou `convert_project --output` ; l'original reste inchangé.
+  `--project` le lit mais
   refuse de l'écrire sans `--upgrade` (`run_script` aussi) : passez cette option ou
   convertissez-le avec `convert_project`, qui conserve l'original de
   la même façon et convertit un dossier de projet sur place. `vault_open --path` demande
@@ -670,6 +673,16 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   ses choix et son unité. `--project` au lieu de `--path` écrit les schémas d'un projet,
   avec aussi ses propres définitions de propriétés, dans son `.cache/schemas/`, et un
   `.vscode/settings.json` qui donne son schéma à chaque fichier si le dossier n'en a pas.
+  `skill` écrit l'ensemble de compétences pour agents depuis le programme dans un dossier
+  (`--path`), pour un agent sans le dépôt : les étapes pour modifier à la main les fichiers
+  d'un projet (`SKILL.md`), un fichier de contexte avec un exemple et le schéma de chaque
+  type de fichier, et les scripts qui valident un projet. Relancez-le après une mise à jour
+  du programme : les fichiers de la compétence qui diffèrent sont remplacés, vos
+  modifications comprises, et nommés dans `replaced` ; les autres fichiers restent, ceux des
+  dossiers de la compétence sont nommés dans `other`. Un dossier qui contient d'autres
+  fichiers portant les noms de la compétence est refusé. `program` dans la réponse est le
+  programme que les scripts attendent dans `OPENECRAFT_CLI` quand `openecraft-cli` n'est pas
+  dans le chemin, comme avec un bundle MCP.
 
   ```bash
   openecraft-cli fmt --path plant --check
@@ -678,6 +691,7 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   openecraft-cli check_files --path plant
   openecraft-cli file_schemas --path schemas
   openecraft-cli file_schemas --project plant
+  openecraft-cli skill --path .claude/skills/openecraft-project-files
   ```
 
 - **Une exécution à côté de l'éditeur.** Quand l'éditeur a ouvert un dossier de projet,

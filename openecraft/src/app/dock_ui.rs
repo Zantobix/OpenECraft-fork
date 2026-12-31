@@ -415,7 +415,7 @@ impl App {
             T::PageProperties => {
                 let (folder, editable) = (self.ref_folder(), self.page_editable());
                 let read_only = self.page_read_only(self.session.page);
-                let out = super::windows::page_properties_pane(&mut self.session, folder.as_deref(), editable, read_only.as_deref(), ui);
+                let out = super::windows::page_properties_pane(&mut self.session, folder.as_deref(), editable, read_only.as_deref(), &self.shell.mounting_defaults, ui);
                 self.page_properties_asked(ui.ctx(), out);
             }
             T::Cables => {
@@ -1216,17 +1216,18 @@ impl App {
     /// On a page that cannot be edited only the entries that change nothing are shown.
     fn page_context_menu(&mut self, ui: &mut egui::Ui) {
         let has_sel = !self.editor.selection.is_empty();
-        let editable = self.page_editable();
-        let shown = |c: Cmd| editable || !crate::commands::changes_page(c);
+        let editable = self.page_takes_graphics();
+        let allowed: Vec<Cmd> = crate::commands::ALL.iter().map(|d| d.cmd).filter(|c| self.may_change_page(*c)).collect();
+        let shown = |c: Cmd| allowed.contains(&c);
         if has_sel {
+            self.cmd_button(ui, Cmd::Properties);
             if editable && self.core_label_definition().is_some() { self.cmd_button(ui, Cmd::AlignCoreLabels); }
             if self.selected_cable().is_some() {
-                if self.selected_tag().is_none() { self.cmd_button(ui, Cmd::Properties); }
                 self.cmd_button(ui, Cmd::RenameCable);
                 ui.separator();
             }
             if let Some(tag) = self.selected_tag() {
-                for c in [Cmd::Properties, Cmd::RenameDevice, Cmd::PartSelection].into_iter().filter(|c| shown(*c)) {
+                for c in [Cmd::RenameDevice, Cmd::PartSelection].into_iter().filter(|c| shown(*c)) {
                     self.cmd_button(ui, c);
                 }
                 // A socket outlet, switch, light or box in a room: its variant and text.
@@ -1271,6 +1272,7 @@ impl App {
                 self.cmd_button(ui, c);
             }
             if editable {
+                self.layer_menu(ui);
                 for (cmd, title) in [(Cmd::Align, tr("Align")), (Cmd::Distribute, tr("Distribute"))] {
                     let menu = ui.menu_button((icons::room(ui), title), |ui| self.cmd_menu(ui, cmd));
                     icons::before_text(ui, &menu.response, crate::commands::def(cmd).icon, false);
@@ -1292,6 +1294,16 @@ impl App {
                 ui.close();
             }
         } else {
+            if self.deletes_of_views() {
+                if self.editor.selected_dimension(&self.session.prj, self.session.page).is_none() {
+                    for c in [Cmd::MountingIndependent, Cmd::MountingViewDimension, Cmd::MountingDetail, Cmd::MountingCrop, Cmd::MountingTags] {
+                        self.cmd_button(ui, c);
+                    }
+                }
+                self.cmd_button(ui, Cmd::Delete);
+                self.cmd_button(ui, Cmd::Properties);
+                ui.separator();
+            }
             for c in [Cmd::Paste, Cmd::SelectAll, Cmd::InsertCenter, Cmd::WireTool, Cmd::TextTool].into_iter().filter(|c| shown(*c)) {
                 self.cmd_button(ui, c);
             }

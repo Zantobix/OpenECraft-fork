@@ -86,7 +86,10 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   `<file>.format<N>.bak` (`<folder>.format<N>.bak`, una copia de la carpeta entera sin
   `.git`, en una carpeta de proyecto o un proyecto dividido) y luego escribe el formato
   actual; las versiones anteriores de OpenECraft, también las de sus compañeros, no pueden
-  abrir el proyecto convertido. `--project` lo lee pero no lo escribe sin `--upgrade` (`run_script` tampoco):
+  abrir el proyecto convertido. Si el original no se puede conservar (sin acceso de escritura a
+  la carpeta, disco lleno), no se escribe nada y el error dice por qué: escriba el proyecto en
+  otra carpeta con `save_project --path` o `convert_project --output`; el original no cambia.
+  `--project` lo lee pero no lo escribe sin `--upgrade` (`run_script` tampoco):
   pase esa opción o conviértalo con `convert_project`, que
   conserva el original de la misma forma y convierte una carpeta de proyecto en su sitio.
   `vault_open --path` pide `upgrade` cuando el proyecto local en `path` es de un formato
@@ -652,7 +655,16 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   con su clave, tipo, opciones y unidad. `--project` en lugar de `--path` escribe los
   esquemas de un proyecto, también con sus propias definiciones de propiedades, en su
   `.cache/schemas/`, y un `.vscode/settings.json` que da a cada archivo su esquema si la
-  carpeta no tiene uno.
+  carpeta no tiene uno. `skill` escribe el conjunto de habilidades para agentes desde el
+  programa en una carpeta (`--path`), para un agente sin el repositorio: los pasos para
+  editar a mano los archivos de un proyecto (`SKILL.md`), un archivo de contexto con un
+  ejemplo y el esquema de cada tipo de archivo, y los scripts que validan un proyecto.
+  Vuelva a ejecutarlo después de una actualización del programa: los archivos de la
+  habilidad que difieren se sustituyen, también sus cambios en ellos, y se nombran en
+  `replaced`; los demás archivos se quedan, y los de las carpetas de la habilidad se nombran
+  en `other`. Se rechaza una carpeta que tiene otros archivos con los nombres de la
+  habilidad. `program` en la respuesta es el programa que los scripts necesitan en
+  `OPENECRAFT_CLI` cuando `openecraft-cli` no está en la ruta, como con un paquete MCP.
 
   ```bash
   openecraft-cli fmt --path plant --check
@@ -661,6 +673,7 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   openecraft-cli check_files --path plant
   openecraft-cli file_schemas --path schemas
   openecraft-cli file_schemas --project plant
+  openecraft-cli skill --path .claude/skills/openecraft-project-files
   ```
 
 - **Una ejecución junto al editor.** Cuando el editor tiene abierta una carpeta de

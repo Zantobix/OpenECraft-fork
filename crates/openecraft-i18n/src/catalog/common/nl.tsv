@@ -77,6 +77,7 @@ CPU	CPU
 Cable	Kabel
 Cable clamp rail	Kabelopvangrail
 Cable core	Kabelader
+Cable definition	Kabeldefinitie
 Cable duct	Kabelgoot
 Cable overview	Kabeloverzicht
 Cable tag	Kabelaanduiding
@@ -100,6 +101,7 @@ Centre point	Centrum
 Centred	Gecentreerd
 Certificates	Certificaten
 Change	Wijziging
+Changed	Gewijzigd
 Changing the data or the results afterwards takes the signature away.	Wijzigen van de gegevens of resultaten achteraf trekt de handtekening in.
 Channel	Kanaal
 Characteristic	Karakteristiek
@@ -248,6 +250,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 ERP number	ERP-nummer
 Earth electrode resistance RA (Ω)	Aardingsweerstand RA (Ω)
 Edit	Bewerken
+Edit cover sheet layout	Indeling van voorblad bewerken
 Editor	Bewerker
 Electrical	Elektrisch
 Electrical engineering	Elektrotechniek
@@ -301,6 +304,7 @@ Fluid device	Vloeistoftechnisch apparaat
 Fluid device groups	Vloeistoftechnische apparaatgroepen
 Fluid netlist	Fluïdumnetlijst
 Format	Indeling
+Forms and frames	Formulieren en kaders
 Frame	Kader
 Frequency	Frequentie
 Frequency converter	Frequentieomvormer
@@ -380,6 +384,7 @@ Invalid segment name: {}	Ongeldige segmentnaam: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Het is niet verbonden met, goedgekeurd door of gesponsord door de eigenaren van deze namen.
 Italic	Cursief
 Item ids (default: the whole page)	Element-id's (standaard: de hele pagina)
+Item number	Itemnummer
 Items	Elementen
 Its MPP tracker (input), from 1	Zijn MPP-tracker (ingang), vanaf 1
 Job	Opdracht
@@ -480,6 +485,7 @@ Mounted	Gemonteerd
 Mounting	Montage
 Mounting data	Montagegegevens
 Mounting holes	Bevestigingsgaten
+Mounting layout	Montageplan
 Mounting layout {}	Montageplan {}
 Mounting plate	Montageplaat
 Mounting rail	Montagerail
@@ -590,7 +596,6 @@ Number of cables	Aantal kabels
 Number of down conductors (0: as many as the class needs for the walls)	Aantal afleidingen (0: zoveel als de klasse voor de muren nodig heeft)
 Number of pieces	Aantal stukken
 Number the sections 1, 2, 3 … on every level first	Eerst de secties op elk niveau nummeren met 1, 2, 3 …
-Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Nummert de apparaataanduidingen per structuur en kenletter in schemavolgorde (pagina, kolom, van boven naar beneden)
 OK	OK
 Object	Object
 Off	Uit
@@ -610,6 +615,7 @@ Option {}	Optie {}
 Option {}: {} is not one of its choices	Optie {}: {} is geen van de keuzes
 Order number	Bestelnummer
 Orientation	Oriëntatie
+Origin	Herkomst
 Other	Overig
 Other aspect	Ander aspect
 Outer diameter	Buitendiameter
@@ -638,6 +644,7 @@ Page name as shown by list_pages	Paginanaam zoals weergegeven door list_pages
 Page name as shown by list_pages (default: all pages)	Paginanaam zoals weergegeven door list_pages (standaard: alle pagina's)
 Page name {} is used more than once: cross references are ambiguous	Paginanaam {} wordt meer dan eens gebruikt: kruisverwijzingen zijn niet eenduidig
 Page names, separated by ','	Paginanamen, gescheiden door ','
+Page numbers already used there: {}	Paginanummers die daar al in gebruik zijn: {}
 Page properties	Pagina-eigenschappen
 Page templates	Paginasjablonen
 Page to put it under	Pagina waaronder hij wordt geplaatst
@@ -723,6 +730,7 @@ Product top group	Producthoofdgroep
 Profile	Profiel
 Project	Project
 Project data	Projectgegevens
+Project imports	Projectimports
 Project languages	Projecttalen
 Project logo	Projectlogo
 Project management	Projectbeheer
@@ -783,6 +791,7 @@ Remove the reference point	Referentiepunt verwijderen
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	{} geschiedenisitems en {} bestanden verwijderd; de database is {} MB in plaats van {} MB
 Removes the point	Verwijdert het punt
 Rename the devices whose letters do not fit the scheme	De apparaten hernoemen waarvan de letters niet bij het schema passen
+Renumbers the device tags per structure and identifying letter in schematic order	Nummert de apparaataanduidingen per structuur en kenletter in schemavolgorde
 Repair	Reparatie
 Repeat	Herhalen
 Report	Rapport
@@ -818,6 +827,7 @@ Round	Rond
 Route	Routeren
 Routing	Routering
 Routing rules	Routeringsregels
+Row by row (left to right, then down) instead of column by column (top to bottom, then right)	Rij voor rij (van links naar rechts, dan omlaag) in plaats van kolom voor kolom (van boven naar beneden, dan naar rechts)
 Rows of modules (east-west: rows of pairs)	Rijen modules (oost-west: rijen van paren)
 Rule	Regel
 Rule set	Regelset
@@ -1036,6 +1046,7 @@ Update	Bijwerken
 Upload	Uploaden
 Uploading {}…	{} uploaden…
 Use	Gebruik
+Used	Gebruikt
 User	Gebruiker
 User name	Gebruikersnaam
 Users	Gebruikers
