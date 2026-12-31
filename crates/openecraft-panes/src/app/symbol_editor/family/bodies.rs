@@ -2465,6 +2465,10 @@ pub fn repeated_split(bodies: &[Body], values: &openecraft_parts::bodies::Values
             out.push((i, b.clone()));
             continue;
         }
+        // Split as it is drawn with these values: a rule that places or sizes it (the NH fuse
+        // link of NH1) would put every copy back on the first piece (R63.2).
+        let a = b.applied(values);
+        let b = &Body { step: a.step_in(values, piece), steps: Default::default(), rules: Vec::new(), changes: Vec::new(), ..a };
         out.push((i, Body { repeat: "1".into(), ..b.clone() }));
         // The others: from the second piece on (one kind of repeating, B6).
         let mut more = Body { repeat: format!("{}", copies - 1.0), at: std::array::from_fn(|k| b.at[k] + b.step[k]), ..b.clone() };

@@ -1945,3 +1945,28 @@ fn the_views_of_the_editor_show_a_device_of_several_poles_with_each_pole() {
     };
     assert!(width("3p") > 2.5 * width("1p"), "three poles side by side: {} against {}", width("3p"), width("1p"));
 }
+
+#[test]
+fn the_copies_of_a_body_placed_by_a_rule_stand_on_their_own_pieces() {
+    // R63.2 (mouse check): the fuse links of an NH1 fuse base of three poles stood on one
+    // another, their rule of the place put every copy back on the first pole.
+    let prj = Project::default();
+    let shown = families::shown_options(&prj, "fuse", &["nh1".to_string()]);
+    let values = values_for(&prj, "fuse", "3p", &shown);
+    assert_eq!(values.get("count"), Some(&3.0));
+    let all = layered(&prj, "fuse");
+    let split = repeated_split(&all, &values, None, false);
+    let link = all.iter().position(|b| b.name == "NH fuse link").unwrap();
+    let places: Vec<f32> = split
+        .iter()
+        .filter(|(i, _)| *i == link)
+        .flat_map(|(_, b)| {
+            // As the mesh makes it: with its rules applied.
+            let b = b.applied(&values);
+            let (mode, how) = b.repeat_spec();
+            let at = b.at[0];
+            openecraft_parts::repeat::instances(mode, how, &values, b.step).into_iter().map(move |d| at + d.offset[0])
+        })
+        .collect();
+    assert_eq!(places, vec![2.0, 54.0, 106.0], "one fuse link a pole, 52 mm apart");
+}
