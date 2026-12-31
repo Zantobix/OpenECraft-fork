@@ -1638,7 +1638,7 @@ pub fn parameter_table(ui: &mut egui::Ui, prj: &Project, k: &str, se: &mut Symbo
             let row = v.keys.first().map(|x| Row::Option(x.clone()));
             let on = row.as_ref().is_some_and(|r| *r == se.row) || matches!(&se.row, Row::Option(x) if v.keys.contains(x));
             // Decision A-R52: the name in English, what it stands for translated.
-            let r = param_chip(ui, &v.shown);
+            let r = param_chip(ui, &v.label());
             let r = match v.before.last() {
                 Some(what) => r.on_hover_text(what),
                 None => r,
@@ -1788,7 +1788,7 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
         ui.horizontal(|ui| {
             ui.label(tr("Parameter"));
             let all = || (String::new(), tr("all").to_string());
-            let list: Vec<(String, String)> = std::iter::once(all()).chain(vars.iter().map(|v| (v.name.clone(), v.shown.clone()))).collect();
+            let list: Vec<(String, String)> = std::iter::once(all()).chain(vars.iter().map(|v| (v.name.clone(), v.label()))).collect();
             openecraft_ui::fields::choice_of_width(ui, "symed_overview_param", param, &list, 180.0);
             ui.label(tr("Element"));
             let mut names: Vec<String> = lines.iter().map(|l| l.element.clone()).collect();
@@ -1835,7 +1835,7 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
                         any = true;
                         let mut at = at;
                         at.dedup();
-                        note_text(ui, Note::Info, &tr_fmt!("Parameter {}: in {} rules ({})", v.shown, at.len(), at.join(", ")));
+                        note_text(ui, Note::Info, &tr_fmt!("Parameter {}: in {} rules ({})", v.label(), at.len(), at.join(", ")));
                     }
                 }
                 if !any {

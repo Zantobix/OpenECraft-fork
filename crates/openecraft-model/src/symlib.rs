@@ -161,7 +161,8 @@ impl Default for UserSymbol {
             plc_point: None,
             plc_channel: None,
             plc_channels: Vec::new(),
-            name: "New symbol".into(),
+            // A name the program gives in the language shown (R63.3: "New symbol" in German).
+            name: openecraft_i18n::tr("New symbol").into(),
             library: "User".into(),
             sort_key: String::new(),
             number: String::new(),

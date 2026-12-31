@@ -33,3 +33,16 @@ fn an_arc_drawn_as_a_curve_is_known_as_an_arc() {
     assert!(on_one_circle(&pts));
     assert!(!on_one_circle(&[P { x: 0.0, y: 0.0 }, P { x: 5.0, y: 5.0 }, P { x: 6.0, y: 5.0 }, P { x: 10.0, y: 0.0 }]));
 }
+
+#[test]
+fn a_curve_is_named_by_the_tool_that_drew_it() {
+    // R63.3: a triangle drawn with the tool Free curve was called "Arc": its three corners lie
+    // on a circle as every three points do.
+    let Some(Prim::Curve { pts, handles, closed, .. }) = crate::symlib::selection::arc(p(0.0, 0.0), p(5.0, 4.0), p(10.0, 0.0)) else { panic!("no arc") };
+    assert!(drawn_as_arc(&pts, &handles, closed), "the tool Arc");
+    let corners = [p(0.0, 0.0), p(10.0, 0.0), p(5.0, 8.0)];
+    let sharp: Vec<[P; 2]> = corners.iter().map(|q| [*q, *q]).collect();
+    assert!(on_one_circle(&corners));
+    assert!(!drawn_as_arc(&corners, &sharp, true), "a closed triangle of corners");
+    assert!(!drawn_as_arc(&corners, &sharp, false), "three corners, open");
+}

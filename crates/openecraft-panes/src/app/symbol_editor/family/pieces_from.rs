@@ -35,6 +35,12 @@ pub fn row(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body, max: u32) 
     changed
 }
 
+/// The terms of condition `when` the row "Show from" does not show already, in a family of `max`
+/// pieces at most (R63.3: "Visible when count >= 2" stood under it again, in English).
+pub fn besides(when: &[String], max: u32) -> Vec<String> {
+    when.iter().filter(|t| max <= 1 || openecraft_parts::bodies::shown_from(std::slice::from_ref(*t), families::COUNT_PARAMETER) == 0).cloned().collect()
+}
+
 /// `bodies` with the condition of their group added where the groups are no sections of their
 /// own (not `arranged` by groups), in their order.
 pub fn keyed<T>(bodies: &[openecraft_parts::bodies::Body], groups: &[(T, openecraft_core::model::families::BodyGroup)], arranged: bool) -> Vec<openecraft_parts::bodies::Body> {

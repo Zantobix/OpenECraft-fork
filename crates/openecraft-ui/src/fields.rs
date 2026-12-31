@@ -49,11 +49,14 @@ pub fn row_needing<R>(ui: &mut egui::Ui, label: &str, tip: &str, need: f32, add:
     let h = row_height(ui);
     let width = ui.available_width();
     // The label at the left of its column, as in every list of properties (not centred).
-    let label_at = |ui: &mut egui::Ui, w: f32| {
+    // Over its field in a column narrower than the label, the label wraps instead of being cut
+    // (R63.3: "Blockaus…" on a narrow card); beside it, it is cut to its column.
+    let label_at = |ui: &mut egui::Ui, w: f32, over: bool| {
         let text = egui::RichText::new(label);
         let resp = ui.allocate_ui_with_layout(egui::vec2(w, h), egui::Layout::left_to_right(egui::Align::Center), |ui| {
             ui.set_min_size(egui::vec2(w, h));
-            ui.add(egui::Label::new(text).truncate().selectable(false))
+            let shown = egui::Label::new(text).selectable(false);
+            ui.add(if over { shown.wrap() } else { shown.truncate() })
         });
         if !tip.is_empty() {
             resp.inner.on_hover_text(tip);
@@ -63,7 +66,7 @@ pub fn row_needing<R>(ui: &mut egui::Ui, label: &str, tip: &str, need: f32, add:
     // the field under it, as a narrow column does.
     let long = ui.painter().layout_no_wrap(label.to_string(), egui::TextStyle::Body.resolve(ui.style()), egui::Color32::WHITE).size().x > LABEL_WIDTH - ui.spacing().item_spacing.x;
     if stacked(width) || long || width < LABEL_WIDTH + need {
-        ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center), |ui| label_at(ui, width));
+        ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center), |ui| label_at(ui, width, true));
         // B24.4: what does not fit beside the field (the arrow back) goes to the next line.
         return ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(true), |ui| {
             ui.set_min_height(h);
@@ -73,7 +76,7 @@ pub fn row_needing<R>(ui: &mut egui::Ui, label: &str, tip: &str, need: f32, add:
     }
     ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center), |ui| {
         ui.set_height(h);
-        ui.allocate_ui_with_layout(egui::vec2(LABEL_WIDTH, h), egui::Layout::left_to_right(egui::Align::Center), |ui| label_at(ui, LABEL_WIDTH));
+        ui.allocate_ui_with_layout(egui::vec2(LABEL_WIDTH, h), egui::Layout::left_to_right(egui::Align::Center), |ui| label_at(ui, LABEL_WIDTH, false));
         add(ui)
     })
     .inner
@@ -127,13 +130,13 @@ pub fn row_marked<R>(ui: &mut egui::Ui, label: &str, tip: &str, need: f32, mark:
             .inner
         });
     }
-    // The label and the mark in one row (a long label is cut here, the mark keeps its place).
+    // The label and the mark in one row, the mark keeps its place; a long label wraps (R63.3).
     let h = row_height(ui);
     ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        ui.set_height(h);
+        ui.set_min_height(h);
         mark(ui);
         ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-            let resp = ui.add(egui::Label::new(label).truncate().selectable(false));
+            let resp = ui.add(egui::Label::new(label).wrap().selectable(false));
             if !tip.is_empty() {
                 resp.on_hover_text(tip);
             }

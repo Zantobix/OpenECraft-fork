@@ -2529,3 +2529,13 @@ fn a_body_of_its_own_without_a_group_shows_the_number_of_pieces_it_is_there_from
         assert_eq!(list[i].group, "");
     }
 }
+
+#[test]
+fn the_condition_beside_show_from_leaves_out_what_that_row_shows() {
+    // R63.3: under "Show from 2 pieces" stood "Visible when count >= 2" again.
+    let when = vec!["count>=2".to_string(), "usb".to_string()];
+    assert_eq!(pieces_from::besides(&when, 4), vec!["usb".to_string()]);
+    assert_eq!(pieces_from::besides(&["count >= 3".to_string()], 4), Vec::<String>::new());
+    // A family of one piece has no row "Show from": the term stays.
+    assert_eq!(pieces_from::besides(&when, 1), when);
+}

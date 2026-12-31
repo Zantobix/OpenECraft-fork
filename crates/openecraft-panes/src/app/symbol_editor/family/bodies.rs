@@ -2159,7 +2159,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
                 }
             });
         }
-    } else if let Some(rest) = (!basic).then(|| super::hidden::visible_rest(prj, key, &b.when)).filter(|r| !r.is_empty()) { // R61.8: hidings under "Hidden in"
+    } else if let Some(rest) = (!basic).then(|| super::pieces_from::besides(&super::hidden::visible_rest(prj, key, &b.when), max)).filter(|r| !r.is_empty()) { // R61.8: hidings under "Hidden in"; R63.3: not what "Show from" shows
         row(ui, tr("Visible when"), "", |ui| {
             ui.add(egui::Label::new(RichText::new(condition_text(prj, key, &rest)).weak()).truncate());
             super::expert_link(ui, tr("Set by the layer the body was made in; a condition of its own is set in Expert"));

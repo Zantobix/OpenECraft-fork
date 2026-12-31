@@ -38,6 +38,18 @@ pub struct Var {
     pub default: String,
 }
 
+impl Var {
+    /// What the parameter is called where it is listed (R63.3: "count" stood in English in the
+    /// German parameters and the overview of the rules): its name shown, and the name the
+    /// expressions write where that is another one (the number, `count` in every language).
+    pub fn label(&self) -> String {
+        match self.before.last().filter(|b| self.key == families::COUNT_PARAMETER && !b.is_empty() && **b != self.shown) {
+            Some(b) => format!("{b} ({})", self.shown),
+            None => self.shown.clone(),
+        }
+    }
+}
+
 /// The parameters of family `key` as variables (the product series left out).
 pub fn variables(prj: &Project, key: &str) -> Vec<Var> {
     let stored = families::params::stored(prj, key);

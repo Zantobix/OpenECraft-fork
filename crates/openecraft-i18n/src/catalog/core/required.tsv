@@ -1958,12 +1958,14 @@ NH fuse base	NH-Sicherungsunterteil	Socle-fusible NH	Base portafusibles NH
 NH fuse link	NH-Sicherungseinsatz	Cartouche NH	Cartucho NH
 NH fuse link 2	NH-Sicherungseinsatz 2	Cartouche NH 2	Cartucho NH 2
 NH fuse link 3	NH-Sicherungseinsatz 3	Cartouche NH 3	Cartucho NH 3
+NH grip	NH-Griff	Poignée NH	Empuñadura NH
 NH lower blade	NH-Messer unten	Couteau NH inférieur	Cuchilla NH inferior
 NH lower blade 2	NH-Messer unten 2	Couteau NH inférieur 2	Cuchilla NH inferior 2
 NH lower blade 3	NH-Messer unten 3	Couteau NH inférieur 3	Cuchilla NH inferior 3
 NH lower clip	NH-Kontakt unten	Pince NH inférieure	Pinza NH inferior
 NH lower clip 2	NH-Kontakt unten 2	Pince NH inférieure 2	Pinza NH inferior 2
 NH lower clip 3	NH-Kontakt unten 3	Pince NH inférieure 3	Pinza NH inferior 3
+NH lower contact	NH-Kontakt unten	Contact NH inférieur	Contacto NH inferior
 NH lower grip lug	NH-Grifflasche unten	Languette de préhension NH inférieure	Lengüeta de agarre NH inferior
 NH lower grip lug 2	NH-Grifflasche unten 2	Languette de préhension NH inférieure 2	Lengüeta de agarre NH inferior 2
 NH lower grip lug 3	NH-Grifflasche unten 3	Languette de préhension NH inférieure 3	Lengüeta de agarre NH inferior 3
@@ -1977,6 +1979,7 @@ NH upper blade 3	NH-Messer oben 3	Couteau NH supérieur 3	Cuchilla NH superior 3
 NH upper clip	NH-Kontakt oben	Pince NH supérieure	Pinza NH superior
 NH upper clip 2	NH-Kontakt oben 2	Pince NH supérieure 2	Pinza NH superior 2
 NH upper clip 3	NH-Kontakt oben 3	Pince NH supérieure 3	Pinza NH superior 3
+NH upper contact	NH-Kontakt oben	Contact NH supérieur	Contacto NH superior
 NH upper grip lug	NH-Grifflasche oben	Languette de préhension NH supérieure	Lengüeta de agarre NH superior
 NH upper grip lug 2	NH-Grifflasche oben 2	Languette de préhension NH supérieure 2	Lengüeta de agarre NH superior 2
 NH upper grip lug 3	NH-Grifflasche oben 3	Languette de préhension NH supérieure 3	Lengüeta de agarre NH superior 3

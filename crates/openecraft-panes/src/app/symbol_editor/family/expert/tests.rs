@@ -946,3 +946,17 @@ fn a_rule_of_one_value_on_a_setting_without_layers_says_so() {
     let found = list.iter().find(|(_, _, r, _)| r.field == pr::RAISE).expect("the rule stays a rule");
     assert_eq!(found.3, tr("a setting the layers do not keep"));
 }
+
+#[test]
+fn the_number_is_listed_by_its_name_shown_with_the_name_of_the_expressions() {
+    // R63.3: the parameter "count" stood in English in the German parameters and the overview
+    // of the rules; the expressions keep `count` (decision A-R51.2), the list says what it is.
+    let prj = Project::default();
+    let k = "socket.schuko".to_string();
+    let label = |lang| openecraft_i18n::with_lang(lang, || variables(&prj, &k).into_iter().find(|v| v.key == families::COUNT_PARAMETER).map(|v| (v.label(), v.shown)).unwrap());
+    let (de, shown) = label(openecraft_i18n::Lang::De);
+    assert_eq!(shown, "count", "the name of the expressions");
+    assert_eq!(de, format!("{} (count)", openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || openecraft_i18n::tr("Count").to_string())));
+    let other = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || variables(&prj, &k).into_iter().find(|v| v.key != families::COUNT_PARAMETER).unwrap());
+    assert_eq!(other.label(), other.shown, "another parameter by its name shown");
+}

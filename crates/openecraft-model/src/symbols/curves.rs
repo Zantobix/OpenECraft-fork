@@ -127,6 +127,14 @@ pub fn on_one_circle(pts: &[P]) -> bool {
     pts.iter().all(|q| ((*q - m).len() - r).abs() <= 0.02 * r.max(0.1))
 }
 
+/// Whether a curve of points `pts` with `handles` is an arc as the tool Arc draws it (R63.3:
+/// named as the tool that drew it): open, its points on one circle and round, not corners. A
+/// triangle of three corners drawn with the tool Free curve lies on a circle too and stays a
+/// free curve.
+pub fn drawn_as_arc(pts: &[P], handles: &[[P; 2]], closed: bool) -> bool {
+    !closed && on_one_circle(pts) && handles.iter().zip(pts).any(|(h, q)| !h[0].same(*q) || !h[1].same(*q))
+}
+
 /// A polyline of `prim` that is an arc (see [`is_arc`]) as a curve with round points;
 /// none for anything else.
 pub fn rounded(prim: &Prim) -> Option<Prim> {
