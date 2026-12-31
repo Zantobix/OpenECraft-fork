@@ -1697,7 +1697,7 @@ pub const POLES_PROPERTY: &str = "device.poles";
 /// n poles is n pieces side by side, its bodies repeated by the number as those of a socket
 /// outlet by its outlets; `None` where none is brought.
 pub fn poles(prj: &Project, choice: &FamilyChoice) -> Option<f32> {
-    let brought = values(prj, &choice.family, &choice.variant(), &choice.options());
+    let brought = values(prj, &choice.family, choice.variant(), &choice.options());
     brought.get(POLES_PROPERTY).and_then(|(v, _)| v.trim().parse::<f32>().ok()).filter(|n| *n >= 1.0)
 }
 
