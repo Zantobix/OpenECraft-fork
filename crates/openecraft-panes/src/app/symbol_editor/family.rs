@@ -2311,10 +2311,8 @@ pub fn family_mesh(prj: &Project, doc: &Doc, (variant, options): (&str, &[String
         return None;
     }
     let choice = families::choice(prj, k, variant, options);
-    let mut values = families::body_values(prj, &choice);
-    if variant.parse::<u32>().is_err() {
-        values.insert("count".into(), 1.0);
-    }
+    // The number as a device of these values has it: of the variant, else its poles (R63.2).
+    let values = families::body_values(prj, &choice);
     // Review R39.4: the pictures of the cards without patterns.
     let marked = row.map(|r| bodies::tinted(bodies, r, None, None));
     let mut mesh = openecraft_parts::bodies::mesh(marked.as_deref().unwrap_or(bodies), &values);

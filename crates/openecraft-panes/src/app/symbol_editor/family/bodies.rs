@@ -2479,11 +2479,8 @@ pub fn repeated_split(bodies: &[Body], values: &openecraft_parts::bodies::Values
 /// What the conditions of the bodies of family `key` see for `look` and `shown`.
 pub fn values_for(prj: &Project, key: &str, look: &str, shown: &[String]) -> openecraft_parts::bodies::Values {
     let choice = families::choice(prj, key, look, shown);
-    let mut values = families::body_values(prj, &choice);
-    if look.parse::<u32>().is_err() {
-        values.insert("count".into(), 1.0);
-    }
-    values
+    // The number as a device of these values has it: of the variant, else its poles (R63.2).
+    families::body_values(prj, &choice)
 }
 
 /// The zero point of family `key` while the values `(look, shown)` are seen (review

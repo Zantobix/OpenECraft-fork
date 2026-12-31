@@ -1931,3 +1931,17 @@ fn show_them_again_in_3d_takes_the_hiding_of_a_value_off_every_body() {
     let left: Vec<Vec<String>> = list.iter().map(|b| b.when.clone()).collect();
     assert_eq!(left, vec![vec![], vec!["count>1".to_string()], vec!["!usb".to_string()]]);
 }
+
+#[test]
+fn the_views_of_the_editor_show_a_device_of_several_poles_with_each_pole() {
+    // R63.2: the 3D view and the pictures of the fuse family showed one pole for "3-polig".
+    let prj = Project::default();
+    assert_eq!(values_for(&prj, "fuse", "3p", &[]).get("count"), Some(&3.0));
+    assert_eq!(values_for(&prj, "fuse", "1p", &[]).get("count"), Some(&1.0));
+    let doc = Doc::Family("fuse".into());
+    let width = |v: &str| {
+        let (lo, hi) = family_mesh(&prj, &doc, (v, &[]), None).unwrap().bounds();
+        hi[0] - lo[0]
+    };
+    assert!(width("3p") > 2.5 * width("1p"), "three poles side by side: {} against {}", width("3p"), width("1p"));
+}
