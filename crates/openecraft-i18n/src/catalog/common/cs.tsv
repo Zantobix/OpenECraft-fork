@@ -11,16 +11,20 @@
 3D routing	3D vedení
 3D view	3D pohled
 A connection class needs a name	Třída spojení potřebuje název
+A copy replaces the page of the same name in its place; the devices drawn on that page keep their tags	Kopie nahradí stránku stejného názvu na jejím místě; přístroje nakreslené na této stránce si ponechají označení
+A cutout needs a width and a height	Výřez potřebuje šířku a výšku
 A luminaire is calculated from its luminous flux alone: give its part a light distribution	Svítidlo se počítá pouze z jeho světelného toku: zadejte jeho artiklu rozložení svítivosti
 A motion named {} already exists	Pohyb s názvem {} již existuje
 A routing path needs {} points at least	Trasa vedení potřebuje alespoň {} bodů
 A scenario named {} already exists	Scénář s názvem {} již existuje
+A second program for each one that leaves holding tabs: it cuts only these tabs, once the pieces are broken out	Druhý program ke každému, který nechává přídržné můstky: řeže jen tyto můstky, když jsou kusy vylomené
 A section cannot be moved into itself	Oddíl nelze přesunout sám do sebe
 Above	Nad
 Above {} V: no SELV or PELV	Nad {} V: ani SELV, ani PELV
 Access token	Přístupový token
 Accessories	Příslušenství
 Accessory	Příslušenství
+Active	Aktivní
 Actuated	Aktivováno
 Add	Přidat
 Add a PDF of all pages	Přidat PDF všech stránek
@@ -33,6 +37,7 @@ Administrator	Správce
 Advanced	Pokročilý
 After the pieces	Za kusy
 Alignment	Zarovnání
+All words must be found; AND, OR and NOT in capitals, texts in quotes, * and ? as placeholders	Musí být nalezena všechna slova; AND, OR a NOT velkými písmeny, texty v uvozovkách, * a ? jako zástupné znaky
 Aluminium	Hliník
 Ambient temperature	Okolní teplota
 Angle	Úhel
@@ -42,6 +47,7 @@ Approve	Schválit
 Approvers	Schvalovatelé
 Archive	Archiv
 Area	Oblast
+As drawn	Jak nakresleno
 As in the project	Jako v projektu
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Jako u každého webu obdrží server, který tuto stránku doručuje, IP adresu vašeho zařízení, aby mohl odpovědět.
 Aspect	Aspekt
@@ -63,11 +69,13 @@ Bold	Tučné
 Bottom	Dno
 Bottom with removable gland plate	Dno s odnímatelnou přírubovou deskou
 Brake	Brzda
+Break point	Bod rozpojení
 Breaking capacity	Vypínací schopnost
 Breaking capacity of {} below the fault current at the origin	Vypínací schopnost {} pod poruchovým proudem v předávacím místě
 Bridge	Most
 Building	Budova
 Buildings	Budovy
+Built-in	Vestavěná
 Built-in scheme: copy it to change it.	Vestavěné schéma: chcete-li jej změnit, zkopírujte jej.
 Bundles	Svazky
 Bus coupler	Sběrnicový modul
@@ -115,6 +123,7 @@ Circuit breaker	Jistič
 Circuits	Obvody
 Class	Třída
 Classes	Třídy
+Classification	Klasifikace
 Clear filters	Vymazat filtry
 Clearance bottom	Odstup dole
 Clearance top	Odstup nahoře
@@ -129,11 +138,15 @@ Coding: {}	Kódování: {}
 Coil voltage	Napětí cívky
 Collision class	Třída kolize
 Colour	Barva
+Column	Sloupec
+Column numbering	Číslování sloupců
+Columns	Sloupce
 Combination	Spojit
 Comment	Komentář
 Commercial data	Obchodní údaje
 Compacting the database…	Komprimace databáze…
 Company	Firma
+Comparison schemes	Schémata porovnání
 Component	Jednotlivý díl
 Components (assembly)	Komponenty (sestava)
 Condition	Podmínka
@@ -146,6 +159,7 @@ Connected to	Připojeno k
 Connecting…	Připojování…
 Connection class	Třída spojení
 Connection class {} already exists	Třída spojení {} již existuje
+Connection definition point	Bod definice spojení
 Connection point	Přípojný bod
 Connection point {}	Přípojný bod {}
 Connection points	Přípojné body
@@ -158,6 +172,7 @@ Contact voltage UB (V)	Dotykové napětí UB (V)
 Contactor	Stykač
 Contacts bounce when they close	Kontakty při sepnutí zakmitávají
 Content	Obsah
+Contents	Obsah
 Control	Řízení
 Control voltage	Řídicí napětí
 Controller	Řídicí systém
@@ -167,6 +182,8 @@ Copper bars	Měděné přípojnice
 Core	Žíla
 Cores	Žíly
 Corner	Roh
+Corner radius	Poloměr rohu
+Correction of the time estimate	Korekce odhadu času
 Cost of running closer than the segregation distance	Cena za vedení blíže, než je vzdálenost oddělení
 Count	Počet
 Counterpart	Protikus
@@ -182,6 +199,7 @@ Current	Proud
 Current (A)	Proud (A)
 Curve	Křivka
 Custom	Vlastní
+Cut threads on the machine	Řezat závity na stroji
 Cutout	Výřez
 Cutouts	Výřezy
 DCavg (%)	DCavg (%)
@@ -207,6 +225,7 @@ Depth	Hloubka
 Descending	Sestupně
 Description	Popis
 Description (for a whole page: default the page description)	Popis (pro celou stránku: výchozí je popis stránky)
+Description of the generated pages; {report}, {group}, {from}, {to}, {page}, {pages} and column names in braces are replaced; empty: the title of the report with the group	Popis vytvořených stránek; {report}, {group}, {from}, {to}, {page}, {pages} a názvy sloupců ve složených závorkách se nahradí; prázdné: název výkazu se skupinou
 Designation	Označení
 Device	Přístroj
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Zařízení (FV generátor), ke kterému moduly patří; jeho díly je pak počítají v kusovníku
@@ -256,6 +275,7 @@ Electrical engineering	Elektrotechnika
 Electrical separation	Elektrické oddělení
 Electro-fluid cross reference	Elektro-tekutinové křížové odkazy
 Element	Prvek
+Elements	Prvky
 Ellipse	Elipsa
 Email	E-mail
 Emergency stop	Nouzové zastavení
@@ -274,6 +294,7 @@ Export	Export
 Export as CSV…	Exportovat jako CSV…
 Export as JSON…	Exportovat jako JSON…
 Export failed: {}	Export se nezdařil: {}
+Export profiles	Profily exportu
 External	Externí
 External (top)	Externí (nahoře)
 External loop impedance Ze (Ω)	Vnější impedance smyčky Ze (Ω)
@@ -281,8 +302,11 @@ Face	Plocha
 Failed	Selhalo
 Fastening	Upevnění
 Favorites	Oblíbené
+Ferrule	Dutinka
+Field	Pole
 Field cables	Polní kabely
 Field wiring	Polní kabeláž
+Fields	Pole
 File	Soubor
 Files	Soubory
 Fill	Vyplnit
@@ -302,7 +326,9 @@ Floor plan	Půdorys
 Fluid device	Tekutinový přístroj
 Fluid device groups	Skupiny tekutinových přístrojů
 Fluid netlist	Seznam sítí tekutin
+Fluid power	Tekutinová technika
 Format	Formát
+Format of the project that says whether the block applies, e.g. project.name = \"Line 1\"; a block that does not apply has no pages; empty: it applies	Formát projektu, který říká, zda blok platí, např. project.name = \"Line 1\"; blok, který neplatí, nemá stránky; prázdné: platí
 Forms and frames	Formuláře a rámečky
 Frame	Rámeček
 Frequency	Kmitočet
@@ -329,6 +355,7 @@ Glare rating	Hodnocení oslnění
 Graphics	Grafika
 Grid	Rastr
 Group	Skupina
+Group by	Seskupit podle
 Group the pages by structure	Seskupit stránky podle struktury
 Groups	Skupiny
 Grows with	Roste s
@@ -337,6 +364,7 @@ Harness data	Data kabelového svazku
 Harness tag, e.g. -WH1	Označení kabelového svazku, např. -WH1
 Harness {} has no wires	Kabelový svazek {} nemá žádné vodiče
 Harnesses	Kabelové svazky
+Harnesses in the bill of materials	Kabelové svazky v kusovníku
 Heating	Topení
 Height	Výška
 Height above floor	Výška nad podlahou
@@ -346,6 +374,7 @@ History	Historie
 Hose no.	Č. hadice
 How faint it is drawn, per cent towards the paper (0: in its own colours)	Jak světle se kreslí, v procentech směrem k papíru (0: ve svých vlastních barvách)
 How many times	Kolikrát
+How the programs are named, without extension, with the placeholders {project}, {revision}, {enclosure}, {sheet}, {enclosure_number} and {number}; {number:4} has four digits; empty: {enclosure}_{sheet}	Jak se programy jmenují, bez přípony, se zástupnými symboly {project}, {revision}, {enclosure}, {sheet}, {enclosure_number} a {number}; {number:4} má čtyři číslice; prázdné: {enclosure}_{sheet}
 IT system	Soustava IT
 Identifier	Identifikátor
 Identifying letter	Kódové písmeno
@@ -354,10 +383,13 @@ Illuminance of the walls	Osvětlenost stěn
 Image	Obrázek
 Images (PNG, JPEG)	Obrázky (PNG, JPEG)
 Import	Import
+Import schemes	Schémata importu
 Imports a PLC hardware configuration from AutomationML (e.g. exported from TIA Portal): stations, modules, addresses, subnets, port connections and tag comments	Importuje hardwarovou konfiguraci PLC z AutomationML (např. exportovanou z TIA Portal): stanice, moduly, adresy, podsítě, spojení portů a komentáře proměnných
 Inch	Palec
 Incomplete	Neúplné
+Info	Informace
 Input	Vstup
+Input bytes	Vstupní bajty
 Insert after this page (default: at the end)	Vložit za tuto stránku (výchozí: na konec)
 Inspection and test report	Revizní zpráva
 Inspector	Revizní technik
@@ -392,8 +424,12 @@ Key	Klíč
 Key of the setting, e.g. project.warn_moved or warn_moved	Klíč nastavení, např. project.warn_moved nebo warn_moved
 Kind	Druh
 Label	Popisek
+Labeling scheme	Schéma popisování
 Language	Jazyk
 Languages	Jazyky
+Larger round holes are milled, mm	Větší kruhové otvory se frézují, mm
+Largest difference between hole and tool, mm	Největší rozdíl mezi otvorem a nástrojem, mm
+Largest difference of the next tool from the hole, mm	Největší rozdíl nejbližšího nástroje od otvoru, mm
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Největší povolené hodnocení oslnění (UGR), 10 až 40; 0: hodnota využití
 Largest illuminance	Největší osvětlenost
 Last change	Poslední změna
@@ -409,9 +445,13 @@ Legal notice	Právní informace
 Legal notice of the operator, disclaimer and privacy notice	Právní informace provozovatele, vyloučení odpovědnosti a zásady ochrany osobních údajů
 Length	Délka
 Length counted for what runs along it, in mm (0: as drawn)	Délka v mm počítaná pro vše, co po ní vede (0: jak je nakresleno)
+Length from which an edge of a cutout gets one holding tab, mm	Délka, od které hrana výřezu dostane jeden přídržný můstek, mm
+Length from which an edge of a cutout gets three holding tabs, mm	Délka, od které hrana výřezu dostane tři přídržné můstky, mm
+Length from which an edge of a cutout gets two holding tabs, mm	Délka, od které hrana výřezu dostane dva přídržné můstky, mm
 Letter-code class	Třída písmenného kódu
 Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols	Písmena A až Z, další přípustné kódy za | (QA|FC); prázdné: písmena symbolů
 Level	Hladina
+Library	Knihovna
 Library items	Položky knihovny
 Lifecycle	Životní cyklus
 Light	Světlý
@@ -445,6 +485,8 @@ Luminaires without a light distribution and without a luminous flux stay dark: {
 Luminous flux	Světelný tok
 MTTFd (years)	MTTFd (roky)
 Machine	Stroj
+Machine of the copper bars	Stroj pro měděné přípojnice
+Machine of the sheet metal faces	Stroj pro plechové plochy
 Macro	Makro
 Macro name	Název makra
 Macro of the library (default: its only macro)	Makro knihovny (výchozí: její jediné makro)
@@ -453,7 +495,9 @@ Main	Hlavní
 Main earthing busbar (device) it is connected to; empty: none	Hlavní uzemňovací přípojnice (zařízení), ke které je připojen; prázdné: žádná
 Main earthing terminal	Hlavní uzemňovací svorka
 Main equipotential bonding (Ω)	Hlavní ochranné pospojování (Ω)
+Main function	Hlavní funkce
 Maintenance factor	Udržovací činitel
+Manual	Příručka
 Manufacturer	Výrobce
 Manufacturers	Výrobci
 Manufacturing	Výroba
@@ -469,6 +513,7 @@ Messages	Zprávy
 Metal carriers meeting at a node are connected	Kovové nosné konstrukce, které se setkávají v uzlu, jsou propojeny
 Metre	Metr
 Millimetre	Milimetr
+Milling feed, mm/min	Posuv frézování, mm/min
 Minimum digits of the counter (leading zeros)	Minimální počet číslic čítače (úvodní nuly)
 Missing parameter: {}	Chybí parametr: {}
 Missing value for --{}	Chybí hodnota pro --{}
@@ -488,6 +533,7 @@ Mounting layout {}	Montážní plán {}
 Mounting plate	Montážní deska
 Mounting rail	Montážní lišta
 Moved out by	Posunuto ven o
+Multi-line	Vícepólové
 NC contact	Rozpínací kontakt
 NO contact	Spínací kontakt
 Name	Název
@@ -499,8 +545,10 @@ Name of the template	Název šablony
 Name of the title block	Název rohového razítka
 Net	Síť
 Never	Nikdy
+New	Nový
 New accessory list	Nový seznam příslušenství
 New group	Nová skupina
+New identifier	Nový identifikátor
 New installation	Nová instalace
 New name	Nový název
 New part number	Nové číslo artiklu
@@ -515,8 +563,11 @@ No circuit {}	Žádný obvod {}
 No circuits found	Nenalezeny žádné obvody
 No connection point {}	Žádný připojovací bod {}
 No connection {}	Žádné spojení {}
+No copper bar {}	Žádná měděná přípojnice {}
 No core {} on cable {}	Žádná žíla {} na kabelu {}
 No device {}	Přístroj {} neexistuje
+No enclosure in the panel layout yet.	V panelovém uspořádání zatím není žádná skříň.
+No enclosure named {}	Žádná skříň s názvem {}
 No enclosure {}	Žádná skříň {}
 No escape route {}	Žádná úniková cesta {}
 No fixing {}	Žádné upevnění {}
@@ -564,6 +615,7 @@ No terminal strip {}	Žádná svorkovnice {}
 No terminal {} on strip {}	Žádná svorka {} na svorkovnici {}
 No title block named {}	Žádné rohové razítko s názvem {}
 No title block of the project named {}	Žádné rohové razítko projektu s názvem {}
+No update scheme {}	Žádné schéma aktualizace {}
 No user defined property {}	Žádná uživatelsky definovaná vlastnost {}
 No wire with id {}	Žádný vodič s ID {}
 No workspace named {}	Žádný pracovní prostor s názvem {}
@@ -580,6 +632,7 @@ Not a title block file: {}	Nejde o soubor rohových razítek: {}
 Not a valid part: {}	Neplatný artikl: {}
 Not a valid rule set file: {}	Neplatný soubor sady pravidel: {}
 Not applicable	Nehodí se
+Not imported	Neimportováno
 Not in the schematic	Není ve schématu
 Not passed	Nevyhovuje
 Not placed	Neumístěno
@@ -591,17 +644,23 @@ Note	Poznámka
 Notes	Poznámky
 Number	Číslo
 Number of cables	Počet kabelů
+Number of devices	Počet přístrojů
 Number of down conductors (0: as many as the class needs for the walls)	Počet svodů (0: tolik, kolik třída vyžaduje pro zdi)
 Number of pieces	Počet kusů
 Number the sections 1, 2, 3 … on every level first	Nejprve očíslovat oddíly 1, 2, 3 … na každé úrovni
+Numbering schemes of the revision index	Schémata číslování indexu revize
+Numbers the slots of the cards of a rack in the order of its table	Očísluje pozice karet v racku v pořadí jeho tabulky
 OK	OK
 Object	Objekt
 Off	Vypnuto
 Older versions of OpenECraft, also those of colleagues, cannot open the upgraded project.	Starší verze OpenECraft, ani ty u kolegů, nemohou převedený projekt otevřít.
 On	Zapnuto
 Once	Jednou
+Only cables with a question mark in their tag get a number	Číslo dostanou jen kabely s otazníkem v označení
 Only rows containing this text	Jen řádky s tímto textem
+Only the boxes this update scheme takes	Pouze rámečky, které bere toto schéma aktualizace
 Only web and e-mail addresses (http, https, mailto) are links	Odkazy jsou pouze webové a e-mailové adresy (http, https, mailto)
+Only {} connected	Připojeno jen {}
 Open	Otevřené
 Open link	Otevřít odkaz
 Open the dialogs again that were open at exit in the reopened project	Ve znovu otevřeném projektu znovu otevřít dialogy otevřené při ukončení
@@ -609,6 +668,8 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	OpenECraft je poskytován bez záruky. Jeho výpočty a kontroly podporují projektování; výsledky musí kvalifikovaná osoba ověřit podle platných norem a předpisů.
 Opening	Otvor
 Operating pressure	Provozní tlak
+Operations	Operace
+Option	Volba
 Option {}	Volba {}
 Option {}: {} is not one of its choices	Volba {}: {} není jednou z jejích možností
 Order number	Objednací číslo
@@ -619,8 +680,10 @@ Other aspect	Jiný aspekt
 Outer diameter	Vnější průměr
 Outline	Obrys
 Output	Výstup
+Output bytes	Výstupní bajty
 Output file; without it the content is returned	Výstupní soubor; bez něj se obsah vrátí
 Output voltage (V)	Výstupní napětí (V)
+Overlap of nibbling hits (0 … 0.9)	Překrytí zdvihů při prostřihování (0 … 0.9)
 Overview	Přehled
 Own item of the visual inspection	Vlastní bod prohlídky
 PCT loop	Smyčka MaR
@@ -638,6 +701,7 @@ PVC (70 °C)	PVC (70 °C)
 Packaging quantity	Balicí jednotka
 Page	Stránka
 Page description	Popis stránky
+Page name	Název stránky
 Page name as shown by list_pages	Název stránky, jak jej zobrazuje list_pages
 Page name as shown by list_pages (default: all pages)	Název stránky, jak jej zobrazuje list_pages (výchozí: všechny stránky)
 Page name {} is used more than once: cross references are ambiguous	Název stránky {} je použit vícekrát: křížové odkazy jsou nejednoznačné
@@ -656,17 +720,20 @@ Pages: names and ranges, e.g. 1-3, 5 (default: all pages)	Stránky: názvy a roz
 Pairs of connection points the current passes through, e.g. 1:2 3:4 5:6 N:N' (a direct energy meter); empty: none	Páry přípojných bodů, kterými prochází proud, např. 1:2 3:4 5:6 N:N' (elektroměr s přímým měřením); prázdné: žádné
 Panel layout	Rozvržení rozváděče
 Parameter {} has the wrong type	Parametr {} má nesprávný typ
+Parameters	Parametry
 Part	Artikl
 Part data	Data artiklu
 Part data is maintained in the parts management	Data artiklů se spravují ve správě artiklů
 Part number	Číslo artiklu
 Part number already exists	Číslo artiklu již existuje
 Part number of the luminaire	Číslo artiklu svítidla
+Part numbers	Čísla artiklů
+Part numbers that differ only in case	Čísla artiklů lišící se jen velikostí písmen
 Part picture	Obrázek artiklu
 Part {}	Artikl {}
 Partition	Přepážka
 Parts	Artikly
-Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Artikly (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
+Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, AASX, ZIP)	Artikly (CSV, JSON, BMEcat, EPLAN XML, EDZ, AASX, ZIP)
 Passed	Vyhovuje
 Password	Heslo
 Per piece	Na kus
@@ -696,7 +763,9 @@ Plugs	Konektory
 Polarity	Polarita
 Poles	Póly
 Ports	Porty
+Pos	Poz.
 Position	Poloha
+Position number	Číslo pozice
 Position switch, proximity sensor	Polohový spínač, přibližovací snímač
 Position switches	Polohové spínače
 Potential	Potenciál
@@ -735,6 +804,7 @@ Project management	Správa projektů
 Project manager	Vedoucí projektu
 Project name	Název projektu
 Project properties	Vlastnosti projektu
+Project the macro was made in	Projekt, ve kterém makro vzniklo
 Properties	Vlastnosti
 Property	Vlastnost
 Prospective fault current at the origin (kA)	Předpokládaný poruchový proud v předávacím místě (kA)
@@ -754,6 +824,7 @@ Rack	Nosný rám
 Radius	Poloměr
 Rail	Lišta
 Range	Rozsah
+Rapid traverse, mm/min	Rychloposuv, mm/min
 Rated current	Jmenovitý proud
 Rated diversity factor	Jmenovitý součinitel soudobosti
 Rated power	Jmenovitý výkon
@@ -811,10 +882,12 @@ Restore	Obnovit
 Result	Výsledek
 Reviewer	Kontrolor
 Revision	Revize
+Revision style	Styl revize
 Revision {}	Revize {}
 Rework	Přepracování
 Right	Vpravo
 Right side	Pravá strana
+Rights	Práva
 Role	Role
 Roles	Role
 Roof	Střecha
@@ -826,6 +899,7 @@ Route	Vést
 Routing	Vedení
 Routing rules	Pravidla vedení
 Row by row (left to right, then down) instead of column by column (top to bottom, then right)	Po řádcích (zleva doprava, pak dolů) místo po sloupcích (shora dolů, pak doprava)
+Rows	Řady
 Rows of modules (east-west: rows of pairs)	Řady modulů (východ-západ: řady dvojic)
 Rule	Pravidlo
 Rule set	Sada pravidel
@@ -847,20 +921,23 @@ Search	Hledat
 Search parts	Hledat artikly
 Searching…	Hledání…
 Section	Oddíl
+Section of the option	Oddíl volby
 Segment	Úsek
 Segment {} already exists	Segment {} již existuje
 Select	Vybrat
 Select a part in the tree or create a new one.	Vyberte artikl ve stromu nebo vytvořte nový.
 Selection list	Výběrový seznam
-Sensor	Snímač
 Sensors, switches, pushbuttons	Senzory, spínače, tlačítka
+Separator text	Oddělovací text
 Server	Server
 Service space	Servisní prostor
 Settings	Nastavení
 Shape	Tvar
 Sheets	Listy
+Shield	Stínění
 Short-circuit current	Zkratový proud
 Short-circuit voltage	Napětí nakrátko
+Shortest path between the hits of a tool	Nejkratší dráha mezi zdvihy nástroje
 Show history	Zobrazit historii
 Show the logos of the catalogs	Zobrazit loga katalogů
 Show the page that was open last in the reopened project	Ve znovu otevřeném projektu zobrazit naposledy otevřenou stránku
@@ -883,6 +960,7 @@ Signed in with Cloudflare Access	Přihlášeno přes Cloudflare Access
 Signed out	Odhlášeno
 Signing in…	Přihlašování…
 Simulation	Simulace
+Single-line	Jednopólové
 Single-line / multi-line	Jednopólové / vícepólové
 Single-line diagram	Jednopólové schéma
 Site	Pozemek
@@ -890,22 +968,26 @@ Site plan	Situační plán
 Size	Velikost
 Size (mm)	Velikost (mm)
 Slot	Drážka
+Slot number	Číslo slotu
 Smallest illuminance	Nejmenší osvětlenost
 Socket outlet	Zásuvka
 Solenoid not linked	Cívka není propojena
 Solid	Plná
 Sort by	Seřadit podle
 Source	Zdroj
+Source of the macro, e.g. a drawing number	Zdroj makra, např. číslo výkresu
 Spare	Rezerva
 Stairs	Schodiště
 Stand-offs	Distanční sloupky
 Standard	Norma
 Standards	Normy
+Star source	Zdroj hvězdy
 Start	Začátek
 Started	Zahájeno
 State	Stav
 Station	Stanice
 Status	Stav
+Step	Krok
 Step (mm)	Krok (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	Krok {} dávky ({}) selhal, dávka byla vrácena zpět: {}
 Stop	Stop
@@ -917,6 +999,7 @@ Subproject name	Název podprojektu
 Subsystem	Subsystém
 Successor	Nástupce
 Summary	Shrnutí
+Supplementary field	Doplňkové pole
 Supplier	Dodavatel
 Supply	Zásobování
 Supply system	Napájecí síť
@@ -956,16 +1039,21 @@ The PLC plugin is switched off	Plugin PLC je vypnutý
 The change could not be made an undo step and was not made	Změna se nemohla stát krokem zpět a nebyla provedena
 The changes are listed as files only: {}	Změny jsou uvedeny jen jako soubory: {}
 The commands in their order: [{\"command\": \"set_page\", \"args\": {\"page\": \"1\", \"description\": \"Power\"}}, …]	Příkazy v jejich pořadí: [{\"command\": \"set_page\", \"args\": {\"page\": \"1\", \"description\": \"Power\"}}, …]
+The copies get the next number after the highest one of their structure or section	Kopie dostanou číslo následující po nejvyšším v jejich struktuře nebo sekci
 The doors shown closed (otherwise they are left out and the inside shows)	Dveře zobrazené zavřené (jinak jsou vynechány a je vidět vnitřek)
+The drawing has more than {} objects	Výkres má více než {} objektů
 The first {} of {} rows	Prvních {} z {} řádků
 The freestanding PV array {} stands outside the plot boundary	Pozemní FV pole {} stojí mimo hranice pozemku
 The glare is rated at assumed seats: on a grid, seated, looking along both axes of the room	Oslnění se hodnotí na předpokládaných místech k sezení: v mřížce, vsedě, s pohledem podél obou os místnosti
 The glare rating UGR {} is above its limit of {}	Hodnocení oslnění UGR {} je nad svou mezní hodnotou {}
 The identifier must not be empty	Identifikátor nesmí být prázdný
+The line crosses no wire	Čára nekříží žádný vodič
 The long side of the modules along the rows	Delší strana modulů podél řad
 The macro needs a name	Makro potřebuje název
 The month is 1 to 12 and the day one of that month	Měsíc je 1 až 12 a den jeden z tohoto měsíce
+The numbering scheme needs a name	Schéma číslování potřebuje název
 The overall width and height dimensioned (the depth in a top view; not in an isometric view)	Celková šířka a výška okótovány (hloubka v pohledu shora; ne v izometrickém pohledu)
+The pages of a group take the function and location of its device tag instead of those of the block	Stránky skupiny převezmou funkci a umístění jejího označení místo těch z bloku
 The part number must not be empty	Číslo artiklu nesmí být prázdné
 The plugin Project management is switched off	Zásuvný modul Správa projektů je vypnutý
 The plugin Sheets is switched off	Zásuvný modul Listy je vypnutý
@@ -974,6 +1062,7 @@ The price refers to this many units	Cena se vztahuje na tento počet jednotek
 The project changed: the simulation starts at rest again	Projekt se změnil: simulace začíná znovu v klidu
 The project has no circuits fed from the mains	Projekt nemá žádné obvody napájené ze sítě
 The project has no collected file {}	Projekt nemá shromážděný soubor {}
+The project has no numbering scheme {}	Projekt nemá schéma číslování {}
 The project is in no commit yet	Projekt zatím není v žádném commitu
 The project is not a project folder or split project	Projekt není ani složka projektu, ani dělený projekt
 The project name is empty	Název projektu je prázdný
@@ -982,14 +1071,23 @@ The reference drawing {} has no linked file	Referenční výkres {} nemá propoj
 The reference point of the plot has no latitude and longitude: the sun cannot be placed	Vztažný bod pozemku nemá zeměpisnou šířku a délku: slunce nelze umístit
 The required values are not reached	Požadované hodnoty nejsou dosaženy
 The required values are reached	Požadované hodnoty jsou dosaženy
+The scheme needs a name	Schéma potřebuje název
+The short and long names of the manufacturers and suppliers	Krátké a dlouhé názvy výrobců a dodavatelů
 The sign-in was cancelled	Přihlášení bylo zrušeno
 The template has no parameter {}	Šablona nemá parametr {}
 There is a connection symbol at this point already	V tomto bodě už symbol spojení je
+There is no room for the items side by side	Prvky se vedle sebe nevejdou
 Thermal	Tepelné poměry
+Thickest sheet or bar, mm	Nejsilnější plech nebo přípojnice, mm
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Tato stránka neukládá žádné soubory cookie, nepoužívá sledování a nenačítá nic z jiných serverů.
+Threads or outside diameters of the ports of a fluid part, e.g. G1/4 or 8 mm: one for all connection points, or one for each in their order, separated by semicolons	Závity nebo vnější průměry přípojů fluidního dílu, např. G1/4 nebo 8 mm: jeden pro všechny přípojné body, nebo pro každý jeden v jejich pořadí, oddělené středníky
 Through	Průchozí
 Thyristor, triac, transistor	Tyristor, triak, tranzistor
+Tightening torque	Utahovací moment
 Time	Čas
+Time per drilling, punching or bending operation, s	Čas na jednu operaci vrtání, děrování nebo ohybu, s
+Time per tool change, s	Čas na jednu výměnu nástroje, s
+Title	Název
 Title block	Rohové razítko
 Title blocks	Rohová razítka
 To	Do
@@ -997,6 +1095,7 @@ To check	Zkontrolovat
 Tools	Nástroje
 Top	Nahoře
 Total	Celkem
+Total quantity	Celkové množství
 Total weight	Celková hmotnost
 Transformer	Transformátor
 Tutorial	Výukový kurz
@@ -1014,10 +1113,12 @@ Unknown command: {}	Neznámý příkaz: {}
 Unknown connector: {}	Neznámý konektor: {}
 Unknown device: {}	Neznámý přístroj: {}
 Unknown enclosure system: {}	Neznámý systém skříní: {}
+Unknown face {}	Neznámá plocha {}
 Unknown face: {}	Neznámá plocha: {}
 Unknown field: {}	Neznámé pole: {}
 Unknown format: {}	Neznámý formát: {}
 Unknown function definition: {}	Neznámá definice funkce: {}
+Unknown handle: {}	Neznámý úchopový bod: {}
 Unknown kind of library item: {}	Neznámý druh položky knihovny: {}
 Unknown kind of library item: {} (kinds: {})	Neznámý druh položky knihovny: {} (druhy: {})
 Unknown language: {}	Neznámý jazyk: {}
@@ -1042,6 +1143,7 @@ Unknown symbol: {}	Neznámý symbol: {}
 Unknown view: {}	Neznámý pohled: {}
 Unplaced	Neumístěné
 Update	Aktualizovat
+Update schemes of macros	Schémata aktualizace maker
 Upload	Nahrát
 Uploading {}…	Nahrávání {}…
 Use	Využití
@@ -1051,10 +1153,13 @@ User name	Uživatelské jméno
 Users	Uživatelé
 VAT ID	DIČ
 Value	Hodnota
+Value set	Sada hodnot
+Values	Hodnoty
 Variant	Varianta
 Variant of the macro (default: its first)	Varianta makra (výchozí: první)
 Variant {}	Varianta {}
 Version	Verze
+Version of the macro, e.g. 1.2	Verze makra, např. 1.2
 Vertical alignment	Svislé zarovnání
 View	Zobrazení
 Viewer	Prohlížející
@@ -1075,16 +1180,19 @@ Why the message is accepted	Proč je hlášení přijato
 Width	Šířka
 Width and height must be greater than 0	Šířka a výška musí být větší než 0
 Width factor	Šířkový faktor
+Width of the holding tabs that keep the piece of a milled cutout in the sheet, mm; 0: none	Šířka přídržných můstků, které drží kus frézovaného výřezu v plechu, mm; 0: žádné
 Window	Okno
 Wire	Vodič
 Wire colour code {} is used {} times (wires, potentials, wire default)	Kód barvy vodiče {} je použit {}krát (vodiče, potenciály, výchozí)
 Wire colours	Barvy vodičů
+Wire list	Seznam vodičů
 Wire number	Číslo vodiče
 Wire numbering	Číslování vodičů
 Wired	Zapojeno
 Wires	Vodiče
 Wiring	Zapojování
 Work that is dangerous in the dark is done there: the area keeps a tenth of its illuminance, at least 15 lx, in emergency operation	Provádí se tam práce, která je ve tmě nebezpečná: oblast v nouzovém provozu udrží desetinu své osvětlenosti, nejméně 15 lx
+Workflow bundles	Sady schémat
 Working plane	Pracovní rovina
 X position in mm (not for a whole page)	Poloha X v mm (ne pro celou stránku)
 Y position in mm, downwards (not for a whole page)	Poloha Y v mm, směrem dolů (ne pro celou stránku)
@@ -1136,10 +1244,12 @@ yes	ano
 {} changes of the operation journal were not in the files yet: they were replayed	Změny deníku operací, které ještě nebyly v souborech, byly znovu použity: {}
 {} circuits	Obvody: {}
 {} does not stand on the floor: choose a part marked for floor mounting	{} nestojí na podlaze: zvolte artikl označený pro montáž na podlahu
+{} errors, {} warnings	Chyby: {}, upozornění: {}
 {} exists already	{} již existuje
 {} exists already: pass overwrite to replace it	{} již existuje: pro nahrazení zadejte overwrite
 {} is missing at this revision	{} v této revizi chybí
 {} is not a PNG or JPEG image	{} není obrázek PNG ani JPEG
+{} is not a language of the project	{} není jazykem projektu
 {} is not a number	{} není číslo
 {} is not defined	{} není definováno
 {} is used by: {}	{} používá: {}
@@ -1148,9 +1258,11 @@ yes	ano
 {} mm	{} mm
 {} must not be negative	{} nesmí být záporné
 {} on page {}	{} na stránce {}
+{} pages	Stránek: {}
 {} parts	Artikly: {}
 {} projects	Projekty: {}
 {} users	Uživatelé: {}
+{} wires have no length yet: they are not in the list of new wires	Vodiče, které ještě nemají délku: {}; nejsou v seznamu nových vodičů
 {} × {} × {} mm	{} × {} × {} mm
 {}, together with the wire to {}	{}, společně s vodičem do {}
 {}: {}	{}: {}

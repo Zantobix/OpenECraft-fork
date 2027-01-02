@@ -57,7 +57,6 @@ Bind name of a user without service account; {user} is replaced	Numele de legare
 Block ball valves	Robinete cu bilă bloc
 Brake motor	Motor cu frână
 Built into the part	Integrat în articol
-Built-in	Încorporat
 Bundled catalogs	Cataloage incluse
 Bunker	Buncăr
 Busbar cover	Capac pentru bare colectoare
@@ -411,6 +410,7 @@ Rail standoff	Distanțier pentru șină
 Rails	Șine
 Reactor	Reactor
 Read only: sign in with a user who may change parts of this manufacturer	Doar citire: autentificați-vă cu un utilizator care poate modifica articolele acestui producător
+Read only: sign in with a user who may change the catalogs of every manufacturer	Doar citire: conectați-vă cu un utilizator care poate modifica cataloagele tuturor producătorilor
 Read parts	Citire articole
 Reader	Cititor
 Readers keep favorites, manufacturers maintain the parts and catalogs of their manufacturer, editors all parts, administrators also the users.	Cititorii păstrează favorite, producătorii întrețin articolele și cataloagele producătorului lor, editorii toate articolele, administratorii și utilizatorii.
@@ -474,7 +474,6 @@ Show the dashboard with graphs of the parts	Afișare tablou de bord cu graficele
 Shut-off accumulators	Acumulatoare cu închidere
 Shut-off control valve	Armătură de închidere
 Shut-off flap	Clapetă de închidere
-Side panel	Perete lateral
 Sifter	Separator pneumatic
 Sight glass	Vizor
 Sign in as an administrator to manage the server	Conectați-vă ca administrator pentru a gestiona serverul
@@ -582,6 +581,7 @@ The upload is finished	Încărcarea s-a încheiat
 The users with their role, manufacturer, groups and last sign-in, without passwords.	Utilizatorii cu rolul, producătorul, grupurile și ultima conectare, fără parole.
 Thermometers	Termometre
 Thermostat valves	Supape termostatice
+This server is of an older version and uses the built-in manufacturers.	Acest server are o versiune mai veche și folosește producătorii predefiniți.
 This user name cannot be used	Acest nume de utilizator nu poate fi folosit
 This user name is taken	Acest nume de utilizator este ocupat
 Three-phase motor	Motor trifazat

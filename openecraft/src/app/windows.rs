@@ -63,21 +63,13 @@ impl App {
         if out.blocks {
             self.report_blocks_ui.open = true;
         }
-        if let Some(e) = out.failure {
-            self.notify_error(ctx, tr_fmt!("Export failed: {}", e));
-        }
-        if let Some((name, bytes)) = out.xlsx {
-            self.export_bytes(ctx, name, ("Excel", "xlsx"), &bytes);
-        }
-        if let Some((name, csv)) = out.csv {
-            self.export(ctx, name, ("CSV", "csv"), csv);
-        }
-        if let Some((kind, section, excel)) = out.later {
-            let key = format!("{} {} {section}", if excel { "xlsx" } else { "csv" }, kind.as_str());
+        if let Some((kind, section, excel)) = out.export {
+            let filter = if excel { ("Excel", "xlsx") } else { ("CSV", "csv") };
+            let key = format!("{} {} {section}", filter.1, kind.as_str());
             self.when_analysed(ctx, key, tables_to_export(kind, &section), move |app, ctx| {
-                let mut out = ReportsOut::default();
-                export_report(&mut app.session, &app.plugins, kind, &section, excel, &mut out);
-                app.reports_asked(ctx, out);
+                let title = report_title(&app.session, &app.plugins, kind);
+                let name = format!("{}.{}", title.replace(' ', "_").to_lowercase(), filter.1);
+                app.export_beside(ctx, name, filter, move |prj, an| report_file(prj, an, kind, &section, title, excel));
             });
         }
         if let Some(kind) = out.add_page {
@@ -210,6 +202,8 @@ impl App {
         self.import_kept_window(ctx);
         self.drawing_insert_ask(ctx);
         self.page_move_window(ctx);
+        self.copy_between_window(ctx);
+        self.adapt_pages_window(ctx);
         self.pick_folder_window(ctx);
         self.remove_layout_window(ctx);
         self.export_form_window(ctx);
@@ -881,7 +875,13 @@ impl App {
         // Closed, the selection draws nothing; open, it only reads the project and the chosen part is a step.
         if self.parts_ui.selector_open() {
             if let Some(c) = self.parts_ui.selector(ctx, &self.parts_db, &self.session.prj) {
+                // Picked for devices that do not exist yet: the dialog takes it.
+                if let Some(d) = self.new_device.as_mut().filter(|d| d.picking) {
+                    d.take_part(&self.session.prj, &self.parts_db, &c.number);
+                    return self.small_windows(ctx);
+                }
                 let done = match (&c.terminals, &c.replace) {
+                    _ if c.area.is_some() => c.area.map_or(Ok(()), |(id, designations)| set_area_part(&mut self.session, &self.parts_db, &c.tag, id, &c.number, designations)),
                     (Some(t), _) => set_terminal_part(&mut self.session, &self.parts_db, &c.tag, t.ids.as_deref(), Some(&c.number)).map(|note| {
                         if let Some(note) = note {
                             self.notify_warning(ctx, note);
@@ -895,8 +895,19 @@ impl App {
                 }
             }
         }
+        self.small_windows(ctx);
+    }
+
+    /// The small dialogs of the tools.
+    fn small_windows(&mut self, ctx: &egui::Context) {
+        if let Some(d) = &mut self.new_device {
+            d.picking &= self.parts_ui.selector_open();
+        }
+        self.new_device_window(ctx);
         self.rename_device_window(ctx);
         self.rename_cable_window(ctx);
+        self.cable_generation_window(ctx);
+        self.cable_numbering_window(ctx);
         self.replace_symbol_window(ctx);
         self.format_window(ctx);
         self.released_window(ctx);

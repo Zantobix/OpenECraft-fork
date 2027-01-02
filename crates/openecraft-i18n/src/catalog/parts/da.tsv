@@ -57,7 +57,6 @@ Bind name of a user without service account; {user} is replaced	Bindingsnavn for
 Block ball valves	Blokkugleventiler
 Brake motor	Bremsemotor
 Built into the part	Indbygget i artiklen
-Built-in	Indbygget
 Bundled catalogs	Medfølgende kataloger
 Bunker	Bunker
 Busbar cover	Afdækning til samleskinner
@@ -411,6 +410,7 @@ Rail standoff	Skinneafstandsholder
 Rails	Skinner
 Reactor	Reaktor
 Read only: sign in with a user who may change parts of this manufacturer	Skrivebeskyttet: log ind med en bruger, der må ændre artikler fra denne producent
+Read only: sign in with a user who may change the catalogs of every manufacturer	Skrivebeskyttet: log ind med en bruger, der må ændre alle producenters kataloger
 Read parts	Læs artikler
 Reader	Læser
 Readers keep favorites, manufacturers maintain the parts and catalogs of their manufacturer, editors all parts, administrators also the users.	Læsere gemmer favoritter, producenter vedligeholder artiklerne og katalogerne for deres producent, redaktører alle artikler, administratorer også brugerne.
@@ -474,7 +474,6 @@ Show the dashboard with graphs of the parts	Vis oversigten med grafer over artik
 Shut-off accumulators	Afspærringsakkumulatorer
 Shut-off control valve	Afspærringsventil
 Shut-off flap	Afspærringsspjæld
-Side panel	Sidevæg
 Sifter	Sigter
 Sight glass	Skueglas
 Sign in as an administrator to manage the server	Log på som administrator for at administrere serveren
@@ -582,6 +581,7 @@ The upload is finished	Uploaden er fuldført
 The users with their role, manufacturer, groups and last sign-in, without passwords.	Brugerne med rolle, producent, grupper og seneste login, uden adgangskoder.
 Thermometers	Termometre
 Thermostat valves	Termostatventiler
+This server is of an older version and uses the built-in manufacturers.	Denne server har en ældre version og bruger de indbyggede producenter.
 This user name cannot be used	Brugernavnet kan ikke bruges
 This user name is taken	Brugernavnet er optaget
 Three-phase motor	Trefasemotor

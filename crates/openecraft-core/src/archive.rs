@@ -40,8 +40,11 @@ pub const ARCHIVE_EXT: &str = "oecz";
 /// (folder layout 28), which version 18 would read without them; 20 the items of the standards other than General
 /// (folder layout 29), which version 19 would read without them; 21 the comparison schemes and the symbols of those
 /// standards (folder layout 30), which version 20 would read without them; 22 the macros with parameters
-/// (folder layout 31), which version 21 would read without them.
-pub const ARCHIVE_VERSION: u32 = 22;
+/// (folder layout 31), which version 21 would read without them; 23 the workflow bundles (folder layout 32), which
+/// version 22 would read without them; 24 the update schemes of macros (folder layout 33), which version 23 would read
+/// without them; 25 the numbering schemes of terminals and pins (folder layout 34), which version 24 would read without
+/// them.
+pub const ARCHIVE_VERSION: u32 = 25;
 /// The first version of the archives of a project folder.
 pub const FOLDER_ARCHIVE: u32 = 3;
 /// Version of the archives of a project without a folder: the files of a split project.
@@ -67,6 +70,8 @@ pub struct ArchiveOptions {
     pub compact: bool,
     /// Leaves out the `history/` of a project folder (who changed what and when).
     pub no_history: bool,
+    /// What the project given holds of the whole one (a key of `project_copy::Scope`), for the manifest; empty: all.
+    pub scope: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -83,6 +88,9 @@ pub struct Manifest {
     pub comment: String,
     pub pages: usize,
     pub files: Vec<String>,
+    /// What the archive holds of the project (a key of `project_copy::Scope`); empty: all of it.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub scope: String,
     /// The daily backup of a project folder taken at an upgrade is kept until this date
     /// (`YYYY-MM-DD`, `store::integrity`); empty for every other archive.
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -393,7 +401,7 @@ pub fn archive_with(prj: &Project, opts: &ArchiveOptions, reports: Vec<crate::ex
         zip.add(PDF_FILE, pdf_with(pdf, &prj, reports).as_bytes());
         files.push(PDF_FILE.to_string());
     }
-    let manifest = describe(&prj, version, &opts.date, &opts.comment, files);
+    let manifest = Manifest { scope: opts.scope.clone(), ..describe(&prj, version, &opts.date, &opts.comment, files) };
     zip.add(MANIFEST_FILE, serde_json::to_string_pretty(&manifest).unwrap_or_default().as_bytes());
     Ok(zip.finish())
 }
@@ -424,6 +432,7 @@ fn describe(prj: &Project, version: u32, date: &str, comment: &str, files: Vec<S
         comment: comment.into(),
         pages: prj.pages.len(),
         files,
+        scope: String::new(),
         keep_until: String::new(),
     }
 }
@@ -441,7 +450,7 @@ pub(crate) fn packed(split: &storage::Files, was: &Manifest) -> Result<(Vec<u8>,
     let (prj, _) = storage::join(split)?;
     let mut zip = ZipWriter::new(&was.archived);
     let files = add_split(&mut zip, split);
-    let manifest = describe(&prj, SPLIT_VERSION, &was.archived, &was.comment, files);
+    let manifest = Manifest { scope: was.scope.clone(), ..describe(&prj, SPLIT_VERSION, &was.archived, &was.comment, files) };
     zip.add(MANIFEST_FILE, serde_json::to_string_pretty(&manifest).unwrap_or_default().as_bytes());
     Ok((zip.finish(), manifest))
 }

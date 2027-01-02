@@ -33,12 +33,15 @@ fn library(text: &str) -> Library {
         "export_profile": [{ "name": "user:k", "exporter": text }],
         "numbering_scheme": [{ "kind": "user:k", "segments": [{ "key": "a", "name": text }] }],
         "comparison_scheme": [{ "name": "user:k", "kinds": [{ "kind": "cable", "keys": [{ "format": text }] }] }],
+        "member_numbering": [{ "name": "user:k", "rule": { "prefix": text } }],
         "property_scheme": [{ "name": "user:k", "description": text }],
         "check_scheme": [{ "name": "user:k", "description": text }],
         "revision_style": [{ "name": "user:k" }],
         "revision_index_scheme": [{ "name": "user:k" }],
         "symbol": [{ "key": "user:k", "name": text }],
         "component_class": [{ "name": "user:k", "description": text }],
+        "workflow_bundle": [{ "name": "user:k", "description": text }],
+        "macro_update_scheme": [{ "name": "user:k", "macros": [text] }],
     });
     serde_json::from_value(value).unwrap()
 }
@@ -57,6 +60,7 @@ fn with_general(lib: Library) -> Project {
     prj.integration.export_profiles = lib.export_profile;
     prj.numbering_schemes = lib.numbering_scheme;
     prj.comparison_schemes = lib.comparison_scheme;
+    prj.member_numberings = lib.member_numbering;
     prj.layout.macros = lib.macros;
     prj.property_db.schemes = lib.property_scheme;
     prj.check_settings.schemes = lib.check_scheme;
@@ -64,6 +68,8 @@ fn with_general(lib: Library) -> Project {
     prj.revision_marking.index_schemes = lib.revision_index_scheme;
     prj.symbols = lib.symbol;
     prj.component_classes = lib.component_class;
+    prj.scheme_bundles.bundles = lib.workflow_bundle;
+    prj.macro_update_schemes = lib.macro_update_scheme;
     prj
 }
 
@@ -82,7 +88,10 @@ fn lookups_from(prj: &Project, standard: &str) {
     assert!(std::ptr::eq(prj.library_export_profile("user:k").unwrap(), &s.export_profile[0]));
     assert!(std::ptr::eq(prj.library_numbering_scheme("user:k").unwrap(), &s.numbering_scheme[0]));
     assert!(std::ptr::eq(prj.library_comparison_scheme("user:k").unwrap(), &s.comparison_scheme[0]));
+    assert!(std::ptr::eq(prj.library_member_numbering("user:k").unwrap(), &s.member_numbering[0]));
     assert!(std::ptr::eq(prj.library_component_class("user:k").unwrap(), &*s.component_class[0]));
+    assert!(std::ptr::eq(prj.library_workflow_bundle("user:k").unwrap(), &s.workflow_bundle[0]));
+    assert!(std::ptr::eq(prj.library_macro_update_scheme("user:k").unwrap(), &s.macro_update_scheme[0]));
     assert!(std::ptr::eq(prj.resolved_items("labeling_scheme", |s| s.labeling_scheme)[0], &s.labeling_scheme[0]));
     assert!(std::ptr::eq(prj.resolved_items("macro", |s| s.macros)[0], &s.macros[0]));
     assert!(std::ptr::eq(prj.resolved_items("page_template", |s| s.page_template)[0], &s.page_template[0]));
@@ -646,6 +655,36 @@ fn a_symbol_of_the_project_is_drawn_in_place_of_the_shipped_one() {
     prj.standards.libraries.get_mut("acme").unwrap().symbol[0].prims.clear();
     assert!(!table.same_snapshot(&prj.symbol_table()) && prj.symbol("coil").unwrap().prims.is_empty());
     assert_eq!(prj.pages[0].symbols[0].sym, plain.pages[0].symbols[0].sym, "no placed symbol changes");
+}
+
+/// Roadmap 3.7: the item number is the same in every library, so a standard's symbol needs no shipped key to be drawn.
+#[test]
+fn a_symbol_of_a_standard_is_found_by_its_item_number() {
+    let numbered = |key: &str, of: &str| crate::symlib::UserSymbol { key: key.into(), number: crate::item_schemes::symbol_number(of).unwrap().to_string(), ..own_drawing(of) };
+    let mut prj = placing(&["coil", "no"]);
+    let plain = prj.clone();
+    prj.standards.order = vec!["acme".into()];
+    prj.standards.libraries.entry("acme".into()).or_default().symbol.push(numbered("user:relay", "coil"));
+    let drawn = prj.symbol("coil").unwrap();
+    assert_eq!((drawn.key, drawn.prims.len()), ("coil", 1), "under the key placed");
+    assert_eq!(prj.symbol("user:relay").unwrap().key, "user:relay");
+    assert_eq!(prj.symbol_standard("coil"), Some(Resolved { standard: "acme", pinned: false }));
+    assert_eq!(crate::symlib::project_symbol(&prj, "coil").unwrap().key, "user:relay");
+    assert_eq!(prj.symbol("no").unwrap().prims, plain.symbol("no").unwrap().prims, "another number");
+    // A symbol with the key itself is the closer one.
+    prj.standards.libraries.get_mut("acme").unwrap().symbol.push(crate::symlib::UserSymbol { prims: Vec::new(), ..own_drawing("coil") });
+    assert!(prj.symbol("coil").unwrap().prims.is_empty());
+    prj.standards.libraries.get_mut("acme").unwrap().symbol.pop();
+    // Other connection points are told and refused as for a symbol of that key.
+    prj.standards.libraries.get_mut("acme").unwrap().symbol[0].pins[0].pos.x += 2.5;
+    assert!(crate::symlib::other_than_shipped(&prj).iter().any(|d| d.key == "coil" && d.points));
+    assert!(crate::symlib::refuse_other_points(&plain, &prj).is_err());
+    // The single-line symbol of the number is another drawing; General's own symbols stay what they are.
+    prj.standards.libraries.get_mut("acme").unwrap().symbol[0].single_line = true;
+    assert_eq!(prj.symbol("coil").unwrap().prims, plain.symbol("coil").unwrap().prims);
+    let mut general = plain.clone();
+    general.symbols.push(numbered("user:relay", "coil"));
+    assert_eq!(general.symbol("coil").unwrap().prims, plain.symbol("coil").unwrap().prims);
 }
 
 #[test]

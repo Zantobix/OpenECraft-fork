@@ -648,7 +648,7 @@ fn what_does_not_follow_the_values_of_a_macro_is_named() {
     let id = prj.pages[1].macro_boxes.last().unwrap().id;
     let mut session = Session::new(prj, None);
     let values = [("first".to_string(), Some("10".to_string()))].into();
-    let note = step(&mut session, Step::MacroValues { macro_box: id, values }).unwrap().expect("a notice");
+    let note = step(&mut session, Step::MacroValues { macro_box: id, values, library: None }).unwrap().expect("a notice");
     assert_eq!(session.prj.pages[1].symbols.last().unwrap().label, kept.label);
     assert!(note.contains(&format!("{}:{}", kept.tag, kept.label)), "{note}");
 }
@@ -664,4 +664,28 @@ fn what_a_mounting_layout_page_writes_is_one_undo_step() {
     assert_eq!(crate::app::mounting_views_ui::PageShows::of(&session.prj.pages[1]), shows);
     session.undo();
     assert_eq!(project(&session), before);
+}
+
+#[test]
+fn a_shield_point_gets_its_cable_and_shield_in_one_step() {
+    let mut s = session();
+    let at = s.prj.pages.iter().position(|p| p.wires.iter().any(|w| w.cable == "-W1")).unwrap();
+    let mut prj = s.prj.clone();
+    let (id, shield) = (prj.new_id(), prj.new_id());
+    prj.cables.iter_mut().find(|c| c.tag == "-W1").unwrap().set_shielded(true, || shield);
+    prj.pages[at].symbols.push(SymbolInst { id, sym: openecraft_core::symbols::CABLE_SHIELD.into(), pins: vec!["SH".into()], ..Default::default() });
+    s = Session::new(prj, None);
+    let rev = s.history.rev;
+    step(&mut s, Step::ShieldPoint { symbol: id, cable: "-W1".into(), shield: None }).unwrap();
+    let point = s.prj.pages[at].symbols.iter().find(|x| x.id == id).unwrap();
+    assert_eq!((point.tag.as_str(), point.shield, s.history.rev), ("-W1", shield, rev + 1));
+    assert!(step(&mut s, Step::ShieldPoint { symbol: id, cable: "-W99".into(), shield: None }).is_err());
+}
+
+#[test]
+fn a_function_adopts_a_tag_by_the_command_and_says_why_it_cannot() {
+    let mut session = session();
+    let (_, id) = symbol_of(&session, "-K1");
+    let e = refused(&mut session, |s| step(s, Step::AdoptTag { symbol: id }));
+    assert!(e.contains("search direction"), "{e}");
 }

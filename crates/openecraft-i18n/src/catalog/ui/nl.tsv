@@ -20,7 +20,7 @@ Add language	Taal toevoegen
 Add marked parts to the parts database ({})	Gemarkeerde artikelen toevoegen aan de artikeldatabase ({})
 Add restricted area	Verboden zone toevoegen
 Add to the parts database	Toevoegen aan de artikeldatabase
-Added or changed by you	Door u toegevoegd of gewijzigd
+Added or changed	Toegevoegd of gewijzigd
 Adds the macros of the file to the macro library	Voegt de macro's uit het bestand toe aan de macrobibliotheek
 All parts are up to date	Alle artikelen zijn actueel
 Already in the parts database	Al in de artikeldatabase
@@ -40,10 +40,10 @@ Compares the local parts with the parts server: newer versions, phase-out, disco
 Connect to a parts server and search.	Maak verbinding met een artikelserver en zoek.
 Connected: {} {} – {} parts, revision {}, {}	Verbonden: {} {} – {} artikelen, revisie {}, {}
 Connection designations	Aansluitbenamingen
+Connection sizes	Aansluitmaten
 Copy report	Rapport kopiëren
 Copy screenshot	Schermafbeelding kopiëren
 Copy symbols into the part	Symbolen naar het artikel kopiëren
-Corner radius	Hoekradius
 Could not save the screenshot: {}	De schermafbeelding kon niet worden opgeslagen: {}
 Create from the 3D model	Maken uit het 3D-model
 Cut-out	Uitsparing
@@ -55,6 +55,7 @@ Deleted user {}	Gebruiker {} verwijderd
 Deleting {}…	{} verwijderen…
 Describe the problem you saw	Beschrijf het probleem dat u zag
 Describe what happened before continuing.	Beschrijf wat er is gebeurd voordat u verdergaat.
+Designation of the terminal, which the numbering of the strip can give	Benaming van de klem, die de nummering van de strook kan toekennen
 Disclaimer	Disclaimer
 Door cutouts	Deuruitsparingen
 Downloaded {} ({} bytes)	{} gedownload ({} bytes)
@@ -77,8 +78,8 @@ Function type {}	Functietype {}
 Functions the part provides. Used for device selection, the contact image (reserve contacts), the project check and to assign connection designations. Designations are listed in symbol connection order, separated by blanks.	Functies die het artikel biedt. Gebruikt voor de apparaatselectie, het contactbeeld (reservecontacten), de projectcontrole en het toekennen van aansluitbenamingen. Benamingen worden vermeld in de aansluitvolgorde van het symbool, gescheiden door spaties.
 Further prices	Overige prijzen
 Generate from function template	Genereren uit functiesjabloon
-Group by	Groeperen op
 Hides this form and takes a screenshot of the window as it is now	Verbergt dit formulier en maakt een schermafbeelding van het venster zoals het nu is
+How far a conductor is stripped for the clamp (0: not known)	Hoe ver een geleider voor het klempunt wordt gestript (0: onbekend)
 Identifying letter of devices using this part (K, Q, S …)	Kenletter van apparaten met dit artikel (K, Q, S …)
 Import LDT / IES…	LDT / IES importeren…
 Import PNG / JPG…	PNG / JPG importeren…
@@ -94,6 +95,7 @@ Isometric view, everything shown	Isometrische weergave, alles zichtbaar
 It connects only to the parts server you name, which receives your requests, your sign-in and the parts you save. Its operator has a privacy notice of their own.	Het maakt alleen verbinding met de artikelserver die u opgeeft; die ontvangt uw verzoeken, uw aanmelding en de artikelen die u opslaat. De exploitant daarvan heeft een eigen privacyverklaring.
 It only works attached to one of the parts it fits; the project check reports it on a device without such a part	Het werkt alleen bevestigd aan een van de artikelen waarop het past; de projectcontrole meldt het bij een apparaat zonder zo'n artikel
 Largest conductor the clamp takes (0: not known)	Grootste geleider die de klem opneemt (0: onbekend)
+Least and greatest tightening torque of the screw of the clamp (0: not known)	Kleinste en grootste aanhaalmoment van de schroef van het klempunt (0: onbekend)
 Light distribution (LDT, IES)	Lichtverdeling (LDT, IES)
 Links of the catalog {}	Links van de catalogus {}
 Loaded the library {}	Bibliotheek {} geladen
@@ -161,8 +163,10 @@ Save screenshot…	Schermafbeelding opslaan…
 Save the file	Het bestand opslaan
 Saved part {}	Artikel {} opgeslagen
 Saved the library {}	Bibliotheek {} opgeslagen
+Saved the manufacturers	Fabrikanten opgeslagen
 Saves the sign-in securely for this user of the computer; OpenECraft, the command line and MCP use it. Signing out removes it.	Slaat de aanmelding veilig op voor deze gebruiker van de computer; OpenECraft, de opdrachtregel en MCP gebruiken haar. Afmelden verwijdert haar.
 Saving favorites…	Favorieten opslaan…
+Saving the manufacturers…	Fabrikanten opslaan…
 Saving {}…	{} opslaan…
 Scale to the width of the part	Schalen naar de breedte van het artikel
 Scale ×	Schaal ×
@@ -182,6 +186,7 @@ Smallest conductor the clamp takes (0: not known)	Kleinste geleider die de klem 
 Stands on the floor of a room	Staat op de vloer van een ruimte
 Stands on the floor of a room, like pumps, tanks and compressors	Staat op de vloer van een ruimte, zoals pompen, tanks en compressoren
 Steps to reproduce (optional)	Stappen om het na te bootsen (optioneel)
+Stripping length	Striplengte
 Successor {}	Opvolger {}
 Symbol variants	Symboolvarianten
 Symbols already placed stay as they are; another import of the part does not bring the variant back	Al geplaatste symbolen blijven zoals ze zijn; opnieuw importeren van het artikel brengt de variant niet terug

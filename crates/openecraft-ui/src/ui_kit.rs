@@ -186,38 +186,37 @@ pub fn segmented_tabs_with_tips<T: Copy + PartialEq>(
         .inner_margin(Margin::same(3))
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
-            egui::ScrollArea::horizontal()
-                .id_salt(id_salt)
-                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 2.0;
-                        let padding = ui.spacing().button_padding.max(Vec2::new(8.0, 3.0));
-                        ui.spacing_mut().button_padding = padding;
-                        for &(val, title, tip) in tabs {
-                            let selected = *active == val;
-                            let text = if selected {
-                                RichText::new(title).small().strong().color(s.tab_active_fg)
-                            } else {
-                                RichText::new(title).small().color(normal)
-                            };
-                            let fill = if selected { s.tab_active_bg } else { Color32::TRANSPARENT };
-                            let btn = egui::Button::new(text)
-                                .fill(fill)
-                                .stroke(Stroke::NONE)
-                                .corner_radius(CornerRadius::same(5));
-                            let enabled = ui.is_enabled();
-                            let mut r = ui.add(btn);
-                            r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, enabled, selected, title));
-                            if !tip.is_empty() {
-                                r = r.on_hover_text(tip);
-                            }
-                            if r.clicked() {
-                                *active = val;
-                            }
+            // Tabs that do not fit the row begin the next one: cut off, nobody finds them.
+            ui.push_id(id_salt, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = Vec2::splat(2.0);
+                    let padding = ui.spacing().button_padding.max(Vec2::new(8.0, 3.0));
+                    ui.spacing_mut().button_padding = padding;
+                    for &(val, title, tip) in tabs {
+                        let selected = *active == val;
+                        let text = if selected {
+                            RichText::new(title).small().strong().color(s.tab_active_fg)
+                        } else {
+                            RichText::new(title).small().color(normal)
+                        };
+                        let fill = if selected { s.tab_active_bg } else { Color32::TRANSPARENT };
+                        let btn = egui::Button::new(text)
+                            .fill(fill)
+                            .stroke(Stroke::NONE)
+                            .corner_radius(CornerRadius::same(5))
+                            .wrap_mode(egui::TextWrapMode::Extend);
+                        let enabled = ui.is_enabled();
+                        let mut r = ui.add(btn);
+                        r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, enabled, selected, title));
+                        if !tip.is_empty() {
+                            r = r.on_hover_text(tip);
                         }
-                    });
+                        if r.clicked() {
+                            *active = val;
+                        }
+                    }
                 });
+            });
         });
 }
 
@@ -348,6 +347,12 @@ pub fn field_width(ui: &Ui, text: &str, min: f32) -> f32 {
     let wanted = text_width + 2.0 * ui.spacing().button_padding.x + 12.0;
     let max = FIELD_MAX_WIDTH.min(ui.available_width()).max(min);
     wanted.clamp(min, max)
+}
+
+/// A button with a menu that is grey while not `enabled`. In a wrapped row it goes to the next line where it does not
+/// fit; a menu button within `add_enabled_ui` is squeezed into what is left of the line.
+pub fn menu_button_if(ui: &mut Ui, enabled: bool, text: &str, menu: impl FnOnce(&mut Ui)) -> egui::Response {
+    if enabled { ui.menu_button(text, menu).response } else { ui.add_enabled(false, egui::Button::new(text)) }
 }
 
 /// A single-line text field at least `min` wide that grows with its text ([`field_width`]).

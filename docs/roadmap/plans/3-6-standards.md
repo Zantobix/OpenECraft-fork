@@ -115,6 +115,7 @@ The test: a standard is a library of items "drawn or written one way" (ADR 0006)
 | `import_scheme`, `export_profile` | Yes | The columns a client's system expects. They already fall back to the company library, in two places only |
 | `numbering_scheme` | Yes, built with 3.7 | A company numbers its own symbols its own way. Without one the shipped scheme applies |
 | `comparison_scheme` | Yes, built with 2.25 | What a client compares when a project comes back. Without one the shipped scheme applies |
+| `member_numbering` | Yes, built with F08.13 | How a client wants terminals and pins numbered. A numbering takes the rule of the scheme it is started with |
 | `property_scheme` | Yes | Where texts stand at a symbol: goes with the symbols of the standard; named by ADR 0006 |
 | `check_scheme` | Yes | What a client wants checked. `CheckScheme::origin` was made to name a standard |
 | `revision_style`, `revision_index_scheme` | Yes | How changes are marked and revisions counted |
@@ -274,7 +275,8 @@ standard; General's copy stays behind it and is found again when the standard le
 - A file of a folder the manifest does not name is not applied. The editor tells it once.
 - The watcher may add a file that shadows a used item. The message names the item and its standard.
 
-**With 3.7.** The key stays today's name or string key. Item numbers as the key are slice 4 of plan 3.7.
+**With 3.7.** The key stays today's name or string key. A symbol of a standard is also found by its item number
+([3.7](3-7-item-numbers.md#the-number-as-key)).
 
 **With F05.8** (change of standard as one command). It builds on this plan. Mapping, rotation and a target copy stay
 there.

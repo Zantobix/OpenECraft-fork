@@ -74,6 +74,7 @@ Create a bill of materials	Malzeme listesi oluşturma
 Create a terminal diagram	Klemens şeması oluşturma
 Create a terminal diagram from a schematic with OpenECraft, the free electrical CAE: place terminals, order the strip and insert the diagram as a page.	Ücretsiz elektrik CAE'si OpenECraft ile şemadan klemens şeması oluşturun: klemensleri yerleştirin, şeridi sıralayın ve şemayı sayfa olarak ekleyin.
 Create the bill of materials of a control cabinet with OpenECraft: assign parts to the devices and the list sums them, with terminals, cables and panel material.	OpenECraft ile bir kumanda panosunun malzeme listesini oluşturun: cihazlara parça atayın, liste bunları klemensler, kablolar ve pano malzemesiyle birlikte toplar.
+Cross-sections from 150 to 300 mm² take the values of IEC 60364-5-52, tables B.52.4 and B.52.5, for the same installation method.	150 ile 300 mm² arasındaki kesitler, aynı döşeme yöntemi için IEC 60364-5-52, tablo B.52.4 ve B.52.5 değerlerini alır.
 Customers and mechanical designers often ask for drawings in their CAD format. OpenECraft writes its pages as DXF or DWG, and reads such drawings as well.	Müşteriler ve mekanik tasarımcılar çizimleri çoğu zaman kendi CAD biçimlerinde ister. OpenECraft sayfalarını DXF veya DWG olarak yazar ve bu tür çizimleri de okur.
 DXF and DWG export	DXF ve DWG dışa aktarımı
 DXF and DWG viewer	DXF ve DWG görüntüleyici
@@ -258,7 +259,6 @@ News	Haberler
 No messages. The project passes the check.	Mesaj yok. Proje kontrolden geçiyor.
 No screenshots: this is the page editor of OpenECraft. Select and move symbols, draw wires, place a contact and watch cross references, checks and reports follow.	Ekran görüntüsü değil: bu, OpenECraft'ın sayfa düzenleyicisidir. Sembolleri seçip taşıyın, tel çizin, bir kontak yerleştirin ve çapraz referansların, kontrollerin ve raporların bunu izlemesini görün.
 No. There is one OpenECraft, and everything this site describes is in it.	Hayır. Tek bir OpenECraft vardır ve bu sitenin anlattığı her şey onun içindedir.
-Not imported	İçe aktarılmadı
 Not public	Herkese açık değil
 Not yet. Projects of EPLAN Electric P8 and AutoCAD Electrical cannot be imported. Parts from EDZ files and EPLAN parts XML are imported with their data, symbols and 3D models, and DXF and DWG drawings as graphics.	Henüz değil. EPLAN Electric P8 ve AutoCAD Electrical projeleri içe aktarılamaz. EDZ dosyalarındaki ve EPLAN parça XML'indeki parçalar verileri, sembolleri ve 3D modelleriyle, DXF ve DWG çizimleri ise grafik olarak içe aktarılır.
 Number the connections with Connections › Wire numbering.	Bağlantıları Bağlantılar › Tel numaralandırma ile numaralandırın.
@@ -517,7 +517,6 @@ Why people look at OpenECraft	İnsanlar neden OpenECraft'a bakıyor
 Width × height × depth (mm)	Genişlik × yükseklik × derinlik (mm)
 Windows, Linux and macOS	Windows, Linux ve macOS
 Windows, Linux, macOS and the web browser	Windows, Linux, macOS ve web tarayıcısı
-Wire list	Tel listesi
 Wire lists with routed lengths, stripping lengths and ferrules after DIN 46228-4, wires sorted for wire processing machines, drilling patterns and NC data of the mounting plates.	Yönlendirilmiş uzunluklar, soyma uzunlukları ve DIN 46228-4'e göre kablo yüksükleriyle tel listeleri, kablo işleme makineleri için sıralanmış teller, delik desenleri ve montaj plakalarının NC verileri.
 Wires, cables, potentials	Teller, kablolar, potansiyeller
 Wiring and harnesses	Kablolama ve kablo demetleri
@@ -540,7 +539,6 @@ within the limit	sınır içinde
 {} % is within the limit of {} %.	%{} değeri %{} sınırının içinde.
 {} commands. Type help and a name for its parameters, for example: help rename_device	{} komut. Parametreleri için help ve bir ad yazın, örneğin: help rename_device
 {} electrical symbols of the category {}, drawn by OpenECraft, the free open source electrical CAE: {}	{} elektrik sembolü, {} kategorisinden, ücretsiz ve açık kaynaklı elektrik CAE'si OpenECraft tarafından çizildi: {}
-{} pages	{} sayfa
 {} projects that come with OpenECraft, from a lamp circuit to a whole building. Each has its sheets, its PDF and a link that opens it in the live demo.	OpenECraft ile gelen {} proje; bir lamba devresinden bütün bir binaya kadar. Her birinin paftaları, PDF'i ve onu canlı demoda açan bir bağlantısı vardır.
 {} symbols	{} sembol
 {} symbols of the category {} with their drawings, identifying letters and connection points. They come with OpenECraft, free to use in your schematics.	{} sembol, {} kategorisinden; çizimleri, tanıtma harfleri ve bağlantı noktalarıyla. OpenECraft ile gelirler ve şemalarınızda serbestçe kullanılabilirler.

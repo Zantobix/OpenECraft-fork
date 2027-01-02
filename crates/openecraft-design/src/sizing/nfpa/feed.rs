@@ -91,7 +91,7 @@ fn load_current(prj: &Project, tag: &str, kind: Option<FnKind>) -> Option<(f32, 
     let input = chosen.iter().find_map(|p| p.tech_value("Input current").and_then(parse_current)).map(|i| (i, tr("input current of the part").to_string()));
     if matches!(kind, Some(FnKind::Transformer | FnKind::PowerSupply)) {
         // The current of the part is that of the output.
-        let by_va = |p: &Cow<Part>| Some(crate::electrical::value_with_unit(&p.power, "VA")? / parse_voltage(&p.voltage).filter(|u| *u > 0.0)?);
+        let by_va = |p: &Cow<Part>| Some(crate::electrical::value_with_unit(&p.power, "VA")? / crate::units::voltage_size(&p.voltage).filter(|u| *u > 0.0)?);
         return input.or_else(|| chosen.iter().find_map(by_va).map(|i| (i, tr("power and voltage of the part").to_string())));
     }
     let from = if own.any() { tr("rated current set for the device") } else { tr("current of the part") };
@@ -237,7 +237,7 @@ impl Feed {
                 };
                 if other.tag.is_empty() {
                     // Potentials and junctions feed nothing; a device nobody named may.
-                    if func.has_tag() && !func.is_feedthrough() {
+                    if func.has_tag() && !func.is_feedthrough() && !other.is_piece() {
                         at.entry(*p).or_default().unknown = true;
                     }
                     continue;
@@ -285,7 +285,7 @@ impl Feed {
                     at.entry(*p).or_default().unknown = true;
                     continue;
                 }
-                let feedthrough = func.is_feedthrough() || !func.has_tag();
+                let feedthrough = other.is_piece() || func.is_feedthrough() || !func.has_tag();
                 let idle = matches!(kind, Some(FnKind::Terminal | FnKind::PlugPin | FnKind::SurgeProtection | FnKind::Meter | FnKind::CurrentTransformer));
                 if feedthrough || idle {
                     continue;
@@ -551,7 +551,7 @@ impl Onward {
         if kind.is_some_and(contact) {
             return draws::beyond(prj, s, p).into_iter().filter_map(|q| net(s, q.pin)).collect();
         }
-        let of_device = prj.symbol(&s.sym).map(|d| s.func(&d)).is_some_and(|f| f.has_tag() && !f.is_feedthrough());
+        let of_device = prj.symbol(&s.sym).is_some_and(|d| s.func(&d).has_tag() && !s.passes_on(&d));
         // The return of a device with more than two connection points says so.
         let returning = |s: &SymbolInst, pin: usize| s.pins.len() > 2 && (draws::neutral_pin(s, pin) || ["PE", "BU"].iter().any(|x| s.pins[pin].trim().eq_ignore_ascii_case(x)));
         if !of_device || kind.is_some_and(ends) || self.unknown.contains(&s.tag) || self.returns.contains(&n) || returning(s, p.pin) {

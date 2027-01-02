@@ -74,6 +74,7 @@ Create a bill of materials	Opret en stykliste
 Create a terminal diagram	Opret et klemdiagram
 Create a terminal diagram from a schematic with OpenECraft, the free electrical CAE: place terminals, order the strip and insert the diagram as a page.	Opret et klemdiagram ud fra et diagram med OpenECraft, det gratis el-CAE-program: placer klemmer, ordn klemrækken, og indsæt klemdiagrammet som side.
 Create the bill of materials of a control cabinet with OpenECraft: assign parts to the devices and the list sums them, with terminals, cables and panel material.	Opret styklisten til en styretavle med OpenECraft: tildel enhederne artikler, så summerer listen dem, med klemmer, kabler og tavlemateriale.
+Cross-sections from 150 to 300 mm² take the values of IEC 60364-5-52, tables B.52.4 and B.52.5, for the same installation method.	Tværsnit fra 150 til 300 mm² får værdierne fra IEC 60364-5-52, tabel B.52.4 og B.52.5, for samme installationsmetode.
 Customers and mechanical designers often ask for drawings in their CAD format. OpenECraft writes its pages as DXF or DWG, and reads such drawings as well.	Kunder og maskinkonstruktører beder ofte om tegninger i deres CAD-format. OpenECraft skriver sine sider som DXF eller DWG og læser også sådanne tegninger.
 DXF and DWG export	DXF- og DWG-eksport
 DXF and DWG viewer	DXF- og DWG-fremviser
@@ -258,7 +259,6 @@ News	Nyheder
 No messages. The project passes the check.	Ingen meddelelser. Projektet består kontrollen.
 No screenshots: this is the page editor of OpenECraft. Select and move symbols, draw wires, place a contact and watch cross references, checks and reports follow.	Ingen skærmbilleder: dette er sideeditoren i OpenECraft. Markér og flyt symboler, tegn ledninger, indsæt en kontakt, og se krydsreferencer, kontroller og rapporter følge med.
 No. There is one OpenECraft, and everything this site describes is in it.	Nej. Der findes ét OpenECraft, og alt, hvad dette websted beskriver, er med i det.
-Not imported	Ikke importeret
 Not public	Ikke offentlig
 Not yet. Projects of EPLAN Electric P8 and AutoCAD Electrical cannot be imported. Parts from EDZ files and EPLAN parts XML are imported with their data, symbols and 3D models, and DXF and DWG drawings as graphics.	Ikke endnu. Projekter fra EPLAN Electric P8 og AutoCAD Electrical kan ikke importeres. Artikler fra EDZ-filer og EPLAN-artikel-XML importeres med deres data, symboler og 3D-modeller, og DXF- og DWG-tegninger som grafik.
 Number the connections with Connections › Wire numbering.	Nummerér forbindelserne med Forbindelser › Ledningsnummerering.
@@ -517,7 +517,6 @@ Why people look at OpenECraft	Hvorfor folk ser på OpenECraft
 Width × height × depth (mm)	Bredde × højde × dybde (mm)
 Windows, Linux and macOS	Windows, Linux og macOS
 Windows, Linux, macOS and the web browser	Windows, Linux, macOS og webbrowseren
-Wire list	Ledningsliste
 Wire lists with routed lengths, stripping lengths and ferrules after DIN 46228-4, wires sorted for wire processing machines, drilling patterns and NC data of the mounting plates.	Ledningslister med førte længder, afisoleringslængder og terminalrør efter DIN 46228-4, ledninger sorteret til ledningsbearbejdningsmaskiner, boremønstre og NC-data for monteringspladerne.
 Wires, cables, potentials	Ledninger, kabler, potentialer
 Wiring and harnesses	Ledningsføring og kabelsæt
@@ -540,7 +539,6 @@ within the limit	inden for grænsen
 {} % is within the limit of {} %.	{} % er inden for grænsen på {} %.
 {} commands. Type help and a name for its parameters, for example: help rename_device	{} kommandoer. Skriv help og et navn for at se dens parametre, for eksempel: help rename_device
 {} electrical symbols of the category {}, drawn by OpenECraft, the free open source electrical CAE: {}	{} elektriske symboler i kategorien {}, tegnet af OpenECraft, det gratis open source-el-CAE-program: {}
-{} pages	{} sider
 {} projects that come with OpenECraft, from a lamp circuit to a whole building. Each has its sheets, its PDF and a link that opens it in the live demo.	{} projekter, der følger med OpenECraft, fra en lampekreds til en hel bygning. Hvert har sine ark, sin PDF og et link, der åbner det i livedemoen.
 {} symbols	{} symboler
 {} symbols of the category {} with their drawings, identifying letters and connection points. They come with OpenECraft, free to use in your schematics.	{} symboler i kategorien {} med deres tegninger, kendebogstaver og tilslutningspunkter. De følger med OpenECraft og kan frit bruges i dine diagrammer.

@@ -97,10 +97,10 @@ fn set_page_stores_and_clears_the_grid_size_of_the_page() {
     assert_eq!(prj.pages[i].own_grid(), None);
     let after = step(&p, &prj, "set_page", json!({ "page": name, "grid": 8.0 }), true, &[page]);
     assert_eq!(after.pages[i].own_grid(), Some(8.0));
-    assert_eq!(page_json(&after.pages[i])["grid"], json!(8.0));
+    assert_eq!(page_json(&after, &after.pages[i])["grid"], json!(8.0));
     let cleared = step(&p, &after, "set_page", json!({ "page": name, "grid": 0 }), true, &[page]);
     assert_eq!(cleared.pages[i].own_grid(), None);
-    assert!(page_json(&cleared.pages[i]).get("grid").is_none());
+    assert!(page_json(&cleared, &cleared.pages[i]).get("grid").is_none());
     for bad in [0.1, 0.25, 3.7, 100.0, 200.0, -4.0] {
         let mut work = prj.clone();
         let mut h = History::new(&work);
@@ -219,6 +219,8 @@ fn set_cross_references_is_a_typed_field_op() {
     let reset = step(&p, &after, "set_cross_references", json!({ "row_separator": "." }), true, &[]);
     assert_eq!(reset.xref.row_separator, None);
     assert!(changes(&p, &prj, "set_cross_references", json!({ "prefix": "#" })).contains(Input::Area("xref")));
+    let rows = step(&p, &prj, "set_cross_references", json!({ "interruption_columns": 2, "interruption_limit": 12 }), true, &[]);
+    assert_eq!((rows.xref.interruption_columns, rows.xref.interruption_limit), (2, 12));
 }
 
 #[test]
@@ -382,6 +384,28 @@ fn duplicate_pages_copies_pages_with_new_names_and_tags_in_one_step() {
     assert!(p.run(p.command("duplicate_pages").unwrap(), &mut work, json!({ "pages": "" }).as_object().unwrap()).is_err());
 }
 
+/// F02.4: structure, name, description and tags of the copies are given with the command.
+#[test]
+fn duplicate_pages_takes_the_structure_and_names_of_the_copies() {
+    let (p, prj) = setup();
+    let i = prj.pages.iter().position(|pg| pg.symbols.len() > 2 && openecraft_core::transfer::copies(pg.kind)).unwrap();
+    let name = structure::page_full_name(&prj.pages[i]);
+    let run = |args: Value| {
+        let mut work = prj.clone();
+        p.run(p.command("duplicate_pages").unwrap(), &mut work, args.as_object().unwrap()).map(|_| work)
+    };
+    let made = run(json!({ "pages": name, "function": "=NEW", "adapt": [{ "page": name, "name": "77", "description": "Copy", "location": "FIELD", "document": "&EFS" }] })).unwrap();
+    let copy = &made.pages[i + 1];
+    assert_eq!((copy.function.as_str(), copy.location.as_str(), copy.name.as_str(), copy.description.as_str()), ("NEW", "FIELD", "77", "Copy"));
+    assert_eq!(copy.designation["document"], "EFS");
+    let tag = prj.pages[i].symbols.iter().map(|s| &s.tag).find(|t| t.contains("-K") || t.contains("-Q") || t.contains("-F")).unwrap();
+    let made = run(json!({ "pages": name, "tags": { tag: "=NEW-Z9" } })).unwrap();
+    assert!(made.pages[i + 1].symbols.iter().any(|s| s.tag == "=NEW-Z9"));
+    for wrong in [json!({ "pages": name, "function": "A B" }), json!({ "pages": name, "tags": { "-NONE": "-K1" } }), json!({ "pages": name, "adapt": [{ "page": "none", "name": "1" }] }), json!({ "pages": name, "adapt": ["1"] })] {
+        assert!(run(wrong.clone()).is_err(), "{wrong}");
+    }
+}
+
 /// #830: sections A, B, C, F, E (added out of order) with one page each.
 fn sections_added_out_of_order() -> crate::builtin::step_testing::Chain {
     let mut c = crate::builtin::step_testing::Chain::new(Project::default());
@@ -542,4 +566,35 @@ fn move_pages_takes_pages_by_name_and_id_with_their_devices_in_one_step() {
     // A device of the page is on a released page too, which the rename would change.
     prj.pages[b].locked = true;
     refused(&p, &prj, "move_pages", args);
+}
+
+#[test]
+fn a_page_named_twice_is_copied_once() {
+    // Issue #2810: two copies with the same devices.
+    let (p, prj) = setup();
+    let page = prj.pages.iter().find(|pg| pg.kind == PageKind::Schematic).unwrap();
+    let name = structure::page_full_name(page);
+    let after = step(&p, &prj, "duplicate_pages", json!({ "pages": format!("{name}, {name}") }), true, &[]);
+    assert_eq!(after.pages.len(), prj.pages.len() + 1);
+}
+
+#[test]
+fn a_page_number_that_is_too_large_is_not_called_negative() {
+    let (p, prj) = setup();
+    let refused = |args: Value| p.run(p.command("renumber_pages").unwrap(), &mut prj.clone(), args.as_object().unwrap()).unwrap_err();
+    for (args, why) in [(json!({ "start": 99_999_999_999i64 }), "start: 99999999999 is too large"), (json!({ "step": 99_999_999_999i64 }), "step: 99999999999 is too large"), (json!({ "start": -1 }), "negative"), (json!({ "step": 0 }), "at least 1")] {
+        let err = refused(args);
+        assert!(err.contains(why), "{err}");
+    }
+}
+
+#[test]
+fn list_cross_references_names_the_other_lines_of_a_cable() {
+    let (p, mut prj) = setup();
+    for (page, id) in [(0, 9001), (1, 9002)] {
+        prj.pages[page].cable_defs.push(openecraft_core::model::CableDef { id, a: openecraft_core::geom::p(60., 100.), b: openecraft_core::geom::p(100., 100.), cable: "-W77".into(), ..Default::default() });
+    }
+    let rows = p.run(p.command("list_cross_references").unwrap(), &mut prj, json!({ "id": 9001 }).as_object().unwrap()).unwrap();
+    assert_eq!(rows.as_array().unwrap().len(), 1);
+    assert_eq!((rows[0]["tag"].as_str(), rows[0]["references"][0]["id"].as_u64()), (Some("-W77"), Some(9002)));
 }

@@ -164,6 +164,29 @@ nothing is renumbered, and an identifier added later to a reordered level goes t
 use these aspects or letter codes are written in the file format 3. Templates start the structure of a machine, a process plant,
 a manufacturing line, a power supply system or a building with example identifiers.
 
+**Several identifiers at once.** `rename_structure --levels_below false` renames an
+identifier and leaves the levels below it. `replace_in_structure` replaces a text in
+the identifiers and their descriptions, `upper_case_structure` turns identifiers into
+upper case, and `paste_structure` defines rows copied from a spreadsheet (identifier,
+description); `--dry_run` only lists the changes. Pages, structure boxes, devices, cables,
+work areas and report blocks follow, in one undo step. A character that is not allowed is refused, and identifiers
+that get the same text become one only with `--merge`. A rename that would give several
+pages the same full name is refused and names them.
+In the structure management, *Edit several identifiers* does the same: it shows what
+changes before, and joins identifiers only when *Join identifiers that get the same text*
+is on. A rename there has the option *With the levels below*.
+In the *Pages* pane grouped by structure, a right click on a group (`=F1`, `+L1`, `&EFS`) offers *Rename in the whole
+project*: the structure management opens with the name of the identifier ready to type.
+
+**Texts and order of the identifiers.** An identifier or a code of a page aspect has a description and a *Supplementary field*, a second
+text (`define_structure --supplement`). Both are translated as the other texts of the project: in a project with
+target languages, *Language* above the table shows and edits them in one of them (command `set_translation`),
+and the missing words list them. Title blocks show the supplementary field with `{page.function.supplement}`,
+`{page.location.supplement}` and `{page.document.supplement}`. *Original designation* is what an identifier was called before its first rename;
+the levels below it, which only follow, keep their own. *Sort* puts the identifiers of an aspect, level by level,
+or the codes of a page aspect in the order of their text or their description (command `sort_structure`). It sorts
+once: afterwards they can be moved by hand again.
+
 **Letter codes.** *Structure management › Letter codes* chooses how the letters of
 the device tags are written: IEC 81346-2:2009 with one letter (`-K1` relay, `-Q1`
 contactor) or two letters (`-KF1`, `-QA1`), IEC 81346-2:2019 (`-SJ1` push button) or
@@ -217,6 +240,12 @@ of contents (a column per level); page numbers can count per designation, so tha
 it. Commands: `define_structure` (aspect `document`),
 `set_page --document`, `set_page_tree`, `sort_pages`.
 
+**Aspects that only describe a page.** *Only describe the page* in the structure management marks aspects that
+stay on the page and that its devices inherit, but that its full name leaves out: with the location
+marked, page 3 of `=F1+MC` is `=F1/3` in cross references, reports and page numbers. While two pages would
+then have one full name, the change is refused and names them, ten at most. Command:
+`set_structure_aspects --describing`.
+
 ## Live cross references
 
 Contacts show where their coil is (`/3.4`), coils show a
@@ -256,6 +285,16 @@ function definition or the project). *Never* also leaves out the contact image o
 function and the cross reference of an interruption point. Commands:
 `set_cross_references --first_only`, `set_properties`.
 
+Further switches write references *In parentheses* (`(/3.4)`), with the *Row before the column* (`/3.B.4`),
+*Without the page on the same page* (`.4`) or with *Only the differing aspects of another page*: on a page of
+`=A1+CAB1` a target in `=A1+CAB2` is then `+CAB2/3.4`. *Prefix by the kind of the target page* gives references to
+overviews, reports or the panel layout a mark of their own. Command:
+`set_cross_references --parentheses --row_first --omit_same_page --differing_aspects --prefixes`.
+
+*Which representation types refer to each other* is a table of the ways a function is drawn: a cleared box
+switches the cross references of functions drawn as its row (single-line, say) to those drawn as its column
+(multi-line) off, in that direction only. Command: `set_cross_references --no_references single_line>multi_line`.
+
 Coils and thermal overload relays draw their contact image below the symbol, right of
 its connection points, so that it stays clear of the conductors of all poles. *Contact
 image of coils and overload relays* switches it off; *Also for other devices with
@@ -282,8 +321,8 @@ lists them all, and each of them refers back to it. The first page refers on, th
 back; points all on one page refer to each other.
 
 The text of the cross reference is a pattern with placeholders, *Cross reference text*
-in the same dialog: `{ref}` the reference as above (the default), `{page}` and
-`{column}` of the counterpart, `{label}` its name, `{device}` the tag of the device the
+in the same dialog: `{ref}` the reference as above (the default), `{page}`,
+`{column}` and `{row}` of the counterpart, `{label}` its name, `{device}` the tag of the device the
 conductor reaches first from the counterpart (a terminal, plug pin or connection point
 of a device on its page), `{device.short}` that tag without the structure equal to the
 point's, `{pin}` its connection point (`A1`, the terminal `3@2`, with its connection
@@ -291,6 +330,18 @@ point `1:a`). `{device.short}:{pin} {ref}` shows `-XD1:1:a /3.2`. A placeholder 
 a value takes the text up to the next one along, so that a point whose conductor reaches
 no device shows only `/3.2`. An interruption point can have a text of its own in its
 property *Cross reference text*. Command: `set_cross_references --interruption_text`.
+
+*References in a row* in the same dialog arranges the references of a point that has many: 0 writes all in one line, 1
+one below the other, a larger number rows and columns. The rows run down from the place of the text, above the conductor
+up. *References drawn* limits them: the number of the others follows, such as `+12` (0: all). `list_cross_references`
+keeps all. Command: `set_cross_references --interruption_columns --interruption_limit`.
+
+*On fluid lines* gives the interruption points whose line reaches a fluid device a text of their own (empty: as the
+other points). `{medium}` is the letter of the medium there: `P` compressed air and vacuum, `H` hydraulic oil, `C`
+coolant, `L` lubricant, `G` gas, none for the media of a building or a process plant. *As in ISO 1219-2* fills in
+`{label}-{medium}{page}-{row}/{column}`: a line `001` cut between two pages shows at one end `001-P4-B/2`, its name, the
+medium and page of the other end and the row and column there, and the other end refers back in the same way. Both
+follow when a page or a point moves. Command: `set_cross_references --fluid_interruption_text`.
 
 An interruption point is *incoming* or *outgoing*. The properties show both types as
 pictures, for the point being placed (Tab: the other type) and for placed ones, one or
@@ -303,6 +354,9 @@ connection point. *From the arrow* takes the type away again. Command:
 Below the type the properties show what interruption points refer to and change it, for the
 whole project (command: `set_cross_references --interruptions`). The type decides the cross
 references only in a chain; with another choice the properties say so.
+*Star source* makes a name a star whatever the project sets: all other points of the name
+refer to the source and the source to them, so that one project can have stars beside its
+chains. Of several sources each refers to the points that are none. Command: `set_star_source`.
 With several points selected, the properties give all of them one name or each its own
 (Enter: the next one). Command: `rename_interruption_points`.
 
@@ -452,6 +506,25 @@ pressing the mouse over the page gives the page back to the pointer; F9 shows or
 the cursor. The keys stay with a text field that has the keyboard; they can be changed in
 *File › Settings › Keys and gestures*.
 
+With several symbols selected, the *Properties* pane lists below the other cards the
+properties their devices and their functions have in common, each list with a filter and
+*With values only*. A value they share is shown, *(several)* stands where they differ, and an
+inherited value is shown pale. An entry goes to all of them as one undo step, or to none when
+one refuses it; the button *Remove the value* beside the field removes the values of all. An
+empty field changes nothing where the values differ, and Esc drops what was typed. What names
+a single object (designation, terminal number and level, PLC address and channel, core) is not
+listed. *Home › Find › Select same type*, also in the context menu of the selection, adds
+everything of the same type on the page: the same symbols, wires, texts, shapes of the same
+form; items on a hidden or locked layer are left out. *Select same type in frame*, in the same
+places, takes only those inside the smallest frame around the selection: a structure box, a
+region or a device box. A symbol or text is inside by its insertion point, anything else with
+all of it. Command: `set_properties` with `objects`.
+
+*Paste* makes the copied devices new ones with the next free tags. *Paste and keep tags*
+(`Shift+V`) leaves their tags as they are: the functions join the device of the same tag, a
+further main function of it as an auxiliary one; cables get tags of their own either way.
+Command: `copy_items` with `tags` and `to_page`.
+
 ## Texts
 
 Free texts with rotation (0 … 359°, e.g. reading upwards along a terminal
@@ -469,7 +542,11 @@ project and page properties anywhere on a page: placeholders such as `{page}`,
 `{project}` or `{prop:Name}` (the same as in title blocks, Insert › Special text) are
 filled in when the page is drawn. A **path function text** (Insert › Path function
 text) is the function text of all functions in its column that have none of their
-own; the device list, terminal, plug and PLC diagrams use it. Texts turn with a
+own; the device list, terminal, plug and PLC diagrams use it. Where a column has several, *Settings › Further
+project settings › Path function texts* says which one counts: the first of the column (the default), the one in
+the same column and row, the nearest above or below, or none; auxiliary functions, terminals, plug pins and PLC
+connection points can each have a rule of their own. Command: `set_setting --key path_text` (`path_text_contacts`,
+`path_text_terminals`, `path_text_plugs`, `path_text_plc`) with `column`, `field`, `above`, `below` or `off`. Texts turn with a
 rotated selection; DXF / DWG import keeps text rotation, alignment and width factor. The texts of a symbol
 have a width factor too, set in the properties of the symbol editor. Command line /
 MCP: `add_text`, `update_text`.
@@ -545,6 +622,18 @@ polyline or polygon with its points, line type (solid or dashed), line width, co
 fill and layer and returns its id; `update_shape` changes its points and pen. `spline`
 makes a polyline or polygon the smooth curve through its points. A shape
 draws dash-dot on a layer of that line type.
+
+**Dimensions** (*Insert › Dimension*): besides distances, *Radius* and *Diameter* take the centre, a point on
+the circle and the place of the text, inside or outside the circle; *Angle* takes the corner, a point on each leg and
+the place of the arc, which measures the angle on the side it lies on. *Chain* and *Baseline* take two points and the place of
+the line, across or upright by where it lies, then every further point: each measured from the one before in one line, or all
+from the first, line above line, until Esc. The properties give a dimension a *Prefix* and a
+*Suffix* around the measured value and its *Line ends* (arrow, oblique stroke, dot or none). Command line / MCP:
+`list_dimensions`, `add_dimension` and `update_dimension`; `add_dimension` with more than two points draws a
+chain, `continued` in one line or as `baseline` from the first point. *Settings › Further project settings › New dimensions* sets the line
+ends, the decimal places and the distance between the lines of a baseline of dimensions drawn from then on
+(`set_setting`: `project.dimension_ends`, `project.dimension_decimals`, `project.dimension_spacing`); like other
+settings they can come from the company or the user.
 
 ## Wire crossings and T-connections
 
@@ -714,10 +803,20 @@ pins, cables, part numbers, descriptions) with case and whole-word options, jump
 to the hits and replaces text in free texts, function texts and descriptions
 (released pages stay). Commands: `find`, `replace_text`.
 
+The text is read as it is written, with wildcards (`*` any characters but blanks, `?` one of
+them: `M1*` finds `-M1` and `-M12`, not `-KM1`) or as a regular expression, whose first group
+is `$1` in the replacement. *Only the current page* and *In the structure* (`=A1+L1`: devices,
+terminals and cables by their tag, the rest by its page) limit the search and the replacement.
+Potentials and placed macros are found by name.
+
+*Go to* (*Home › Find*, also with a right click on a device) lists every place of the selected
+device: its functions on the pages and its items in the panel layout, there in the 2D and the 3D
+view. A click goes there. Command: `list_placements`.
+
 ## Navigators
 
 Pages (optionally grouped by structure with the descriptions of the
-structure management), devices (select on page, place further functions, rename),
+structure management), devices (select on page, place further functions, rename, select a part),
 connections (filter, show, select, add a connection definition), cables (cores in
 their order with their wires, *Move up* / *Move down*, cable definitions, draw a cable definition), layers and the check.
 The *Unplaced* tab lists what the project data has but the schematic does not: the
@@ -727,6 +826,21 @@ channels of PLC cards with a device description that have no input / output symb
 that no potential connection point carries yet; drag one into the page (or click it, then
 into the page) to place it with tag, address and designations. Command:
 `list_unplaced`.
+
+The *Devices* tab lists the devices without a symbol too, marked *(no symbol)*: those planned
+ahead and those whose symbols were deleted while their data stayed. *New device…* (the button
+of the tab and *Devices › Devices* of the ribbon) creates them with tag, part and description, one or a
+row whose last number is counted on (`-K08`, `-K09`, `-K10`). Their context menu places
+the device with the function kept with its data, else with the symbol of its part, selects a part
+or deletes the device with its data.
+Commands: `create_devices`, `list_unplaced_devices`, `delete_device`.
+
+*Take off the page* (context menu of a symbol) keeps a function of a device in the *Unplaced* tab,
+under *Kept with their data*: tag, function text, connection points, properties and ID stay, and a
+click or a drag places the same function again. Terminals, plug pins and PLC points stay with their
+strip, plug or card. With several symbols selected all their functions leave the page in one step; what cannot be kept
+stays there, still selected; pointing at the message shows why. The properties of a kept function are edited once it is placed. Deleting a symbol still deletes its function. Commands: `unplace_function`,
+`place_unplaced_function`, `create_unplaced_function`, `delete_unplaced_function`.
 
 Where a device appears, the command `list_placements` lists: its symbols on the pages and
 its items in the panel layout, each with its representation type (`multi_line`,

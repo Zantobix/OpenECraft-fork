@@ -62,6 +62,9 @@ impl App {
                         self.backstage_command(ui, c);
                     }
                 }
+                if page == Page::Help {
+                    self.backstage_help(ui);
+                }
             });
         });
     }
@@ -253,6 +256,28 @@ impl App {
         }
     }
 
+    /// What File › Help shows below its commands.
+    fn backstage_help(&mut self, ui: &mut egui::Ui) {
+        let version = env!("CARGO_PKG_VERSION");
+        let build = openecraft_core::store::cache::build_id().filter(|build| *build != version);
+        let graphics = self.graphics.clone().unwrap_or_else(|| "?".to_string());
+        let mut facts = vec![(tr("Version"), format!("OpenECraft {version}"))];
+        facts.extend(build.map(|build| (tr("Build"), build.to_string())));
+        facts.extend([
+            (tr("System"), openecraft_ui::io::platform()),
+            (tr("Graphics"), graphics.clone()),
+            (tr("Language"), openecraft_i18n::lang().native_name().to_string()),
+        ]);
+        let mut copied = openecraft_ui::bug_report::environment(ui.ctx(), "OpenECraft", version);
+        copied.push_str(&format!("- Graphics: {graphics}\n"));
+        for p in self.plugins.list().iter().filter(|p| matches!(p.origin, openecraft_api::Origin::External(_))) {
+            copied.push_str(&format!("- Plugin: {} {}{}\n", p.info.id, p.info.version, if p.enabled { "" } else { " (disabled)" }));
+        }
+        if help_facts(ui, &facts, &copied, self.plugins.list()) {
+            self.run(&ui.ctx().clone(), Cmd::ReportBug);
+        }
+    }
+
     fn backstage_new(&mut self, ui: &mut egui::Ui) {
         ui.label(RichText::new(tr("New project from template")).strong());
         self.backstage_templates(ui);
@@ -421,7 +446,10 @@ impl App {
     pub(super) fn run_profile(&mut self, ctx: &egui::Context, p: &openecraft_core::model::integration::ExportProfile, e: Option<&openecraft_api::Exporter>) {
         let Some(e) = e else { return self.notify_error(ctx, tr_fmt!("Unknown format: {}", p.exporter)) };
         match profile_run(p, e) {
-            Ok((lang, args)) => self.run_exporter_with(ctx, e, lang, args),
+            Ok((lang, args)) => {
+                let (name, args) = self.export_args(e, lang, args, takes_open_page(p, e));
+                self.start_export(ctx, e, lang, name, args, None);
+            }
             Err(err) => self.notify_error(ctx, err),
         }
     }
@@ -457,6 +485,11 @@ impl App {
             }
         });
     }
+}
+
+/// Whether an export run by a profile takes the page open: not when the profile says all pages (an empty `page`).
+pub(super) fn takes_open_page(p: &openecraft_core::model::integration::ExportProfile, e: &openecraft_api::Exporter) -> bool {
+    !p.options.contains_key("page") || e.params.iter().any(|q| q.name == "page" && q.required)
 }
 
 /// The language and the arguments an export runs with by a profile: its parameters, and

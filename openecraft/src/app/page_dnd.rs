@@ -57,9 +57,9 @@ impl App {
                 if pg.locked {
                     return Err(tr("Released pages cannot be moved").to_string());
                 }
-                let holder = self.remote.shared.as_ref().and_then(|sh| sh.holder(openecraft_core::collab::Target::Page(pg.id)));
-                if let Some(l) = holder {
-                    return Err(tr_fmt!("Locked by {} on the project server – read only", l.user));
+                let holder = self.remote.shared.as_ref().and_then(|sh| sh.holder(openecraft_core::collab::Target::Page(pg.id)).map(|l| sh.named(&l.user)));
+                if let Some(user) = holder {
+                    return Err(tr_fmt!("Locked by {} on the project server – read only", user));
                 }
             }
             Dragged::Section(id) => {
@@ -220,7 +220,7 @@ impl App {
         let Some(pos) = ctx.pointer_latest_pos() else { return };
         let prj = &self.session.prj;
         let title = match dragged {
-            Dragged::Page(p) => prj.pages.get(p).map(|pg| format!("{}   {}", structure::page_full_name(pg), pg.description)).unwrap_or_default(),
+            Dragged::Page(p) => prj.pages.get(p).map(|pg| format!("{}   {}", prj.page_full_name(pg), pg.description)).unwrap_or_default(),
             Dragged::Section(id) => sections::title(prj, id),
         };
         let kind = match dragged {

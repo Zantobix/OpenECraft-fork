@@ -2,8 +2,10 @@
 //! values of any object) and the property grid shown in the property editor.
 
 use openecraft_ui::icons::{self, Icon};
+use openecraft_ui::table::{Column, Table, wrapped_cell_height};
 use openecraft_i18n::{tr, tr_fmt};
 use super::edit_copy;
+use super::property_editors_ui::{self, EditorState};
 use crate::session::Session;
 use openecraft_api::Plugins;
 use openecraft_core::block_format::{self, queries::Reader};
@@ -52,6 +54,8 @@ pub struct GridState {
     pub error: Option<String>,
     /// Unit symbol the value of a quantity property is shown and typed in, by value key.
     pub units: std::collections::HashMap<String, String>,
+    /// The property editor of a plugin that is open.
+    pub editor: EditorState,
 }
 
 #[derive(Default)]
@@ -78,6 +82,8 @@ pub struct PropertiesUi {
     pub function_grid: GridState,
     pub cable_grid: GridState,
     pub values_grid: GridState,
+    /// The properties several selected symbols have in common.
+    pub shared: super::properties_panel::shared::SharedGrids,
     pub gallery_filter: String,
     /// The entry of the gallery selected, with the object it is shown at and what it gives there.
     pub gallery: Option<(String, Option<(String, String)>)>,
@@ -255,6 +261,7 @@ pub fn families_tab(ui: &mut egui::Ui, prj: &Project, out: &mut Out) {
 }
 
 /// Draws the property definitions; `commands`: the commands of the properties plugin are there.
+#[allow(clippy::too_many_lines)]
 pub fn definitions_tab(ui: &mut egui::Ui, prj: &Project, st: &mut PropertiesUi, out: &mut Out, commands: bool) {
     toolbar(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
@@ -308,42 +315,100 @@ pub fn definitions_tab(ui: &mut egui::Ui, prj: &Project, st: &mut PropertiesUi, 
     let mut edit = None;
     let mut remove = None;
     card(ui, |ui| {
-        egui::ScrollArea::both().id_salt("pdb_defs_scroll").auto_shrink([false, false]).show(ui, |ui| {
-            egui::Grid::new("pdb_defs").num_columns(7).striped(true).show(ui, |ui| {
-                for h in [tr("Name"), tr("Key"), tr("Object"), tr("Group"), tr("Type"), tr("Unit"), ""] {
-                    ui.label(RichText::new(h).strong());
-                }
-                ui.end_row();
-                for d in &rows {
-                    let menu = row_menu::begin(ui, ("definition", &d.key));
-                    let name = if d.indices > 0 { format!("{} [1…{}]", d.title(), d.indices) } else { d.title() };
-                    ui.label(name);
-                    ui.label(RichText::new(&d.key).monospace().small());
-                    ui.label(d.class.title());
-                    ui.label(d.group.title());
-                    let ty = if d.ty == DataType::Choice && !d.choices.is_empty() { format!("{}: {}", d.ty.title(), d.choices.join(", ")) } else { d.ty.title().into() };
-                    ui.add(egui::Label::new(ty).truncate());
-                    ui.label(&d.unit);
-                    ui.horizontal(|ui| {
-                        if d.builtin {
-                            let kind = if d.read_only { tr("computed") } else if d.field { tr("model") } else { tr("built-in") };
-                            ui.weak(kind);
-                        } else {
-                            if icons::button(ui, Icon::Markup, tr("Edit")).clicked() {
-                                edit = Some(d.clone());
-                            }
-                            if d.indices == 0 && ui.small_button(tr("Format…")).on_hover_text(tr("Edits the format of a block property as text or as a list of elements")).offered(tr("Format…")).clicked() {
-                                out.action = Some(Action::EditFormat(d.key.clone()));
-                            }
-                            if ui.add_enabled_ui(commands, |ui| icons::button(ui, Icon::Delete, tr("Delete the property and all its values"))).inner.refused(tr("The plugin of properties is switched off")).clicked() {
-                                remove = Some((d.key.clone(), d.id));
-                            }
-                        }
-                    });
-                    ui.end_row();
-                    menu.end(ui);
+        let cols = [
+            Column::new("name", tr("Name")),
+            Column::new("key", tr("Key")),
+            Column::new("object", tr("Object")),
+            Column::new("group", tr("Group")),
+            Column::new("type", tr("Type")),
+            Column::new("unit", tr("Unit")),
+            Column::new("actions", "").fixed(140.0),
+        ];
+        let mut table = Table::new(ui, "pdb_defs", &cols);
+        let names: Vec<String> = rows.iter().map(|d| if d.indices > 0 { format!("{} [1…{}]", d.title(), d.indices) } else { d.title() }).collect();
+        let types: Vec<String> = rows.iter().map(|d| if d.ty == DataType::Choice && !d.choices.is_empty() { format!("{}: {}", d.ty.title(), d.choices.join(", ")) } else { d.ty.title().into() }).collect();
+        if table.fit_all_requested() {
+            table.fit_all_content(ui, |col| -> Vec<&str> {
+                match col {
+                    0 => names.iter().take(500).map(String::as_str).collect(),
+                    1 => rows.iter().take(500).map(|d| d.key.as_str()).collect(),
+                    2 => rows.iter().take(500).map(|d| d.class.title()).collect(),
+                    3 => rows.iter().take(500).map(|d| d.group.title()).collect(),
+                    4 => types.iter().take(500).map(String::as_str).collect(),
+                    5 => rows.iter().take(500).map(|d| d.unit.as_str()).collect(),
+                    _ => Vec::new(),
                 }
             });
+        } else if let Some(col) = table.auto_size_column() {
+            match col {
+                0 => table.fit_content(ui, col, names.iter().map(String::as_str)),
+                1 => table.fit_content(ui, col, rows.iter().map(|d| d.key.as_str())),
+                2 => table.fit_content(ui, col, rows.iter().map(|d| d.class.title())),
+                3 => table.fit_content(ui, col, rows.iter().map(|d| d.group.title())),
+                4 => table.fit_content(ui, col, types.iter().map(String::as_str)),
+                5 => table.fit_content(ui, col, rows.iter().map(|d| d.unit.as_str())),
+                _ => {}
+            }
+        }
+        let mut order: Vec<usize> = (0..rows.len()).collect();
+        if let Some(sort) = table.sort() {
+            order.sort_by(|&a, &b| {
+                let cell = |i: usize| match sort.column {
+                    0 => names[i].as_str(),
+                    1 => rows[i].key.as_str(),
+                    2 => rows[i].class.title(),
+                    3 => rows[i].group.title(),
+                    4 => types[i].as_str(),
+                    5 => rows[i].unit.as_str(),
+                    _ => "",
+                };
+                sort.compare(cell(a), cell(b))
+            });
+        }
+        let wrap = table.wrap();
+        table.hold_order(ui, &mut order);
+        table.show_wrapped(ui, order.len(), |ui, widths, base_height| {
+            let font = egui::TextStyle::Body.resolve(ui.style());
+            order.iter().map(|&i| {
+                let d = &rows[i];
+                [names[i].as_str(), d.key.as_str(), d.class.title(), d.group.title(), types[i].as_str(), d.unit.as_str()].iter().enumerate().fold(base_height, |h, (c, txt)| {
+                    let Some(&w) = widths.get(c) else { return h };
+                    h.max(wrapped_cell_height(ui, txt, &font, w))
+                })
+            }).collect()
+        }, |_, _| {}, |row_ui, mut row| {
+            let i = order[row.index()];
+            let d = &rows[i];
+            let menu = row_menu::begin(row_ui, ("definition", &d.key));
+            let cell_label = |ui: &mut egui::Ui, rt: RichText, tip: &str| {
+                let label = if wrap { egui::Label::new(rt).wrap() } else { egui::Label::new(rt).truncate() };
+                ui.add(label).on_hover_text(tip);
+            };
+            row.col(|ui| cell_label(ui, RichText::new(&names[i]), &names[i]));
+            row.col(|ui| cell_label(ui, RichText::new(&d.key).monospace().small(), &d.key));
+            row.col(|ui| cell_label(ui, RichText::new(d.class.title()), d.class.title()));
+            row.col(|ui| cell_label(ui, RichText::new(d.group.title()), d.group.title()));
+            row.col(|ui| cell_label(ui, RichText::new(&types[i]), &types[i]));
+            row.col(|ui| cell_label(ui, RichText::new(&d.unit), &d.unit));
+            row.col(|ui| {
+                ui.horizontal(|ui| {
+                    if d.builtin {
+                        let kind = if d.read_only { tr("computed") } else if d.field { tr("model") } else { tr("built-in") };
+                        ui.weak(kind);
+                    } else {
+                        if icons::button(ui, Icon::Markup, tr("Edit")).clicked() {
+                            edit = Some(d.clone());
+                        }
+                        if d.indices == 0 && ui.small_button(tr("Format…")).on_hover_text(tr("Edits the format of a block property as text or as a list of elements")).offered(tr("Format…")).clicked() {
+                            out.action = Some(Action::EditFormat(d.key.clone()));
+                        }
+                        if ui.add_enabled_ui(commands, |ui| icons::button(ui, Icon::Delete, tr("Delete the property and all its values"))).inner.refused(tr("The plugin of properties is switched off")).clicked() {
+                            remove = Some((d.key.clone(), d.id));
+                        }
+                    }
+                });
+            });
+            menu.end_at(row_ui, &[row.response().rect]);
         });
     });
     if let Some(d) = edit {
@@ -978,7 +1043,7 @@ pub fn anchor_combo(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debu
 
 // ----------------------------------------------------------------------- values
 
-pub fn values_tab(ui: &mut egui::Ui, values: Reader<'_>, st: &mut PropertiesUi, out: &mut Out) {
+pub fn values_tab(ui: &mut egui::Ui, (values, plugins): (Reader<'_>, &Plugins), st: &mut PropertiesUi, out: &mut Out) {
     let prj = values.prj;
     let stats = properties::statistics(prj);
     if !stats.is_empty() {
@@ -1025,7 +1090,7 @@ pub fn values_tab(ui: &mut egui::Ui, values: Reader<'_>, st: &mut PropertiesUi, 
     card(ui, |ui| match obj {
         Some(obj) if obj.exists(prj) => {
             egui::ScrollArea::vertical().id_salt("values_grid").auto_shrink([false, false]).show(ui, |ui| {
-                out.steps.extend(property_grid_edits(ui, values, &obj, &mut st.values_grid, "values").into_iter().map(|e| e.step(&obj)));
+                out.steps.extend(property_grid_edits(ui, (values, plugins), &obj, &mut st.values_grid, "values").into_iter().map(|e| e.step(&obj)));
             });
         }
         _ => {
@@ -1058,8 +1123,8 @@ impl GridEdit {
 }
 
 /// All properties of an object, grouped, with editors for the changeable ones; reads the project (block properties
-/// through `values`) and gives what the user asked for.
-pub fn property_grid_edits(ui: &mut egui::Ui, values: Reader<'_>, obj: &Object, st: &mut GridState, id_source: &str) -> Vec<GridEdit> {
+/// through `values`) and gives what the user asked for. The editors of `plugins` are offered at the fields.
+pub fn property_grid_edits(ui: &mut egui::Ui, (values, plugins): (Reader<'_>, &Plugins), obj: &Object, st: &mut GridState, id_source: &str) -> Vec<GridEdit> {
     let prj = values.prj;
     let mut edits = Vec::new();
     ui.horizontal_wrapped(|ui| {
@@ -1087,7 +1152,7 @@ pub fn property_grid_edits(ui: &mut egui::Ui, values: Reader<'_>, obj: &Object, 
         egui::CollapsingHeader::new(format!("{} ({})", g.title(), rows.len() + lists.chunk_by(|a, b| a.1.key == b.1.key).count())).id_salt((id_source, g)).open(if !f.is_empty() || st.filled { Some(true) } else { None }).default_open(open).show(ui, |ui| {
             egui::Grid::new((id_source, "grid", g)).num_columns(2).striped(true).show(ui, |ui| {
                 for (k, d) in rows {
-                    property_row(ui, values, obj, st, k, d, &mut edits);
+                    property_row(ui, (values, plugins), obj, st, k, d, &mut edits);
                     ui.end_row();
                 }
             });
@@ -1152,7 +1217,7 @@ fn link_button(ui: &mut egui::Ui, d: &PropDef, link: &str) {
     }
 }
 
-pub fn property_row(ui: &mut egui::Ui, values: Reader<'_>, obj: &Object, st: &mut GridState, k: &str, d: &PropDef, edits: &mut Vec<GridEdit>) {
+pub fn property_row(ui: &mut egui::Ui, (values, plugins): (Reader<'_>, &Plugins), obj: &Object, st: &mut GridState, k: &str, d: &PropDef, edits: &mut Vec<GridEdit>) {
     let prj = values.prj;
     let name = d.title_of(k);
     let hover = format!("{k}\n{}{}", d.ty.title(), if d.unit.is_empty() { String::new() } else { format!(", {}", d.unit) });
@@ -1280,24 +1345,14 @@ pub fn property_row(ui: &mut egui::Ui, values: Reader<'_>, obj: &Object, st: &mu
                 }
             }
         }
+        let field = property_editors_ui::Field { plugins, prj, objects: std::slice::from_ref(obj), key: k, def: d, value: &own };
+        commit = commit.take().or(property_editors_ui::buttons(ui, &mut st.editor, &field));
         link_button(ui, d, if own.is_empty() { &inherited } else { &own });
         if !d.unit.is_empty() && !matches!(d.ty, DataType::Bool | DataType::Choice) && d.unit_group().is_none() {
             ui.weak(&d.unit);
         }
-        if origin == Origin::Stored && !d.field {
-            if properties::overridden(prj, obj, k) {
-                let (value, level) = properties::inherited_origin(prj, obj, k).unwrap_or((String::new(), Origin::None));
-                let mut text = tr_fmt!("Overridden: inherited value is {}", d.format(&value));
-                if let Some(level) = origin_hint(prj, obj, k, level) {
-                    text = format!("{text}\n{level}");
-                }
-                ui.label(RichText::new("*").color(ui.visuals().warn_fg_color)).on_hover_text(text);
-                if icons::button(ui, Icon::Undo, tr("Reset to inherited")).clicked() {
-                    commit = Some(String::new());
-                }
-            } else if icons::button(ui, Icon::Delete, tr("Remove the value")).clicked() {
-                commit = Some(String::new());
-            }
+        if origin == Origin::Stored && !d.field && removes_own(ui, prj, obj, k, d) {
+            commit = Some(String::new());
         }
         if !d.format.is_empty() && origin == Origin::Model && failure.is_none() && d.editable() && icons::button(ui, Icon::Freeze, tr("Freeze the value of the format as a value of its own")).clicked() {
             freeze = true;
@@ -1309,6 +1364,20 @@ pub fn property_row(ui: &mut egui::Ui, values: Reader<'_>, obj: &Object, st: &mu
     if let Some(v) = commit {
         edits.push(GridEdit::Set(k.to_string(), v));
     }
+}
+
+/// The button that removes the value of its own, with the inherited one it hides; whether it was clicked.
+fn removes_own(ui: &mut egui::Ui, prj: &Project, obj: &Object, k: &str, d: &PropDef) -> bool {
+    if !properties::overridden(prj, obj, k) {
+        return icons::button(ui, Icon::Delete, tr("Remove the value")).clicked();
+    }
+    let (value, level) = properties::inherited_origin(prj, obj, k).unwrap_or((String::new(), Origin::None));
+    let mut text = tr_fmt!("Overridden: inherited value is {}", d.format(&value));
+    if let Some(level) = origin_hint(prj, obj, k, level) {
+        text = format!("{text}\n{level}");
+    }
+    ui.label(RichText::new("*").color(ui.visuals().warn_fg_color)).on_hover_text(text);
+    icons::button(ui, Icon::Undo, tr("Reset to inherited")).clicked()
 }
 
 /// The menu of a row's name: the value shown set for the whole project, or the project value cleared (roadmap 2.14).
@@ -1770,7 +1839,7 @@ pub fn property_db_pane(session: &mut Session, plugins: &Plugins, st: &mut Prope
             Tab::Functions => functions_tab(ui, prj, st, &mut out, commands),
             Tab::Families => families_tab(ui, prj, &mut out),
             Tab::Schemes => schemes_tab(ui, prj, st, &mut out, commands),
-            Tab::Values => values_tab(ui, session.values(), st, &mut out),
+            Tab::Values => values_tab(ui, (session.values(), plugins), st, &mut out),
             Tab::Gallery => gallery_tab(ui, prj, &plugins.gallery().collect::<Vec<_>>(), st, &mut out, commands),
         }
     });

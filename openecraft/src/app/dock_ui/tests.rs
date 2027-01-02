@@ -714,6 +714,8 @@ fn has_menu(app: &mut App, ctx: &egui::Context, pane: Pane) -> bool {
     let waits = |app: &App| {
         let s = &app.session;
         !s.analysis_current() || s.checking() || s.analysis.routes_pending || (pane == Pane::Tool(ToolPane::LibraryItems) && app.library_items.listing().is_none())
+            || (pane == Pane::Tool(ToolPane::Machining) && app.machining_ui.sheets.is_none())
+            || (pane == Pane::Tool(ToolPane::BillOfMaterials) && !app.bill_ui.ready(app.current))
     };
     let start = std::time::Instant::now();
     while waits(app) {
@@ -768,6 +770,7 @@ fn app_with_rows(pane: Pane) -> (egui::Context, App) {
             let id = prj.new_id();
             prj.plc.stations.push(model::plc_hw::Station { id, name: name(), ..Default::default() });
         }
+        Pane::Tool(T::MonitoredParts) => prj.monitored_parts.push(model::monitored::MonitoredPart { part: name(), allowed: 1, ..Default::default() }),
         Pane::Tool(T::Integration) => prj.integration.profiles.push(model::integration::Profile { name: name(), ..Default::default() }),
         Pane::Tool(T::Languages) => prj.languages.targets.push("de".into()),
         Pane::Tool(T::Configurator) => prj.configuration.options.push(model::config::ConfigOption { name: name(), ..Default::default() }),
@@ -799,10 +802,11 @@ fn app_with_rows(pane: Pane) -> (egui::Context, App) {
     match pane {
         Pane::Properties => app.props_tab = properties_panel::PropTab::Parts,
         Pane::Navigator(LeftTab::Review) => app.review_ui.all_pages = true,
+        Pane::Tool(T::PagePreview) => app.page_preview.show(vec![prj.pages[0].id], &app.page_marks),
         Pane::Tool(T::PropertyDatabase) => app.properties_ui.filter = name(),
         Pane::Tool(T::Find) => {
             let query = openecraft_core::search::Query { text: "a".into(), ..Default::default() };
-            (app.find_ui.hits, app.find_ui.searched) = (openecraft_core::search::find(prj, &query), true);
+            (app.find_ui.hits, app.find_ui.searched) = (openecraft_core::search::find(prj, &query).unwrap(), true);
         }
         Pane::Tool(T::Macros) => app.macro_lib.macros = vec![openecraft_core::macros::Macro { name: name(), ..Default::default() }],
         Pane::Tool(T::Compare) => {
@@ -813,6 +817,7 @@ fn app_with_rows(pane: Pane) -> (egui::Context, App) {
         Pane::Tool(T::Integration) => app.integration_ui.tab = integration_ui::Tab::Profiles,
         Pane::Tool(T::Projects) => app.projects_ui.db.entries.push(openecraft_core::projects::Entry { path: "plant.oecproj".into(), name: name(), ..Default::default() }),
         Pane::Tool(T::Forms) => app.forms_ui.form = name(),
+        Pane::Tool(T::SessionLog) => app.session_log.add(0, &Message { text: name(), detail: String::new(), level: crate::style::Level::Info }),
         Pane::Tool(T::BulkReplace) => app.bulk_replace.source = symbols.iter().find(|s| !s.tag.is_empty()).map(|s| s.sym.to_string()),
         Pane::Tool(T::Parts) => app.parts_ui.filter.text = "contactor".into(),
         Pane::Tool(T::PluginCommands) => app.plugin_cmds.query = "statistics".into(),
@@ -903,4 +908,177 @@ fn the_context_menu_of_an_item_has_its_properties_and_its_layer() {
     app.simulation.sim.start(&app.session.prj, &app.session.analysis, &app.plugins);
     let texts = context_menu(&mut app, &ctx);
     assert!(texts.iter().any(|t| t == "Properties…") && !texts.iter().any(|t| t == "Layer"), "{texts:?}");
+}
+
+/// The texts of a whole frame of the application with `events`, with their places.
+fn app_texts(app: &mut App, ctx: &egui::Context, events: Vec<egui::Event>, time: f64) -> Vec<(String, egui::Rect)> {
+    fn find(shape: &egui::Shape, at: &mut Vec<(String, egui::Rect)>) {
+        match shape {
+            egui::Shape::Text(t) => at.push((t.galley.text().to_string(), t.galley.rect.translate(t.pos.to_vec2()))),
+            egui::Shape::Vec(v) => v.iter().for_each(|s| find(s, at)),
+            _ => {}
+        }
+    }
+    let mut frame = eframe::Frame::_new_kittest();
+    let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400., 900.))), events, time: Some(time), ..Default::default() };
+    let mut full = ctx.run_ui(input, |ui| eframe::App::ui(app, ui, &mut frame));
+    let mut at = Vec::new();
+    full.shapes.iter().for_each(|c| find(&c.shape, &mut at));
+    full.textures_delta.clear();
+    at
+}
+
+#[test]
+fn a_button_of_a_docked_pane_opens_another_pane() {
+    // Issue #2799: the request made while the pane was drawn was forgotten at the end of the frame.
+    let (ctx, mut app) = app(openecraft_core::sample::demo_project());
+    let cables = Pane::Tool(ToolPane::Cables);
+    app.close_pane(cables);
+    app.show_tab(LeftTab::Cables);
+    app.session.refresh(&app.plugins, false);
+    while app.session.opening().is_some() {
+        app.session.opening_shown();
+        app.session.refresh(&app.plugins, false);
+    }
+    let mut time = 0.0;
+    let mut frame = |app: &mut App, events: Vec<egui::Event>| {
+        time += 0.1;
+        app_texts(app, &ctx, events, time)
+    };
+    let texts = (0..4).map(|_| frame(&mut app, Vec::new())).last().unwrap();
+    assert!(!app.pane_shown(cables));
+    let pos = texts.iter().find(|(t, _)| t == "Cables…").unwrap_or_else(|| panic!("no button in {texts:?}")).1.center();
+    let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    frame(&mut app, vec![egui::Event::PointerMoved(pos), button(true)]);
+    frame(&mut app, vec![button(false)]);
+    frame(&mut app, Vec::new());
+    assert!(app.pane_shown(cables), "the button opened it");
+    // Closed, it stays closed.
+    app.close_pane(cables);
+    app.forget_request(cables);
+    frame(&mut app, Vec::new());
+    assert!(!app.pane_shown(cables));
+}
+
+#[test]
+fn floating_pane_uses_left_top_pivot_and_converts_legacy_right_top_state() {
+    let (ctx, mut app) = app(openecraft_core::sample::demo_project());
+    let pane = Pane::Tool(ToolPane::Tables);
+    let id = egui::Id::unique(("floating", pane));
+    let layer = egui::LayerId::new(egui::Order::Middle, id);
+    app.floating.push(pane);
+    ctx.memory_mut(|mem| {
+        mem.areas_mut().set_state(layer, egui::AreaState { pivot: egui::Align2::RIGHT_TOP, pivot_pos: Some(egui::pos2(1200.0, 140.0)), size: Some(egui::vec2(500.0, 300.0)), interactable: true, last_became_visible_at: None });
+    });
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0));
+    ctx.run_ui(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ui| {
+        app.floating_panes(ui.ctx());
+    }).drop_without_applying_deltas();
+    let area = egui::AreaState::load(&ctx, id).unwrap();
+    assert_eq!(area.pivot, egui::Align2::LEFT_TOP);
+    assert!((area.left_top_pos().x - 700.0).abs() < 1.0, "{:?}", area.left_top_pos());
+}
+
+#[test]
+fn double_clicking_floating_title_bar_docks_pane_and_symbol_editor_opens_docked() {
+    let (ctx, mut app) = app(openecraft_core::sample::demo_project());
+    let editor = Pane::Tool(ToolPane::SymbolEditor);
+
+    // Full-page editors open docked by default and auto-hide schematic side panels.
+    app.show_pane(editor);
+    assert!(!app.floating.contains(&editor) && crate::dock::find(&app.dock, editor).is_some());
+    assert!(!crate::dock::visible(&app.dock).contains(&Pane::Navigator(LeftTab::Pages)));
+    assert!(!crate::dock::visible(&app.dock).contains(&Pane::Properties));
+    assert_eq!(app.cmd_checked(Cmd::ToggleLeftPanel), Some(false));
+    assert_eq!(app.cmd_checked(Cmd::ToggleRightPanel), Some(false));
+    assert_eq!(app.cmd_checked(Cmd::ToggleBottomPanel), Some(true));
+
+    // Floating it restores side panels; double-clicking its title bar docks it back instead of collapsing.
+    app.pane_request(PaneRequest::Float(editor), None);
+    assert!(app.floating.contains(&editor));
+    assert!(crate::dock::visible(&app.dock).contains(&Pane::Properties));
+    assert_eq!(app.cmd_checked(Cmd::ToggleRightPanel), Some(true));
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0));
+    let run = |app: &mut App, t: f64, events: Vec<egui::Event>| {
+        ctx.run_ui(egui::RawInput { time: Some(t), screen_rect: Some(screen), events, ..Default::default() }, |ui| {
+            app.floating_panes(ui.ctx());
+        }).drop_without_applying_deltas();
+    };
+    run(&mut app, 0.0, Vec::new());
+    let id = egui::Id::unique(("floating", editor));
+    let area = egui::AreaState::load(&ctx, id).unwrap();
+    let title_pos = area.left_top_pos() + egui::vec2(80.0, 12.0);
+    let click = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    run(&mut app, 0.1, vec![egui::Event::PointerMoved(title_pos), click(title_pos, true)]);
+    run(&mut app, 0.12, vec![click(title_pos, false)]);
+    run(&mut app, 0.18, vec![click(title_pos, true)]);
+    run(&mut app, 0.20, vec![click(title_pos, false)]);
+    assert!(!app.floating.contains(&editor), "double-clicking title bar should dock the pane");
+    assert!(crate::dock::find(&app.dock, editor).is_some());
+}
+
+#[test]
+fn a_double_click_on_what_lies_over_a_title_bar_docks_nothing() {
+    let (ctx, mut app) = app(openecraft_core::sample::demo_project());
+    let editor = Pane::Tool(ToolPane::SymbolEditor);
+    app.pane_request(PaneRequest::Float(editor), None);
+    assert!(app.floating.contains(&editor));
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0));
+    let run = |app: &mut App, t: f64, over: Option<egui::Pos2>, events: Vec<egui::Event>| {
+        ctx.run_ui(egui::RawInput { time: Some(t), screen_rect: Some(screen), events, ..Default::default() }, |ui| {
+            app.floating_panes(ui.ctx());
+            if let Some(at) = over {
+                egui::Area::new(egui::Id::unique("over the title bar")).order(egui::Order::Foreground).fixed_pos(at - egui::vec2(20.0, 10.0)).show(ui.ctx(), |ui| {
+                    ui.allocate_space(egui::vec2(200.0, 40.0));
+                });
+            }
+        }).drop_without_applying_deltas();
+    };
+    run(&mut app, 0.0, None, Vec::new());
+    let area = egui::AreaState::load(&ctx, egui::Id::unique(("floating", editor))).unwrap();
+    let at = area.left_top_pos() + egui::vec2(80.0, 12.0);
+    let click = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    run(&mut app, 0.05, Some(at), Vec::new());
+    run(&mut app, 0.1, Some(at), vec![egui::Event::PointerMoved(at), click(true)]);
+    run(&mut app, 0.12, Some(at), vec![click(false)]);
+    run(&mut app, 0.18, Some(at), vec![click(true)]);
+    run(&mut app, 0.20, Some(at), vec![click(false)]);
+    assert!(app.floating.contains(&editor));
+}
+
+#[test]
+fn side_panel_toggle_commands_and_non_canvas_right_panel_auto_hide() {
+    let (ctx, mut app) = app(openecraft_core::sample::demo_project());
+    let reports = Pane::Tool(ToolPane::Reports);
+
+    // Docked Reports hides only the right side panel; the left panel stays visible.
+    app.show_pane(reports);
+    assert!(!app.floating.contains(&reports) && crate::dock::find(&app.dock, reports).is_some());
+    assert!(crate::dock::visible(&app.dock).contains(&Pane::Navigator(LeftTab::Pages)));
+    assert!(!crate::dock::visible(&app.dock).contains(&Pane::Properties));
+    assert_eq!(app.cmd_checked(Cmd::ToggleLeftPanel), Some(true));
+    assert_eq!(app.cmd_checked(Cmd::ToggleRightPanel), Some(false));
+
+    // ToggleRightPanel reveals the right panel on demand; ToggleLeftPanel/ToggleBottomPanel hide theirs.
+    app.run(&ctx, Cmd::ToggleRightPanel);
+    assert_eq!(app.cmd_checked(Cmd::ToggleRightPanel), Some(true));
+    assert!(crate::dock::visible(&app.dock).contains(&Pane::Properties));
+    app.run(&ctx, Cmd::ToggleBottomPanel);
+    assert_eq!(app.cmd_checked(Cmd::ToggleBottomPanel), Some(false));
+    app.run(&ctx, Cmd::ToggleBottomPanel);
+    assert_eq!(app.cmd_checked(Cmd::ToggleBottomPanel), Some(true));
+
+    // Edit in table opens docked and hides both left and right side panels.
+    let tables = Pane::Tool(ToolPane::Tables);
+    app.show_pane(tables);
+    assert!(!app.floating.contains(&tables) && crate::dock::find(&app.dock, tables).is_some());
+    assert_eq!(app.cmd_checked(Cmd::ToggleLeftPanel), Some(false));
+    assert_eq!(app.cmd_checked(Cmd::ToggleRightPanel), Some(false));
+
+    // Per-pane menu overrides update visibility immediately and reset with Reset pane layout.
+    app.pane_request(PaneRequest::AutoHideSide(tables, crate::dock::Edge::Left, false), None);
+    assert_eq!(app.cmd_checked(Cmd::ToggleLeftPanel), Some(true));
+    assert!(!app.shell.panel_auto_hide.hides(tables, crate::dock::Edge::Left));
+    app.reset_layout();
+    assert!(app.shell.panel_auto_hide.hides(tables, crate::dock::Edge::Left));
 }

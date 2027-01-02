@@ -111,6 +111,14 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   or `history/` is taken only when it leads to a file the copy takes from these folders
   anyway: a link to a folder, out of the project folder or to nothing is left out, and
   the answer names it in `left_out`. The same holds for an archive.
+- **Archiving and restoring**: `archive_project --path <file>.oecz` takes a `--scope` like a copy (`full`, `without_reports`,
+  `header`, `interactive`); an archive of a part says so and is a project of its own. `archive_info --path <file>.oecz
+  --folder <folder>` lists, without writing anything, which files restoring the archive there would replace, remove,
+  add or leave as they are. `restore_archive --path <file>.oecz --folder <folder>` restores it as a project folder into a new
+  or empty folder; over a project only with `--replace`, which first moves that project beside the folder as
+  `<folder>.before-restore-<date>.bak`. A folder with other files, a git repository or a project that is open is refused, and an
+  AI agent replaces no project. The answer has every message of the run. In the editor: *Project management › Archive and version ›
+  Restore archive…*.
 - **Rescuing a project**: `rescue_project` saves a copy of a project that cannot be saved
   or opened because it holds numbers no file can hold (NaN, infinity, too large for the
   field). `--path <file>` names a project file, archive or project folder that cannot be
@@ -136,6 +144,13 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   Only `copy_project --name` refuses such a name, with a list of the characters.
 - **Creator and date of a new project**: `new_project` now also takes `--creator` and
   `--date`; left empty, those of the template stay.
+- **Manufacturers**: `--parts_database <folder or file>` names a parts folder or a JSON parts
+  database whose [list of manufacturers](features/parts.md) `import_project` and
+  `import_eplan_symbols` use, for example `import_project --path plant.epj --parts_database
+  D:\parts`. Without it they use the list of the parts server named with `--server`, else the
+  built-in names; when that server does not answer, they use the built-in names and say so in
+  `manufacturers_error`. `check_parts` uses the list of the folder or file it checks, `import`
+  and the export to EPLAN that of the server.
 - **Project templates**: `list_project_templates` lists the bundled templates and those of
   the templates folder (`--templates <folder>`, `OPENECRAFT_TEMPLATES`, otherwise
   `OpenECraft/data/templates` in the data folder of the user, which the editor uses
@@ -190,7 +205,8 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   `project.highlight_color` and `project.new_object_color` (written `#rrggbb`) paint
   what is selected, what is highlighted and the preview of what is placed in the page
   editor, the panel layout and the 3D view in place of the colours of the theme;
-  `project.hide_axis_triad` hides the axis triad of the 3D view. They are settings of
+  `project.hide_axis_triad` hides the axis triad of the 3D view and
+  `project.junctions_as_dots` begins the connection symbol tools with the dot. They are settings of
   this computer, like `project.recent_projects`: `set_setting_level --level user --key
   handle_size --value 12` keeps one, and *Settings › 2D and 3D environment* of the editor
   writes the same file.
@@ -269,6 +285,9 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   `set_macro_number --macros macros.json --name Motor --number 1.10.20`
   gives a macro a number of its own in place of that one, unless another macro of the file
   has it; an empty `--number` takes it back.
+  `move_macro_tree_entry --macros macros.json --entry Motors.Motor --before Motors.Fan`
+  moves a macro or a category among the entries of its category in the macro tree (`--after`, `--reset`: by
+  name again); the order is kept in the file, and no number changes.
   The numbers of the shipped items are derived. A symbol or
   function definition of the project keeps a number of its own:
   `set_item_number --kind symbol --key user:relay --number 1.10.10.10.2.10.1.A` gives it
@@ -281,6 +300,8 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   `set_numbering_scheme --kind symbol --segments '[{"key":"plant","name":"Plant"},{"key":"points"},{"key":"symbol"}]'`
   sets it and names the items whose number no longer fits (`misfits`), `--remove` goes back
   to the shipped one.
+  `move_symbol_tree_entry --number 1.40 --before 1.10` puts a shipped symbol or a group of the symbol tree of the
+  Insert center at another place in its group (`--after`; `--reset` sorts the group by number again); no number changes.
 - **Standards**: a project lists its standards in order, and the plot frames, title blocks,
   report forms, report schemes, report definitions, 3D macros, page templates, the plot style table, global replacement tables, labeling schemes,
   import schemes, export profiles and numbering schemes are looked up by their key in the first
@@ -629,7 +650,12 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   writes nothing. When the editor closes, the run writes the files alone from then on; when
   it opens the folder again, the run joins it. When the editor was ended before it wrote
   its journal into the files (a crash, a lost power), the run first replays what the
-  journal holds. Where the files changed meanwhile (a git pull) and hold another value of a property the
+  journal holds. The commands that read another project folder (`convert_project`, `copy_project`,
+  `insert_subproject`, `copy_pages_from_project`, `new_project --template`) take these changes
+  too and leave that folder as it is; `warning` names how many they took, and what is missing: a
+  part of the journal that cannot be read, changes that no longer fit, or those of a program that
+  still runs. `convert_project` in place writes them into the files; it is refused while a part of
+  the journal cannot be read. Where the files changed meanwhile (a git pull) and hold another value of a property the
   journal changed too, the project keeps the files' value: `open_project` counts these
   conflicts in `replay_conflicts`, the tool `replay_conflicts` lists them per object and
   property with both values, and `take_replayed --take 0,2` takes the journal's values of
@@ -842,7 +868,11 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   missing order number or type number, a manufacturer prefix that is not the known code
   and a part number that is not that prefix, a dot and the order number are warnings, so
   parts of one's own can stay incomplete. `--check` shows the findings of
-  one check alone. A missing licence, order number or type number is an error only with
+  one check alone, `--without` leaves out the checks named, separated by commas.
+  `--library true` says that the folder or file is a whole parts library: then accessories,
+  components, replacements and bases of variants that are named but missing (`reference`),
+  ERP and PDM numbers several parts share (`system_number`) and discontinued parts without a
+  replacement that is still made (`lifecycle`) are warnings too. A missing licence, order number or type number is an error only with
   `--shared true`, for parts meant for the shared parts of OpenECraft.
 - `new_project --path` does not replace an existing file unless `overwrite` is given.
   `search_projects` searches the current folder unless a database or folder is given.

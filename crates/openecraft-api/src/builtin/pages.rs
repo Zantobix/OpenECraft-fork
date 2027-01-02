@@ -13,6 +13,8 @@ use openecraft_core::{frame, ops, potentials, sections};
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use serde_json::{json, Value};
 
+pub mod adapt;
+
 pub struct Pages;
 
 impl Plugin for Pages {
@@ -34,7 +36,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     CtxSpec {
         name: "list_pages",
         help: tr_const!("Lists the pages of the project"),
-        params: &[optional("work_area", Kind::Str, tr_const!("Only the pages of this work area (list_structure)"))],
+        params: &[optional("work_area", Kind::Str, tr_const!("Only the pages of this work area (list_structure)")), openecraft_core::exporters::WORKING_SECTION],
         run: |c, a| list_pages(c.project(), a),
     },
     CtxSpec {
@@ -50,7 +52,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("id", Kind::Int, tr_const!("Symbol ID")),
             optional("page", Kind::Str, tr_const!("Page")),
         ],
-        run: |c, a| list_cross_references(c.project(), a),
+        run: |c, a| openecraft_core::frame::with_column_offsets(c.project(), || list_cross_references(c.project(), a)),
     },
     CtxSpec {
         name: "list_sections",
@@ -69,11 +71,20 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("structure", Kind::Str, tr_const!("Structure of the target page: different (default), always or never")),
             optional("page", Kind::Str, tr_const!("Page of the target: full (default) or local (number within the section if both pages are in the same section)")),
             optional("interruptions", Kind::Str, tr_const!("Interruption points refer to: all (default), star, pairs or chain")),
-            optional("interruption_text", Kind::Str, tr_const!("Cross reference text of interruption points with placeholders: {ref} (default), {page}, {column}, {device}, {device.short}, {pin}, {label}")),
+            optional("interruption_text", Kind::Str, tr_const!("Cross reference text of interruption points with placeholders: {ref} (default), {page}, {column}, {row}, {device}, {device.short}, {pin}, {label}, {medium}")),
+            optional("fluid_interruption_text", Kind::Str, tr_const!("The same of interruption points on fluid lines, for example {label}-{medium}{page}-{row}/{column} after ISO 1219-2 (empty: as the other points)")),
+            optional("interruption_columns", Kind::Int, tr_const!("How many cross references of an interruption point stand side by side before the next row: 0 all in one line (default), 1 one below the other")),
+            optional("interruption_limit", Kind::Int, tr_const!("How many cross references of an interruption point are drawn, the others as their number: 0 all (default)")),
             optional("contact_image", Kind::Bool, tr_const!("Draw the contact image of coils and overload relays (default true)")),
             optional("contact_image_devices", Kind::Bool, tr_const!("Other main functions (motor protection switches, circuit breakers …) draw a contact image of their auxiliary contacts too (default false)")),
             optional_values("contact_image_place", tr_const!("Where contact images are drawn: symbol (below the symbol, default) or bottom (at the bottom of the page)"), &ContactImagePlace::KEYS),
             optional_values("contact_image_form", tr_const!("How contact images are drawn: mirror (the contacts with their connection points, default) or cross (the cross references below a normally open and a normally closed contact)"), &ContactImageForm::KEYS),
+            optional("parentheses", Kind::Bool, tr_const!("Cross references in parentheses: (/3.4) (default false)")),
+            optional("row_first", Kind::Bool, tr_const!("The row before the column where both are shown: /3.B.4 (default false)")),
+            optional("omit_same_page", Kind::Bool, tr_const!("A target on the same page is named by its place alone: .4 (default false)")),
+            optional("differing_aspects", Kind::Bool, tr_const!("With structure different, only the aspects of the target page that differ: +CAB2/3.4 (default false)")),
+            optional("prefixes", Kind::Object, tr_const!("Prefix of references by the class of the target page: {schematic, overview, graphic, report, panel}; null or missing: the usual prefix")),
+            optional("no_references", Kind::Str, tr_const!("Representation types that do not refer to each other: from>to, separated by commas (single_line>multi_line, overview>multi_line; empty: all refer)")),
             optional("first_only", Kind::Bool, tr_const!("Show only the first cross reference to each representation type: the first main function, device box (default false)")),
         ],
         run: set_cross_references,
@@ -282,6 +293,8 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         params: &[
             param("pages", Kind::Str, tr_const!("The pages to copy (names separated by commas)")),
             optional("after", Kind::Str, tr_const!("Inserts the copies after this page (default: after the last of the pages copied)")),
+            adapt::ASSIGNMENT, adapt::FUNCTION, adapt::INSTALLATION, adapt::LOCATION, adapt::OTHER, adapt::PRODUCT, adapt::DOCUMENT,
+            adapt::ADAPT, adapt::TAGS, adapt::AUTOMATIC_NAMES,
         ],
         run: duplicate_pages,
     },
@@ -377,7 +390,7 @@ fn section_json(prj: &Project, id: u64) -> Value {
 fn sort_pages(ctx: &mut Ctx, _: &Args) -> Result<Value, String> {
     let changed = ctx.edit(|p| Ok(openecraft_core::page_tree::sort_pages(p)))?;
     let prj = ctx.project();
-    Ok(json!({ "changed": changed, "pages": prj.pages.iter().map(structure::page_full_name).collect::<Vec<_>>() }))
+    Ok(json!({ "changed": changed, "pages": prj.pages.iter().map(|pg| prj.page_full_name(pg)).collect::<Vec<_>>() }))
 }
 
 fn list_sections(prj: &Project, _: &Args) -> Result<Value, String> {
@@ -469,8 +482,16 @@ fn list_pages(prj: &Project, a: &Args) -> Result<Value, String> {
         Some(name) => Some(prj.structures.work_area(name).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No work area named {}", name)))?),
         None => None,
     };
-    let pages = prj.pages.iter().enumerate().filter(|(_, pg)| area.is_none_or(|w| w.shows_page(pg))).map(|(i, pg)| {
-        let mut v = page_json(pg);
+    let section = match a.str("working_section").map(str::trim).filter(|s| !s.is_empty()) {
+        Some(name) => {
+            let def = openecraft_core::working_sections::find(prj, name).map_err(|e| crate::coded(crate::ErrorKind::NotFound, e))?;
+            Some(openecraft_core::working_sections::members(prj, def)?.pages(prj))
+        }
+        None => None,
+    };
+    let shown = |i: usize, pg: &Page| area.is_none_or(|w| w.shows_page(pg)) && section.as_ref().is_none_or(|s| s.binary_search(&i).is_ok());
+    let pages = prj.pages.iter().enumerate().filter(|(i, pg)| shown(*i, pg)).map(|(i, pg)| {
+        let mut v = page_json(prj, pg);
         v["section"] = sections::full_number(prj, sections::of_page(prj, i)).into();
         v["symbols"] = pg.symbols.len().into();
         v["wires"] = pg.wires.len().into();
@@ -485,7 +506,7 @@ fn get_page(prj: &Project, a: &Args) -> Result<Value, String> {
     let pg = &prj.pages[pi];
     let (nl, open) = (Netlist::build(prj, true), Netlist::build(prj, false));
     let numbers = openecraft_core::wirenum::wire_numbers(prj, &open, Some(pi));
-    let mut v = page_json(pg);
+    let mut v = page_json(prj, pg);
     let symbols = prj.symbol_table();
     v["symbols"] = pg
         .symbols
@@ -1016,7 +1037,7 @@ fn set_page(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     let id = ctx.project().pages[i].id;
     if let Some(name) = a.str("name") {
         let prj = ctx.project();
-        let name = structure::page_name::check(prj, Some(i), name, &structure::page_designation(&prj.pages[i]))?;
+        let name = structure::page_name::check(prj, Some(i), name, &prj.page_designation(&prj.pages[i]))?;
         ctx.set(id, PropRef::PageName, Prop::Text(name))?;
     }
     if let Some(d) = a.str("description") {
@@ -1136,7 +1157,7 @@ fn set_page(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         (None, None) => {}
     }
     let prj = ctx.project();
-    let mut v = page_json(&prj.pages[i]);
+    let mut v = page_json(prj, &prj.pages[i]);
     v["section"] = sections::full_number(prj, sections::of_page(prj, i)).into();
     Ok(v)
 }
@@ -1165,6 +1186,22 @@ fn set_cross_references(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         if let Some(v) = a.value("first_only").and_then(Value::as_bool) {
             x.first_only = v;
         }
+        for (name, field) in ReferenceFormat::FLAGS {
+            if let Some(v) = a.value(name).and_then(Value::as_bool) {
+                *field(&mut x.format) = v;
+            }
+        }
+        if let Some(prefixes) = a.value("prefixes").and_then(Value::as_object) {
+            x.format.prefixes.clear();
+            for (class, prefix) in prefixes.iter().filter(|(_, prefix)| !prefix.is_null()) {
+                let prefix = prefix.as_str().filter(|_| ReferenceFormat::CLASSES.contains(&class.as_str()));
+                let prefix = prefix.ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("Unknown setting: {}", class)))?;
+                x.format.prefixes.insert(class.clone(), prefix.to_string());
+            }
+        }
+        if let Some(v) = a.str("no_references") {
+            x.unreferred = unreferred(v)?;
+        }
         if let Some(v) = a.str("contact_image_place") {
             x.contact_image_place = ContactImagePlace::from_code(v.trim()).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("Unknown setting: {}", v)))?;
         }
@@ -1192,6 +1229,14 @@ fn set_cross_references(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         if let Some(v) = a.str("interruption_text") {
             x.interruption_text = if v.trim().is_empty() { DEFAULT_INTERRUPTION_TEXT.to_string() } else { v.to_string() };
         }
+        if let Some(v) = a.str("fluid_interruption_text") {
+            x.fluid_interruption_text = v.trim().to_string();
+        }
+        for (name, value) in [("interruption_columns", &mut x.interruption_columns), ("interruption_limit", &mut x.interruption_limit)] {
+            if let Some(v) = a.int(name) {
+                *value = u32::try_from(v).ok().filter(|v| *v <= 1000).ok_or_else(|| tr_fmt!("{} must be between {} and {}", name, 0, 1000))?;
+            }
+        }
         let structure = match x.structure {
             XrefStructure::Different => "different",
             XrefStructure::Always => "always",
@@ -1201,22 +1246,44 @@ fn set_cross_references(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
             XrefPage::Full => "full",
             XrefPage::LocalInSection => "local",
         };
-        Ok(json!({ "prefix": x.prefix, "separator": x.separator, "row": x.row, "row_separator": x.effective_row_separator(), "structure": structure, "page": page, "interruptions": x.interruptions.code(), "interruption_text": x.interruption_text, "contact_image": !x.hide_contact_image, "contact_image_devices": x.contact_image_devices, "contact_image_place": x.contact_image_place.code(), "contact_image_form": x.contact_image_form.code(), "first_only": x.first_only }))
+        Ok(json!({ "prefix": x.prefix, "separator": x.separator, "row": x.row, "row_separator": x.effective_row_separator(), "structure": structure, "page": page, "interruptions": x.interruptions.code(), "interruption_text": x.interruption_text, "fluid_interruption_text": x.fluid_interruption_text, "interruption_columns": x.interruption_columns, "interruption_limit": x.interruption_limit, "contact_image": !x.hide_contact_image, "contact_image_devices": x.contact_image_devices, "contact_image_place": x.contact_image_place.code(), "contact_image_form": x.contact_image_form.code(), "first_only": x.first_only, "parentheses": x.format.parentheses, "row_first": x.format.row_first, "omit_same_page": x.format.omit_same_page, "differing_aspects": x.format.differing_aspects, "prefixes": x.format.prefixes, "no_references": x.unreferred.iter().map(|(from, to)| format!("{from}>{to}")).collect::<Vec<_>>().join(",") }))
     })
+}
+
+/// The pairs `from>to` of representation types in a list separated by commas.
+fn unreferred(list: &str) -> Result<Vec<(String, String)>, String> {
+    let known = |key: &str| {
+        let key = key.trim();
+        let ty = openecraft_core::representation::referring_types().find(|t| t.key == key);
+        ty.map(|t| t.key.to_string()).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("Unknown representation type: {}", key)))
+    };
+    let mut pairs = Vec::new();
+    for pair in list.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+        let (from, to) = pair.split_once('>').ok_or_else(|| tr_fmt!("{} is no pair from>to of representation types", pair))?;
+        let pair = (known(from)?, known(to)?);
+        if !pairs.contains(&pair) {
+            pairs.push(pair);
+        }
+    }
+    Ok(pairs)
 }
 
 fn list_cross_references(prj: &Project, a: &Args) -> Result<Value, String> {
     let selected_page = a.str("page").map(|name| page_index(prj, name)).transpose()?;
     let selected_id = a.int("id").map(|id| u64::try_from(id).map_err(|_| tr_fmt!("Not a symbol id: {}", id))).transpose()?;
     let idx = openecraft_core::index::Index::build(prj);
+    let row = |id: u64, page: &str, tag: &str, refs: &[openecraft_core::references::Reference]| json!({"id":id,"page":page,"tag":tag,
+        "text":openecraft_core::references::text(refs),
+        "references":refs.iter().map(|r|json!({"text":r.text,"page":r.page.map(|p|prj.pages[p].name.as_str()),"id":(r.sym_id != 0).then_some(r.sym_id)})).collect::<Vec<_>>() });
     let mut rows = Vec::new();
     for (pi, page) in prj.pages.iter().enumerate().filter(|(pi, _)| selected_page.is_none_or(|p| p == *pi)) {
         for symbol in page.symbols.iter().filter(|s| selected_id.is_none_or(|id| id == s.id)) {
             let Some(def) = prj.symbol(&symbol.sym) else { continue };
             let refs = openecraft_core::references::shown(prj, &idx, pi, &def, symbol);
-            rows.push(json!({"id":symbol.id,"page":page.name,"tag":symbol.tag,
-                "text":openecraft_core::references::text(&refs),
-                "references":refs.iter().map(|r|json!({"text":r.text,"page":r.page.map(|p|prj.pages[p].name.as_str()),"id":(r.sym_id != 0).then_some(r.sym_id)})).collect::<Vec<_>>() }));
+            rows.push(row(symbol.id, &page.name, &symbol.tag, &refs));
+        }
+        for line in page.cable_defs.iter().filter(|c| selected_id.is_none_or(|id| id == c.id)) {
+            rows.push(row(line.id, &page.name, &line.cable, &openecraft_core::references::cable_lines(prj, &idx, pi, line)));
         }
     }
     Ok(rows.into())
@@ -1230,7 +1297,7 @@ fn renumber_page(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         return Err(openecraft_core::model::released::Refusal::of(prj, [id]).refuse());
     }
     let name = openecraft_core::sections::next_name_like(prj, i);
-    let name = structure::page_name::check(prj, Some(i), &name, &structure::page_designation(&prj.pages[i]))?;
+    let name = structure::page_name::check(prj, Some(i), &name, &prj.page_designation(&prj.pages[i]))?;
     let before = prj.pages[i].name.clone();
     ctx.set(id, PropRef::PageName, Prop::Text(name.clone()))?;
     Ok(json!({ "id": id, "before": before, "page": name }))
@@ -1240,11 +1307,14 @@ fn renumber_pages(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     let defaults = PageNumbering::default();
     let start = a.int("start").unwrap_or(defaults.start.into());
     let step = a.int("step").unwrap_or(defaults.step.into());
-    if !(0..=u32::MAX as i64).contains(&start) {
+    if start < 0 {
         return Err(crate::coded(crate::ErrorKind::OutOfRange, tr("The first page number must not be negative").to_string()));
     }
-    if !(1..=u32::MAX as i64).contains(&step) {
+    if step < 1 {
         return Err(crate::coded(crate::ErrorKind::OutOfRange, tr("The counting step must be at least 1").to_string()));
+    }
+    for name in ["start", "step"] {
+        int_in(a, name, 0, u32::MAX.into())?;
     }
     let opts = PageNumbering {
         start: start as u32,
@@ -1284,18 +1354,22 @@ fn move_pages(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     let m = ops::PageMove { pages, to, devices: a.value("devices").and_then(Value::as_bool).unwrap_or(true), renumber: a.flag("renumber") };
     let moved = ctx.edit(|p| ops::move_pages(p, &m))?;
     let prj = ctx.project();
-    let names: Vec<String> = m.pages.iter().map(|&i| structure::page_full_name(&prj.pages[i])).collect();
+    let names: Vec<String> = m.pages.iter().map(|&i| prj.page_full_name(&prj.pages[i])).collect();
     let renumbered: Vec<Value> = moved.renumbered.iter().map(|(from, to)| json!({ "from": from, "to": to })).collect();
     Ok(json!({ "pages": names, "renumbered": renumbered, "devices_kept": moved.kept }))
 }
 
 fn duplicate_pages(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     let prj = ctx.project();
-    let pages = crate::builtin::devices::page_list(prj, a.str("pages"))?;
+    let mut pages = crate::builtin::devices::page_list(prj, a.str("pages"))?;
+    // A page named twice is copied once.
+    let mut seen = std::collections::BTreeSet::new();
+    pages.retain(|i| seen.insert(*i));
     let at = a.str("after").map(str::trim).filter(|s| !s.is_empty()).map(|after| page_index(prj, after).map(|i| i + 1)).transpose()?;
-    let r = ctx.edit(|p| openecraft_core::transfer::duplicate_pages(p, &pages, at))?;
+    let adapt = adapt::adapt_of(prj, &pages, a, Default::default())?;
+    let r = ctx.edit(|p| openecraft_core::transfer::duplicate_pages_adapted(p, &pages, at, &adapt))?;
     let prj = ctx.project();
-    let names: Vec<String> = r.pages.iter().filter_map(|id| prj.pages.iter().find(|pg| pg.id == *id)).map(structure::page_full_name).collect();
+    let names: Vec<String> = r.pages.iter().filter_map(|id| prj.pages.iter().find(|pg| pg.id == *id)).map(|pg| prj.page_full_name(pg)).collect();
     let renamed: Vec<Value> = r.renamed.iter().map(|(from, to)| json!({ "from": from, "to": to })).collect();
     Ok(json!({ "pages": names, "renamed": renamed }))
 }

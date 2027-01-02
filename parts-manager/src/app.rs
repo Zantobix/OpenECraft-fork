@@ -1,6 +1,7 @@
 //! Main window of the parts manager: connection, part tree, part editor.
 
 use openecraft_i18n::{tr, tr_args, tr_const, tr_fmt};
+use crate::check::Check;
 use crate::session::{FollowUp, Session};
 use egui::{Key, KeyboardShortcut, Modifiers, RichText};
 use openecraft_parts::{date_from_unix, to_csv, PartFilter};
@@ -29,7 +30,7 @@ pub enum Purpose {
 impl FileKind for Purpose {
     fn filter(self) -> (&'static str, &'static [&'static str]) {
         match self {
-            Purpose::Parts => (tr("Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)"), &["csv", "json", "xml", "txt", "edz", "zip"]),
+            Purpose::Parts => (tr("Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, AASX, ZIP)"), &["csv", "json", "xml", "txt", "edz", "aasx", "zip", "wspak"]),
             Purpose::Model(kind) => kind.filter(),
             Purpose::Logo => (tr("Images (PNG, JPEG, GIF, WebP, SVG)"), &["png", "jpg", "jpeg", "gif", "webp", "svg"]),
             Purpose::CatalogZip => (tr("Parts folder (ZIP)"), &["zip"]),
@@ -46,6 +47,7 @@ impl FileKind for Purpose {
 enum View {
     Parts,
     Catalogs,
+    Manufacturers,
     Users,
 }
 
@@ -80,6 +82,8 @@ pub struct ManagerApp {
     /// Require encryption (`openecraft_client::encryption`), under Advanced.
     require_encryption: bool,
     view: View,
+    makers: openecraft_ui::manufacturers::State,
+    check: Check,
     /// Kind of the next uploaded file (`None`: by file name).
     attach_kind: Option<AttachmentKind>,
     user_name: String,
@@ -97,6 +101,8 @@ pub struct ManagerApp {
 const URL_KEY: &str = "server_url";
 const LOGOS_KEY: &str = "show_logos";
 const ENCRYPTION_KEY: &str = "require_encryption";
+/// The checks of the parts that are left out.
+const WITHOUT_KEY: &str = "checks_left_out";
 /// Largest logo the server takes.
 const MAX_LOGO: usize = 512 * 1024;
 
@@ -128,6 +134,8 @@ impl ManagerApp {
             show_logos: cc.storage.and_then(|s| eframe::get_value::<bool>(s, LOGOS_KEY)).unwrap_or(true),
             require_encryption,
             view: View::Parts,
+            makers: Default::default(),
+            check: Check::new(cc.storage.and_then(|s| eframe::get_value(s, WITHOUT_KEY)).unwrap_or_default()),
             attach_kind: None,
             user_name: String::new(),
             password: String::new(),
@@ -157,6 +165,7 @@ impl ManagerApp {
                     // Another server, or the same again: its logos may differ.
                     self.logos.clear();
                     self.client.catalogs(ctx);
+                    self.client.manufacturers(ctx);
                 }
                 Reply::File(name, FileUse::Save, Ok(data)) => {
                     match self.io.save_bytes_as(name, ("ZIP", "zip"), data) {
@@ -171,7 +180,11 @@ impl ManagerApp {
                 }
                 _ => {}
             }
-            match self.session.apply(&reply) {
+            let follow = self.session.apply(&reply);
+            if matches!(reply, Reply::Parts(Ok(_)) | Reply::Saved(Ok(_)) | Reply::Deleted(_, Ok(())) | Reply::Manufacturers(Ok(_)) | Reply::ManufacturersSaved(Ok(_))) {
+                self.check_parts();
+            }
+            match follow {
                 Some(FollowUp::Reload) => self.client.download(ctx),
                 Some(FollowUp::Delete(number)) => self.client.delete(ctx, &number),
                 Some(FollowUp::Upload(parts)) => self.client.upload(ctx, &parts),
@@ -228,6 +241,11 @@ impl ManagerApp {
                 };
             }
         }
+    }
+
+    /// Checks the parts while the window with the findings is open.
+    fn check_parts(&mut self) {
+        self.check.run(&self.session.parts, &self.session.makers);
     }
 
     /// Opens a part or starts a new one, asking first if changes would be lost.
@@ -347,6 +365,9 @@ impl ManagerApp {
             if ui.selectable_value(&mut self.view, View::Catalogs, tr("Catalogs")).clicked() {
                 self.client.catalogs(&ctx);
             }
+            if ui.selectable_value(&mut self.view, View::Manufacturers, tr("Manufacturers")).on_hover_text(tr("The short and long names of the manufacturers and suppliers")).clicked() {
+                self.client.manufacturers(&ctx);
+            }
             if self.is_admin() && ui.selectable_value(&mut self.view, View::Users, tr("Users")).clicked() {
                 self.client.users(&ctx);
             }
@@ -403,6 +424,11 @@ impl ManagerApp {
             if ui.add_enabled(!self.client.busy() && connected, egui::Button::new(tr("⟳ Reload"))).on_hover_text(tr("Load all parts from the server again")).clicked() {
                 self.client.download(&ctx);
             }
+            let check = ui.add_enabled(connected, egui::Button::selectable(self.check.open, tr("Check parts")));
+            if check.on_hover_text(tr("Checks all parts: their properties, parts they name that are missing, ERP and PDM numbers several parts share, and replacements of discontinued parts")).clicked() {
+                self.check.open = !self.check.open;
+                self.check_parts();
+            }
             ui.menu_button(tr("Import / export"), |ui| {
                 if ui
                     .add_enabled(writable, egui::Button::new(tr("⬆ Upload parts file (CSV / JSON)…")))
@@ -428,6 +454,7 @@ impl ManagerApp {
     }
 
     fn part_list(&mut self, ui: &mut egui::Ui) {
+        self.filter.makers.clone_from(&self.session.makers);
         let refs: Vec<_> = self.session.parts.iter().collect();
         pe::part_filter(ui, "parts", &refs, &mut self.filter);
         if let Some(d) = self.session.draft.as_ref().filter(|d| d.original.is_none()) {
@@ -437,7 +464,7 @@ impl ManagerApp {
             let refs: Vec<_> = self.session.parts.iter().collect();
             let before = self.session.selected().map(String::from);
             let mut selected = before.clone();
-            pe::part_tree(ui, "parts", &refs, &self.filter, &Default::default(), &mut selected);
+            pe::part_tree_checked(ui, "parts", &refs, &self.filter, &Default::default(), &mut selected, false, None, self.check.marks());
             if selected != before {
                 self.open(selected);
             }
@@ -663,6 +690,31 @@ impl ManagerApp {
         });
     }
 
+    fn manufacturer_editor(&mut self, ui: &mut egui::Ui) {
+        let (may_change, dirty, idle) = (self.session.may_change_makers(self.client.info.as_ref()), self.session.makers_dirty(), !self.client.busy());
+        if self.session.loaded && !self.session.makers_kept {
+            ui.colored_label(style::colors(ui.visuals().dark_mode).warning, tr("This server is of an older version and uses the built-in manufacturers."));
+        } else if !may_change {
+            ui.colored_label(style::colors(ui.visuals().dark_mode).warning, tr("Read only: sign in with a user who may change the catalogs of every manufacturer"));
+        } else {
+            ui.horizontal(|ui| {
+                if ui.add_enabled(dirty && idle, egui::Button::new(tr("✔ Save"))).clicked() {
+                    self.client.save_manufacturers(ui.ctx(), &self.session.makers, &self.session.makers_draft);
+                }
+                if ui.add_enabled(dirty && idle, egui::Button::new(tr("⟲ Revert"))).on_hover_text(tr("Discard the changes")).clicked() {
+                    self.session.makers_draft = self.session.makers.clone();
+                    self.makers = Default::default();
+                }
+                if dirty {
+                    ui.label(RichText::new(tr("changed, not saved")).color(style::colors(ui.visuals().dark_mode).warning));
+                }
+            });
+        }
+        ui.separator();
+        // Not while a request runs: the list it answers with would replace what is typed meanwhile.
+        ui.add_enabled_ui(idle, |ui| openecraft_ui::manufacturers::manufacturers(ui, &mut self.session.makers_draft, &mut self.makers, f32::INFINITY, may_change));
+    }
+
     fn user_list(&mut self, ui: &mut egui::Ui) {
         if ui.add_enabled(!self.client.busy(), egui::Button::new(tr("➕ New user"))).clicked() {
             self.session.select_user(None);
@@ -817,6 +869,7 @@ impl eframe::App for ManagerApp {
             // The status was made in the language before.
             self.shown_lang = openecraft_i18n::lang();
             self.client.status.clear();
+            self.check_parts();
         }
         if ctx.input_mut(|i| i.consume_shortcut(&KeyboardShortcut::new(Modifiers::COMMAND, Key::S))) && self.writable() {
             self.save(&ctx);
@@ -840,16 +893,28 @@ impl eframe::App for ManagerApp {
                 egui::Panel::left("catalogs").resizable(true).default_size(300.0).show(ui, |ui| self.catalog_list(ui));
                 egui::CentralPanel::default().show(ui, |ui| self.catalog_editor(ui));
             }
+            View::Manufacturers => {
+                egui::CentralPanel::default().show(ui, |ui| self.manufacturer_editor(ui));
+            }
             View::Users => {
                 egui::Panel::left("users").resizable(true).default_size(300.0).show(ui, |ui| self.user_list(ui));
                 egui::CentralPanel::default().show(ui, |ui| self.user_editor(ui));
+            }
+        }
+        if self.view == View::Parts {
+            let (number, again) = self.check.window(&ctx, self.session.selected());
+            if again {
+                self.check_parts();
+            }
+            if number.is_some() {
+                self.open(number);
             }
         }
         self.dialogs(&ctx);
         self.legal_window(&ctx);
         openecraft_ui::encryption::trust_dialog(&ctx);
 
-        let title = format!("{} – {}{}", tr("OpenECraft parts manager"), self.client.url, if self.session.dirty() { " *" } else { "" });
+        let title = format!("{} – {}{}", tr("OpenECraft parts manager"), self.client.url, if self.session.dirty() || self.session.makers_dirty() { " *" } else { "" });
         if title != self.title {
             openecraft_ui::io::set_title(&ctx, &title);
             self.title = title;
@@ -860,6 +925,7 @@ impl eframe::App for ManagerApp {
         eframe::set_value(storage, URL_KEY, &self.client.url);
         eframe::set_value(storage, LOGOS_KEY, &self.show_logos);
         eframe::set_value(storage, ENCRYPTION_KEY, &self.require_encryption);
+        eframe::set_value(storage, WITHOUT_KEY, &self.check.without);
         eframe::set_value(storage, openecraft_ui::language::STORAGE_KEY, &openecraft_i18n::lang().code());
         eframe::set_value(storage, openecraft_ui::language::STORAGE_KEY, &openecraft_i18n::lang().code());
     }

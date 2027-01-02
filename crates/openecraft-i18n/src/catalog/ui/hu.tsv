@@ -20,7 +20,7 @@ Add language	Nyelv hozzáadása
 Add marked parts to the parts database ({})	Megjelölt alkatrészek felvétele az alkatrész-adatbázisba ({})
 Add restricted area	Tiltott terület hozzáadása
 Add to the parts database	Felvétel az alkatrész-adatbázisba
-Added or changed by you	Ön adta hozzá vagy módosította
+Added or changed	Hozzáadva vagy módosítva
 Adds the macros of the file to the macro library	Hozzáadja a fájl makróit a makrókönyvtárhoz
 All parts are up to date	Minden alkatrész naprakész
 Already in the parts database	Már szerepel az alkatrész-adatbázisban
@@ -40,10 +40,10 @@ Compares the local parts with the parts server: newer versions, phase-out, disco
 Connect to a parts server and search.	Csatlakozzon egy alkatrészszerverhez, és keressen.
 Connected: {} {} – {} parts, revision {}, {}	Csatlakozva: {} {} – {} alkatrész, {}. revízió, {}
 Connection designations	Összeköttetés-megnevezések
+Connection sizes	Csatlakozási méretek
 Copy report	Jelentés másolása
 Copy screenshot	Képernyőkép másolása
 Copy symbols into the part	Szimbólumok másolása az alkatrészbe
-Corner radius	Sarokrádiusz
 Could not save the screenshot: {}	A képernyőkép nem menthető: {}
 Create from the 3D model	Létrehozás a 3D-modellből
 Cut-out	Kivágás
@@ -55,6 +55,7 @@ Deleted user {}	A(z) {} felhasználó törölve
 Deleting {}…	{} törlése…
 Describe the problem you saw	Írja le a látott problémát
 Describe what happened before continuing.	Mielőtt folytatná, írja le, mi történt.
+Designation of the terminal, which the numbering of the strip can give	A sorkapocs megnevezése, amelyet a léc számozása adhat
 Disclaimer	Felelősségkizárás
 Door cutouts	Ajtókivágások
 Downloaded {} ({} bytes)	{} letöltve ({} bájt)
@@ -77,8 +78,8 @@ Function type {}	Funkciótípus {}
 Functions the part provides. Used for device selection, the contact image (reserve contacts), the project check and to assign connection designations. Designations are listed in symbol connection order, separated by blanks.	Az alkatrész által biztosított funkciók. A készülékválasztáshoz, az érintkezőtükörhöz (tartalék érintkezők), a projektellenőrzéshez és a csatlakozásmegnevezések kiosztásához használatos. A megnevezések a szimbólum csatlakozási sorrendjében, szóközzel elválasztva szerepelnek.
 Further prices	További árak
 Generate from function template	Generálás funkciósablonból
-Group by	Csoportosítás e szerint
 Hides this form and takes a screenshot of the window as it is now	Elrejti ezt az űrlapot, és képernyőképet készít az ablak mostani állapotáról
+How far a conductor is stripped for the clamp (0: not known)	Milyen hosszan kell a vezetőt a szorítási helyhez csupaszítani (0: nem ismert)
 Identifying letter of devices using this part (K, Q, S …)	Az ezt az alkatrészt használó készülékek kódbetűje (K, Q, S …)
 Import LDT / IES…	LDT / IES importálása…
 Import PNG / JPG…	PNG / JPG importálása…
@@ -94,6 +95,7 @@ Isometric view, everything shown	Izometrikus nézet, minden látható
 It connects only to the parts server you name, which receives your requests, your sign-in and the parts you save. Its operator has a privacy notice of their own.	Csak az Ön által megadott alkatrészszerverhez csatlakozik, amely megkapja az Ön kéréseit, bejelentkezését és az Ön által mentett alkatrészeket. Üzemeltetőjének saját adatvédelmi tájékoztatója van.
 It only works attached to one of the parts it fits; the project check reports it on a device without such a part	Csak az egyik illeszkedő cikkre szerelve működik; a projektellenőrzés jelzi az ilyen cikk nélküli készüléknél
 Largest conductor the clamp takes (0: not known)	A kapocs által befogadott legnagyobb vezető (0: ismeretlen)
+Least and greatest tightening torque of the screw of the clamp (0: not known)	A szorítási hely csavarjának legkisebb és legnagyobb meghúzási nyomatéka (0: nem ismert)
 Light distribution (LDT, IES)	Fényeloszlás (LDT, IES)
 Links of the catalog {}	A(z) {} katalógus hivatkozásai
 Loaded the library {}	{} könyvtár betöltve
@@ -161,8 +163,10 @@ Save screenshot…	Képernyőkép mentése…
 Save the file	A fájl mentése
 Saved part {}	A(z) {} alkatrész mentve
 Saved the library {}	{} könyvtár mentve
+Saved the manufacturers	Gyártók mentve
 Saves the sign-in securely for this user of the computer; OpenECraft, the command line and MCP use it. Signing out removes it.	Biztonságosan menti a bejelentkezést a számítógép e felhasználójához; az OpenECraft, a parancssor és az MCP használja. A kijelentkezés törli.
 Saving favorites…	Kedvencek mentése…
+Saving the manufacturers…	Gyártók mentése…
 Saving {}…	{} mentése…
 Scale to the width of the part	Méretezés a cikk szélességére
 Scale ×	Lépték ×
@@ -182,6 +186,7 @@ Smallest conductor the clamp takes (0: not known)	A kapocs által befogadott leg
 Stands on the floor of a room	Egy helyiség padlóján áll
 Stands on the floor of a room, like pumps, tanks and compressors	Egy helyiség padlóján áll, mint a szivattyúk, tartályok és kompresszorok
 Steps to reproduce (optional)	Az előidézés lépései (nem kötelező)
+Stripping length	Csupaszítási hossz
 Successor {}	Utód: {}
 Symbol variants	Szimbólumváltozatok
 Symbols already placed stay as they are; another import of the part does not bring the variant back	A már elhelyezett szimbólumok változatlanok maradnak; az alkatrész újbóli importálása nem hozza vissza a változatot

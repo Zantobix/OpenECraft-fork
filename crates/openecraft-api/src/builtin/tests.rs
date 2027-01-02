@@ -413,8 +413,8 @@ fn values_out_of_range_are_refused_not_corrected() {
     let mut run = |name: &str, args: serde_json::Value| p.run(p.command(name).unwrap(), &mut prj, args.as_object().unwrap());
     assert_eq!(run("set_frame", serde_json::json!({ "name": "Tiny", "columns": 0 })).unwrap_err(), "columns must be between 1 and 60");
     // The ranges of the parameters refuse before the command runs (#1260).
-    assert_eq!(run("set_wire_numbering", serde_json::json!({ "start": -5 })).unwrap_err(), "Parameter start must be between 0 and 4294967295 (got -5)");
-    assert_eq!(run("set_wire_numbering", serde_json::json!({ "step": 0 })).unwrap_err(), "Parameter step must be between 1 and 4294967295 (got 0)");
+    assert_eq!(run("set_wire_numbering", serde_json::json!({ "start": -5 })).unwrap_err(), "Parameter start must be between 0 and 1000000000 (got -5)");
+    assert_eq!(run("set_wire_numbering", serde_json::json!({ "step": 0 })).unwrap_err(), "Parameter step must be between 1 and 1000000000 (got 0)");
     assert!(run("set_wire_numbering", serde_json::json!({ "format": "{bogus}" })).unwrap_err().starts_with("Unknown placeholder {bogus}"));
     assert!(run("set_wire_numbering", serde_json::json!({ "format": "{page}.{n}" })).is_ok());
     assert!(run("renumber_devices", serde_json::json!({ "format": "{letter}{x}" })).is_err());
@@ -1202,4 +1202,24 @@ fn the_dimensions_and_gaps_of_mounting_views_are_set() {
     while !page(&s).mounting_views.is_empty() {
         go(&mut s, "set_mounting_view", serde_json::json!({ "view": 1, "remove": true })).unwrap();
     }
+}
+
+#[test]
+fn the_import_report_lists_what_an_eplan_export_lost_also_after_a_save() {
+    let p = Plugins::new(Vec::<String>::new());
+    let export = r#"<EplanPxfRoot Name="Demo" Type="Project"><O21 A902="Form"><P11 P12033="420" P12034="297"/></O21>
+ <O4 A1="4/1" A47="1" A1101="1 1:3"><P11 P11016="Form" P99002="NN"/></O4>
+ <O4 A1="4/2" A47="8" A1101="1 1:4"><P11 P11011="Plate"/></O4></EplanPxfRoot>"#;
+    let got = (p.importer_for("plant.epj").unwrap().run)(export.as_bytes(), &crate::Args(&serde_json::Map::new())).unwrap();
+    assert!(got.left_out.iter().any(|s| s == "The report Import report lists what was left out, in 2 entries"), "{:?}", got.left_out);
+    let project: Project = serde_json::from_str(&serde_json::to_string(&got.project).unwrap()).unwrap();
+    let report = p.report("import_report").unwrap();
+    let analysis = openecraft_analysis::builtin_analysis(&project);
+    let table = (report.run)(&project, &analysis).unwrap();
+    assert_eq!(table.rows, [
+        ["4", "Panel layout or model view page", "Plate", "", "1", "4/2"],
+        ["", "Property not read", "O4 99002", "NN", "1", "4/1"],
+    ]);
+    // A project that was not imported has none.
+    assert!((report.run)(&Project::default(), &analysis).unwrap().rows.is_empty());
 }

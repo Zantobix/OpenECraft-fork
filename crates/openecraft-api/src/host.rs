@@ -237,6 +237,7 @@ impl<'a> DynamicBatch<'a> {
             }
         };
         if let Some(reason) = openecraft_core::model::protection::refused(self.history.committed(), self.prj, name)
+            .or_else(|| openecraft_core::release_guard::refused(self.history.committed(), self.prj, name, &[]))
             .or_else(|| openecraft_core::placements::refused(self.history.committed(), self.prj))
             .or_else(|| openecraft_core::collab::held::refused(self.history.committed(), self.prj, name))
             .or_else(|| plugins.rights.refused(self.history.committed(), self.prj))
@@ -310,8 +311,8 @@ pub struct Plugins {
     rights: Rights,
     /// The translators of the enabled plugins, for the built-in `machine_translate`.
     translators: crate::builtin::languages::Translators,
-    /// The property gallery of the enabled plugins, for the built-in commands of it.
-    gallery: crate::builtin::properties::Gallery,
+    /// The property gallery and the property editors of the enabled plugins, for the built-in commands of them.
+    properties: crate::builtin::properties::Offered,
     /// The numbering schemes the enabled plugins offer, for the built-in commands of item numbers.
     numbering: crate::builtin::numbering::Offered,
     /// The commands of the enabled plugins, for the built-in `define_script`.
@@ -354,7 +355,7 @@ impl Plugins {
         // A format can read them before anything builds an index.
         openecraft_core::references::install();
         let mut p = Plugins { reserved: reserved.into_iter().map(Into::into).collect(), ..Default::default() };
-        for plugin in crate::builtin::plugins_with(p.models.clone(), p.reports.clone(), p.translators.clone(), p.known.clone(), p.record_kinds.clone(), p.gallery.clone(), p.numbering.clone()) {
+        for plugin in crate::builtin::plugins_with(p.models.clone(), p.reports.clone(), p.translators.clone(), p.known.clone(), p.record_kinds.clone(), p.properties.clone(), p.numbering.clone()) {
             if let Err(e) = p.add(plugin.as_ref(), Origin::BuiltIn) {
                 p.errors.push(e);
             }
@@ -464,8 +465,11 @@ impl Plugins {
         if let Ok(mut translators) = self.translators.write() {
             *translators = self.translators().cloned().collect();
         }
-        if let Ok(mut gallery) = self.gallery.write() {
+        if let Ok(mut gallery) = self.properties.gallery.write() {
             *gallery = self.gallery().cloned().collect();
+        }
+        if let Ok(mut editors) = self.properties.editors.write() {
+            *editors = self.property_editors().cloned().collect();
         }
         if let Ok(mut numbering) = self.numbering.write() {
             *numbering = self.numbering_schemes().cloned().collect();
@@ -966,6 +970,11 @@ impl Plugins {
         self.enabled().flat_map(|r| &r.gallery)
     }
 
+    /// The editors for the values of properties, the built-in ones first.
+    pub fn property_editors(&self) -> impl Iterator<Item = &crate::PropertyEditor> {
+        self.enabled().flat_map(|r| &r.property_editors)
+    }
+
     pub fn prompts(&self) -> impl Iterator<Item = &Prompt> {
         self.enabled().flat_map(|r| &r.prompts)
     }
@@ -1142,12 +1151,22 @@ impl Plugins {
         openecraft_core::model::released::clear();
         let mut run = Self::attempt(command, history, prj, sync_ids, &args, &symbols, None);
         // An edit of released pages: with `start_revision` the next revision is started in the same step and the command runs again.
-        if let (Err(e), true, Some(before)) = (&run.0, again, &before) {
-            if let Some(refusal) = openecraft_core::model::released::take(e).filter(|r| r.can_start_revision()) {
-                *prj = before.clone();
-                let date = self.today.map(|f| f()).unwrap_or_default();
-                run = Self::attempt(command, history, prj, sync_ids, &args, &symbols, Some((&refusal.pages, &date)));
+        // The command may refuse some pages and its step others: until no further ones are named.
+        let mut unlocked = openecraft_core::model::released::Refusal::default();
+        while let (Err(e), true, Some(before)) = (&run.0, again, &before) {
+            let Some(refusal) = openecraft_core::model::released::take(e) else { break };
+            let known = unlocked.pages.len();
+            if !refusal.can_start_revision() {
+                run.0 = Err(refusal.refuse());
+                break;
             }
+            unlocked.merge(refusal);
+            if unlocked.pages.len() == known {
+                break;
+            }
+            *prj = before.clone();
+            let date = self.today.map(|f| f()).unwrap_or_default();
+            run = Self::attempt(command, history, prj, sync_ids, &args, &symbols, Some((&unlocked.pages, &date)));
         }
         let (result, mut ops, fixups) = run;
         // A step that changes a protected object or device is taken back (roadmap 2.36).
@@ -1225,7 +1244,7 @@ impl Plugins {
             }
         }
         // Asked only for a plain command: one with a context was asked above (the guard of prevent errors runs checks).
-        let refused = || openecraft_core::model::protection::refused(history.committed(), prj, &command.name).or_else(|| openecraft_core::placements::refused(history.committed(), prj)).or_else(|| openecraft_core::collab::held::refused(history.committed(), prj, &command.name)).or_else(|| self.rights.refused(history.committed(), prj)).or_else(|| crate::prevent::prevented(self.checks(), history.committed(), prj));
+        let refused = || openecraft_core::model::protection::refused(history.committed(), prj, &command.name).or_else(|| openecraft_core::release_guard::refused(history.committed(), prj, &command.name, &unlocked.pages)).or_else(|| openecraft_core::placements::refused(history.committed(), prj)).or_else(|| openecraft_core::collab::held::refused(history.committed(), prj, &command.name)).or_else(|| self.rights.refused(history.committed(), prj)).or_else(|| crate::prevent::prevented(self.checks(), history.committed(), prj));
         if let Some(reason) = command.ctx.is_none().then(|| refused().or_else(|| ask(prj, history))).flatten() {
             if let Some(before) = before {
                 *prj = before;
@@ -1440,6 +1459,10 @@ impl Plugins {
                         fixups = done;
                     }
                 }
+                // A released page stays as it is, whatever the command or its fixups did.
+                if let (true, Some(reason)) = (result.is_ok(), openecraft_core::release_guard::refused(history.committed(), ctx.project(), &command.name, start.map_or(&[], |(pages, _)| pages))) {
+                    result = Err(reason);
+                }
                 // A command that failed takes its ops back, so that the project is as it was.
                 if result.is_err() {
                     ctx.rollback();
@@ -1455,10 +1478,13 @@ impl Plugins {
                     }
                     None => Ok(()),
                 };
-                let result = started.and_then(|()| (command.run)(prj, &Args(args)));
+                let mut result = started.and_then(|()| (command.run)(prj, &Args(args)));
                 if result.is_ok() {
                     let before = history.committed();
                     openecraft_core::placements::changes(prj, before).apply(prj, before);
+                    if let Some(reason) = openecraft_core::release_guard::refused(before, prj, &command.name, start.map_or(&[], |(pages, _)| pages)) {
+                        result = Err(reason);
+                    }
                 }
                 (result, None)
             }

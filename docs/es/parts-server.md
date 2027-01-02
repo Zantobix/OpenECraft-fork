@@ -136,6 +136,15 @@ ghcr.io/nilres/openecraft-parts-server` (véase [instalación](installation.md))
   editor (*Formularios › Cajetines › Biblioteca de la empresa*) y la línea de comandos
   publican y cargan. Todo el que puede leer artículos las lee; modificarlas necesita el
   derecho a editar catálogos en todo el servidor (editores, administradores).
+- Fabricantes: los nombres cortos y largos de la [lista de fabricantes](features/parts.md)
+  (`GET` / `PUT /api/v1/manufacturers`), que se edita en Parts Manager. La búsqueda,
+  los filtros, el panel, las importaciones y la comprobación de artículos del servidor la
+  siguen. Todo el que puede leer artículos la lee; modificarla necesita el derecho a editar
+  catálogos en todo el servidor (editores, administradores). `PUT` envía las entradas
+  modificadas como eran y como deben ser
+  (`{"before": {}, "after": {"ACME": "Acme Controls"}}`), de modo que se conservan las entradas
+  de dos usuarios; el servidor guarda como máximo 1000 entradas modificadas, con nombres de
+  200 bytes como máximo. Los permisos nunca siguen la lista: se rigen por los nombres integrados.
 - Subidas de EDZ: quien puede editar artículos sube archivos del EPLAN Data Portal de
   hasta 10 GB cada uno en *Administración › Importar artículos › Subir archivos EDZ*
   (`POST /api/v1/uploads?name=`, `GET` lista las subidas con su estado). El servidor
@@ -604,3 +613,9 @@ un catálogo como archivo ZIP de su carpeta de artículos, *Importar ZIP…* imp
 lista los artículos que fallaron) y *Usuarios*
 (administradores) las cuentas y los roles. *Logotipos* junto al menú de idioma muestra u
 oculta los logotipos en la lista de catálogos (se recuerda).
+
+*Comprobar artículos* comprueba todos los artículos del servidor como lo hace
+`check_parts --library true` de la [línea de comandos](command-line.md) y lista los
+hallazgos; un clic en una línea abre el artículo. Los artículos encontrados también se
+marcan en el árbol, y la lista sigue cada cambio guardado mientras está abierta.
+*Comprobaciones* desactiva comprobaciones sueltas (se recuerda).

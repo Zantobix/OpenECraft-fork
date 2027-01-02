@@ -57,7 +57,6 @@ Bind name of a user without service account; {user} is replaced	Имя прив�
 Block ball valves	Блочные шаровые краны
 Brake motor	Двигатель с тормозом
 Built into the part	Встроено в изделие
-Built-in	Встроенная
 Bundled catalogs	Поставляемые каталоги
 Bunker	Бункер
 Busbar cover	Защитная крышка сборных шин
@@ -411,6 +410,7 @@ Rail standoff	Дистанционная стойка шины
 Rails	Рейки
 Reactor	Реактор
 Read only: sign in with a user who may change parts of this manufacturer	Только чтение: войдите как пользователь, которому разрешено изменять изделия этого производителя
+Read only: sign in with a user who may change the catalogs of every manufacturer	Только чтение: войдите как пользователь, который может изменять каталоги всех производителей
 Read parts	Чтение изделий
 Reader	Читатель
 Readers keep favorites, manufacturers maintain the parts and catalogs of their manufacturer, editors all parts, administrators also the users.	Читатели сохраняют избранное, производители ведут изделия и каталоги своего производителя, редакторы – все изделия, администраторы – также пользователей.
@@ -474,7 +474,6 @@ Show the dashboard with graphs of the parts	Показывать панель с
 Shut-off accumulators	Запорные гидроаккумуляторы
 Shut-off control valve	Запорная арматура
 Shut-off flap	Запорная заслонка
-Side panel	Боковая стенка
 Sifter	Классификатор
 Sight glass	Смотровое стекло
 Sign in as an administrator to manage the server	Войдите как администратор, чтобы управлять сервером
@@ -582,6 +581,7 @@ The upload is finished	Выгрузка завершена
 The users with their role, manufacturer, groups and last sign-in, without passwords.	Пользователи с ролью, производителем, группами и последним входом, без паролей.
 Thermometers	Термометры
 Thermostat valves	Термостатические клапаны
+This server is of an older version and uses the built-in manufacturers.	Этот сервер более старой версии и использует встроенных производителей.
 This user name cannot be used	Это имя пользователя нельзя использовать
 This user name is taken	Это имя пользователя занято
 Three-phase motor	Трёхфазный двигатель

@@ -51,6 +51,8 @@ openecraft-remote = { path = "../crates/openecraft-remote", features = ["test-su
 openecraft-panes = { path = "../crates/openecraft-panes", features = ["test-support"] }
 # The stand-in for gh, and the project of a commit.
 openecraft-git = { path = "../crates/openecraft-git", features = ["test-support"] }
+# The projects the tests build symbol by symbol (`testkit::Kit`).
+openecraft-core = { path = "../crates/openecraft-core", features = ["testkit"] }
 # The time limits of the tests of a PLC outside the simulation.
 openecraft-base = { path = "../crates/openecraft-base" }
 # The conventions test of the editor's steps reads the source as a syntax tree (`conventions/steps.rs`).
@@ -65,6 +67,8 @@ cc = { version = "1", features = ["parallel"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 env_logger = { workspace = true }
+# The manual in every language it is written in; the web editor has it in English (its size).
+openecraft-panes = { path = "../crates/openecraft-panes", features = ["manual-languages"] }
 # Not used by the code: these and `cc` above turn on features that other members of the
 # workspace turn on in the same crates. Cargo resolves the features for the packages it
 # builds, so without them `cargo build -p openecraft` after a build of the workspace

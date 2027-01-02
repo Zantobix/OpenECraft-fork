@@ -1202,6 +1202,7 @@ Breaking capacity: 100 kA".into();
         ("GEN.CBL-SENS-3X0.34", "Sensor cable M12 3 x 0.34, PUR", "Control cable", 1.6, 0.04, "BN BU BK", "0.34 mm²"),
         ("GEN.CBL-NAYY-4X150", "Power cable NAYY-J 4 x 150 SE 0.6/1 kV, aluminium, for laying in the ground", "Power cable", 14.5, 2.2, "BN BK GY GNYE", "150 mm²"),
         ("GEN.CBL-NAYY-4X240", "Power cable NAYY-J 4 x 240 SE 0.6/1 kV, aluminium, for laying in the ground", "Power cable", 21.5, 3.3, "BN BK GY GNYE", "240 mm²"),
+        ("GEN.CBL-NAYY-4X300", "Power cable NAYY-J 4 x 300 SE 0.6/1 kV, aluminium, for laying in the ground", "Power cable", 27.0, 5.7, "BN BK GY GNYE", "300 mm²"),
         ("GEN.CBL-NYY-5X95", "Power cable NYY-J 5 x 95 SM 0.6/1 kV", "Power cable", 46.0, 5.0, "BN BK GY BU GNYE", "95 mm²"),
         ("GEN.CBL-NYY-5X185", "Power cable NYY-J 5 x 185 SM 0.6/1 kV", "Power cable", 88.0, 9.6, "BN BK GY BU GNYE", "185 mm²"),
         ("GEN.CBL-NYY-4X150", "Power cable NYY-J 4 x 150 SM 0.6/1 kV", "Power cable", 52.0, 6.3, "BN BK GY GNYE", "150 mm²"),
@@ -1221,6 +1222,9 @@ Breaking capacity: 100 kA".into();
         let p = c.add(number, desc, "Cables", subgroup, "W", price, (0.0, 0.0, 0.0, kg), &[]);
         p.quantity_unit = "m".into();
         p.tech_data = format!("Cores: {cores}\nCross-section: {cs}");
+        if desc.contains("aluminium") {
+            p.set_tech_value("Conductor material", Some("Aluminium"));
+        }
     }
     // Flat cables: ribbon cables for IDC connectors (core 1 marked red) and flat
     // cables for festoon systems; the cores lie side by side.
@@ -1245,6 +1249,7 @@ Breaking capacity: 100 kA".into();
     door_fronts(&mut c);
     let mut parts = c.parts;
     parts.iter_mut().for_each(example_energy);
+    parts.iter_mut().for_each(example_cutouts);
     parts.iter_mut().for_each(example_safety);
     parts.iter_mut().for_each(add_generated_models);
     parts.iter_mut().for_each(|p| {
@@ -1306,6 +1311,20 @@ fn door_fronts(c: &mut C) {
         };
         let line = format!("Outside: {out:.0}");
         p.tech_data = if p.tech_data.is_empty() { line } else { format!("{}\n{line}", p.tech_data) };
+    }
+}
+
+/// Gives the invented devices for the door the cutout usual for their size, from no data sheet: 22 mm command and
+/// signal devices, meters in the DIN sizes. The part says so.
+fn example_cutouts(p: &mut Part) {
+    let cutout = match (p.subgroup.as_str(), p.width) {
+        ("Indicator lamp" | "Pushbutton" | "Emergency stop" | "Selector switch" | "Key switch" | "Horn", _) if p.height <= 60.0 => "Ø22.5",
+        ("Ammeter" | "Voltmeter", 72.0) => "68 x 68",
+        ("Ammeter" | "Voltmeter", 96.0) => "92 x 92",
+        _ => return,
+    };
+    if crate::is_invented(&p.number) && p.cutouts(true).is_empty() && p.mounting_data.set("Door cutout", cutout) && p.note.is_empty() {
+        p.note = "Invented part: its door cutout is an example value, not from a data sheet".into();
     }
 }
 

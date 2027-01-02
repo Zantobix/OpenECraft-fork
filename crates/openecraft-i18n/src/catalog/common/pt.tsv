@@ -11,16 +11,20 @@
 3D routing	Roteamento 3D
 3D view	Vista 3D
 A connection class needs a name	Uma classe de conexão precisa de um nome
+A copy replaces the page of the same name in its place; the devices drawn on that page keep their tags	Uma cópia substitui a página com o mesmo nome no seu lugar; os dispositivos desenhados nessa página mantêm as suas identificações
+A cutout needs a width and a height	Um recorte precisa de uma largura e de uma altura
 A luminaire is calculated from its luminous flux alone: give its part a light distribution	Uma luminária é calculada apenas pelo seu fluxo luminoso: dê uma distribuição luminosa à sua peça
 A motion named {} already exists	Já existe um movimento chamado {}
 A routing path needs {} points at least	Um caminho de roteamento requer pelo menos {} pontos
 A scenario named {} already exists	Já existe um cenário chamado {}
+A second program for each one that leaves holding tabs: it cuts only these tabs, once the pieces are broken out	Um segundo programa para cada um que deixa pontes de fixação: corta apenas essas pontes, depois de retiradas as peças
 A section cannot be moved into itself	Uma seção não pode ser movida para dentro de si mesma
 Above	Acima
 Above {} V: no SELV or PELV	Acima de {} V: nem SELV nem PELV
 Access token	Token de acesso
 Accessories	Acessórios
 Accessory	Acessório
+Active	Ativa
 Actuated	Acionado
 Add	Adicionar
 Add a PDF of all pages	Adicionar um PDF de todas as páginas
@@ -33,6 +37,7 @@ Administrator	Administrador
 Advanced	Avançado
 After the pieces	Após as peças
 Alignment	Alinhamento
+All words must be found; AND, OR and NOT in capitals, texts in quotes, * and ? as placeholders	Todas as palavras devem ser encontradas; AND, OR e NOT em maiúsculas, textos entre aspas, * e ? como curingas
 Aluminium	Alumínio
 Ambient temperature	Temperatura ambiente
 Angle	Ângulo
@@ -42,6 +47,7 @@ Approve	Aprovar
 Approvers	Aprovadores
 Archive	Arquivo compactado
 Area	Área
+As drawn	Como desenhado
 As in the project	Como no projeto
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Como em todo site, o servidor que entrega esta página recebe o endereço IP do seu dispositivo para poder responder.
 Aspect	Aspecto
@@ -63,11 +69,13 @@ Bold	Negrito
 Bottom	Fundo
 Bottom with removable gland plate	Fundo com placa de entrada de cabos removível
 Brake	Freio
+Break point	Ponto de corte
 Breaking capacity	Capacidade de interrupção
 Breaking capacity of {} below the fault current at the origin	Capacidade de interrupção de {} abaixo da corrente de falta na origem
 Bridge	Ponte
 Building	Edifício
 Buildings	Edifícios
+Built-in	Integrada
 Built-in scheme: copy it to change it.	Esquema integrado: copie-o para alterá-lo.
 Bundles	Feixes
 Bus coupler	Acoplador de barramento
@@ -115,6 +123,7 @@ Circuit breaker	Minidisjuntor
 Circuits	Circuitos
 Class	Classe
 Classes	Classes
+Classification	Classificação
 Clear filters	Limpar filtros
 Clearance bottom	Distância inferior
 Clearance top	Distância superior
@@ -129,11 +138,15 @@ Coding: {}	Codificação: {}
 Coil voltage	Tensão da bobina
 Collision class	Classe de colisão
 Colour	Cor
+Column	Coluna
+Column numbering	Numeração das colunas
+Columns	Colunas
 Combination	Unir
 Comment	Comentário
 Commercial data	Dados comerciais
 Compacting the database…	Compactando o banco de dados…
 Company	Empresa
+Comparison schemes	Esquemas de comparação
 Component	Componente
 Components (assembly)	Componentes (conjunto)
 Condition	Condição
@@ -146,6 +159,7 @@ Connected to	Conectado a
 Connecting…	Conectando…
 Connection class	Classe de conexão
 Connection class {} already exists	A classe de conexão {} já existe
+Connection definition point	Ponto de definição de conexão
 Connection point	Ponto de conexão
 Connection point {}	Ponto de conexão {}
 Connection points	Pontos de conexão
@@ -158,6 +172,7 @@ Contact voltage UB (V)	Tensão de contato UB (V)
 Contactor	Contator
 Contacts bounce when they close	Os contatos repicam ao fechar
 Content	Conteúdo
+Contents	Conteúdo
 Control	Comando
 Control circuit	Circuito de comando
 Control voltage	Tensão de comando
@@ -168,6 +183,8 @@ Copper bars	Barras de cobre
 Core	Veia
 Cores	Veias
 Corner	Canto
+Corner radius	Raio do canto
+Correction of the time estimate	Correção da estimativa de tempo
 Cost of running closer than the segregation distance	Custo de passar mais perto que a distância de segregação
 Count	Quantidade
 Counterpart	Contraparte
@@ -183,6 +200,7 @@ Current	Corrente
 Current (A)	Corrente (A)
 Curve	Curva
 Custom	Personalizado
+Cut threads on the machine	Fazer roscas na máquina
 Cutout	Recorte
 Cutouts	Recortes
 DCavg (%)	DCavg (%)
@@ -208,6 +226,7 @@ Depth	Profundidade
 Descending	Decrescente
 Description	Descrição
 Description (for a whole page: default the page description)	Descrição (para uma página inteira: padrão é a descrição da página)
+Description of the generated pages; {report}, {group}, {from}, {to}, {page}, {pages} and column names in braces are replaced; empty: the title of the report with the group	Descrição das páginas geradas; {report}, {group}, {from}, {to}, {page}, {pages} e os nomes de colunas entre chaves são substituídos; vazio: o título do relatório com o grupo
 Designation	Designação
 Device	Dispositivo
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Dispositivo (gerador fotovoltaico) ao qual os módulos pertencem; suas peças então os contam na lista de materiais
@@ -257,6 +276,7 @@ Electrical engineering	Engenharia elétrica
 Electrical separation	Separação elétrica
 Electro-fluid cross reference	Referência cruzada eletrofluídica
 Element	Elemento
+Elements	Elementos
 Ellipse	Elipse
 Email	E-mail
 Emergency stop	Parada de emergência
@@ -275,6 +295,7 @@ Export	Exportação
 Export as CSV…	Exportar como CSV…
 Export as JSON…	Exportar como JSON…
 Export failed: {}	Falha na exportação: {}
+Export profiles	Perfis de exportação
 External	Externo
 External (top)	Externo (em cima)
 External loop impedance Ze (Ω)	Impedância de laço externa Ze (Ω)
@@ -282,8 +303,11 @@ Face	Face
 Failed	Falhou
 Fastening	Fixação
 Favorites	Favoritos
+Ferrule	Ponteira
+Field	Campo
 Field cables	Cabos de campo
 Field wiring	Fiação de campo
+Fields	Colunas
 File	Arquivo
 Files	Arquivos
 Fill	Preencher
@@ -303,7 +327,9 @@ Floor plan	Planta baixa
 Fluid device	Dispositivo de fluido
 Fluid device groups	Grupos de dispositivos de fluido
 Fluid netlist	Lista de redes de fluido
+Fluid power	Tecnologia de fluidos
 Format	Formato
+Format of the project that says whether the block applies, e.g. project.name = \"Line 1\"; a block that does not apply has no pages; empty: it applies	Formato do projeto que diz se o bloco se aplica, p. ex. project.name = \"Line 1\"; um bloco que não se aplica não tem páginas; vazio: aplica-se
 Forms and frames	Formulários e molduras
 Frame	Moldura
 Frequency	Frequência
@@ -330,6 +356,7 @@ Glare rating	Índice de ofuscamento
 Graphics	Gráficos
 Grid	Grade
 Group	Grupo
+Group by	Agrupar por
 Group the pages by structure	Agrupar as páginas por estrutura
 Groups	Grupos
 Grows with	Cresce com
@@ -338,6 +365,7 @@ Harness data	Dados do chicote
 Harness tag, e.g. -WH1	Identificador do chicote, por exemplo, -WH1
 Harness {} has no wires	O chicote {} não tem fios
 Harnesses	Chicotes
+Harnesses in the bill of materials	Chicotes na lista de materiais
 Heating	Aquecimento
 Height	Altura
 Height above floor	Altura acima do piso
@@ -347,6 +375,7 @@ History	Histórico
 Hose no.	Nº da mangueira
 How faint it is drawn, per cent towards the paper (0: in its own colours)	O quanto o desenho é esmaecido, em porcentagem em direção ao papel (0: nas suas próprias cores)
 How many times	Quantas vezes
+How the programs are named, without extension, with the placeholders {project}, {revision}, {enclosure}, {sheet}, {enclosure_number} and {number}; {number:4} has four digits; empty: {enclosure}_{sheet}	Como os programas são nomeados, sem extensão, com os marcadores {project}, {revision}, {enclosure}, {sheet}, {enclosure_number} e {number}; {number:4} tem quatro dígitos; vazio: {enclosure}_{sheet}
 IT system	Esquema IT
 Identifier	Identificador
 Identifying letter	Letra de identificação
@@ -355,10 +384,13 @@ Illuminance of the walls	Iluminância das paredes
 Image	Imagem
 Images (PNG, JPEG)	Imagens (PNG, JPEG)
 Import	Importação
+Import schemes	Esquemas de importação
 Imports a PLC hardware configuration from AutomationML (e.g. exported from TIA Portal): stations, modules, addresses, subnets, port connections and tag comments	Importa uma configuração de hardware de CLP do AutomationML (por exemplo, exportada do TIA Portal): estações, módulos, endereços, sub-redes, conexões de portas e comentários de variáveis
 Inch	Polegada
 Incomplete	Incompleto
+Info	Informação
 Input	Entrada
+Input bytes	Bytes de entrada
 Insert after this page (default: at the end)	Inserir após esta página (padrão: no final)
 Inspection and test report	Relatório de inspeção e ensaio
 Inspector	Inspetor
@@ -394,8 +426,12 @@ Key	Chave
 Key of the setting, e.g. project.warn_moved or warn_moved	Chave da configuração, p. ex. project.warn_moved ou warn_moved
 Kind	Tipo
 Label	Rótulo
+Labeling scheme	Esquema de etiquetagem
 Language	Idioma
 Languages	Idiomas
+Larger round holes are milled, mm	Furos redondos maiores são fresados, mm
+Largest difference between hole and tool, mm	Maior diferença entre furo e ferramenta, mm
+Largest difference of the next tool from the hole, mm	Maior diferença entre a próxima ferramenta e o furo, mm
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Maior índice de ofuscamento (UGR) permitido, 10 a 40; 0: o do uso
 Largest illuminance	Maior iluminância
 Last change	Última alteração
@@ -411,9 +447,13 @@ Legal notice	Aviso legal
 Legal notice of the operator, disclaimer and privacy notice	Aviso legal do operador, isenção de responsabilidade e aviso de privacidade
 Length	Comprimento
 Length counted for what runs along it, in mm (0: as drawn)	Comprimento em mm contado para tudo o que passa por ele (0: como desenhado)
+Length from which an edge of a cutout gets one holding tab, mm	Comprimento a partir do qual uma borda de um recorte recebe uma ponte de fixação, mm
+Length from which an edge of a cutout gets three holding tabs, mm	Comprimento a partir do qual uma borda de um recorte recebe três pontes de fixação, mm
+Length from which an edge of a cutout gets two holding tabs, mm	Comprimento a partir do qual uma borda de um recorte recebe duas pontes de fixação, mm
 Letter-code class	Classe do código de letras
 Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols	Letras de A a Z, outros códigos aceitos após | (QA|FC); vazio: as letras dos símbolos
 Level	Nível
+Library	Biblioteca
 Library items	Itens de biblioteca
 Lifecycle	Ciclo de vida
 Light	Claro
@@ -447,6 +487,8 @@ Luminaires without a light distribution and without a luminous flux stay dark: {
 Luminous flux	Fluxo luminoso
 MTTFd (years)	MTTFd (anos)
 Machine	Máquina
+Machine of the copper bars	Máquina das barras de cobre
+Machine of the sheet metal faces	Máquina das faces de chapa
 Macro	Macro
 Macro name	Nome da macro
 Macro of the library (default: its only macro)	Macro da biblioteca (padrão: sua única macro)
@@ -455,7 +497,9 @@ Main	Principal
 Main earthing busbar (device) it is connected to; empty: none	Barramento de equipotencialização principal (dispositivo) ao qual está ligado; vazio: nenhum
 Main earthing terminal	Barramento de aterramento principal
 Main equipotential bonding (Ω)	Equipotencialização principal (Ω)
+Main function	Função principal
 Maintenance factor	Fator de manutenção
+Manual	Manual
 Manufacturer	Fabricante
 Manufacturers	Fabricantes
 Manufacturing	Fabricação
@@ -471,6 +515,7 @@ Messages	Mensagens
 Metal carriers meeting at a node are connected	Os suportes metálicos que se encontram em um nó estão conectados
 Metre	Metro
 Millimetre	Milímetro
+Milling feed, mm/min	Avanço de fresamento, mm/min
 Minimum digits of the counter (leading zeros)	Mínimo de dígitos do contador (zeros à esquerda)
 Missing parameter: {}	Parâmetro ausente: {}
 Missing value for --{}	Valor ausente para --{}
@@ -490,6 +535,7 @@ Mounting layout {}	Layout de montagem {}
 Mounting plate	Placa de montagem
 Mounting rail	Trilho de montagem
 Moved out by	Deslocado para fora em
+Multi-line	Multifilar
 NC contact	Contato NF
 NO contact	Contato NA
 Name	Nome
@@ -501,8 +547,10 @@ Name of the template	Nome do modelo
 Name of the title block	Nome do selo
 Net	Rede
 Never	Nunca
+New	Novo
 New accessory list	Nova lista de acessórios
 New group	Novo grupo
+New identifier	Novo identificador
 New installation	Instalação nova
 New name	Novo nome
 New part number	Novo número de peça
@@ -517,8 +565,11 @@ No circuit {}	Nenhum circuito {}
 No circuits found	Nenhum circuito encontrado
 No connection point {}	Nenhum ponto de conexão {}
 No connection {}	Nenhuma conexão {}
+No copper bar {}	Nenhuma barra de cobre {}
 No core {} on cable {}	Nenhuma veia {} no cabo {}
 No device {}	Nenhum dispositivo {}
+No enclosure in the panel layout yet.	Ainda não há gabinete no layout do painel.
+No enclosure named {}	Nenhum gabinete chamado {}
 No enclosure {}	Nenhum gabinete {}
 No escape route {}	Nenhuma rota de fuga {}
 No fixing {}	Nenhuma fixação {}
@@ -566,6 +617,7 @@ No terminal strip {}	Nenhuma régua de bornes {}
 No terminal {} on strip {}	Nenhum borne {} na régua {}
 No title block named {}	Nenhum selo chamado {}
 No title block of the project named {}	Nenhum selo do projeto chamado {}
+No update scheme {}	Nenhum esquema de atualização {}
 No user defined property {}	Nenhuma propriedade definida pelo usuário {}
 No wire with id {}	Nenhum fio com o ID {}
 No workspace named {}	Nenhum espaço de trabalho chamado {}
@@ -582,6 +634,7 @@ Not a title block file: {}	Não é um arquivo de selo: {}
 Not a valid part: {}	Não é uma peça válida: {}
 Not a valid rule set file: {}	Não é um arquivo de conjunto de regras válido: {}
 Not applicable	Não aplicável
+Not imported	Não importado
 Not in the schematic	Não está no esquema elétrico
 Not passed	Reprovado
 Not placed	Não posicionado
@@ -593,17 +646,23 @@ Note	Nota
 Notes	Notas
 Number	Número
 Number of cables	Número de cabos
+Number of devices	Número de dispositivos
 Number of down conductors (0: as many as the class needs for the walls)	Número de descidas (0: tantas quanto a classe exige para as paredes)
 Number of pieces	Número de peças
 Number the sections 1, 2, 3 … on every level first	Numerar primeiro as seções 1, 2, 3 … em cada nível
+Numbering schemes of the revision index	Esquemas de numeração do índice de revisão
+Numbers the slots of the cards of a rack in the order of its table	Numera as ranhuras dos cartões de um rack na ordem da sua tabela
 OK	OK
 Object	Objeto
 Off	Desativado
 Older versions of OpenECraft, also those of colleagues, cannot open the upgraded project.	Versões anteriores do OpenECraft, inclusive as dos colegas, não conseguem abrir o projeto convertido.
 On	Ativado
 Once	Uma vez
+Only cables with a question mark in their tag get a number	Só recebem número os cabos com ponto de interrogação no identificador
 Only rows containing this text	Apenas linhas que contêm este texto
+Only the boxes this update scheme takes	Apenas as caixas que este esquema de atualização abrange
 Only web and e-mail addresses (http, https, mailto) are links	Somente endereços web e de e-mail (http, https, mailto) são links
+Only {} connected	Somente {} conectado
 Open	Aberto
 Open link	Abrir link
 Open the dialogs again that were open at exit in the reopened project	Reabrir no projeto reaberto as caixas de diálogo abertas ao sair
@@ -611,6 +670,8 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	O OpenECraft é fornecido sem garantia. Seus cálculos e verificações apoiam o projeto; uma pessoa qualificada precisa conferir os resultados com as normas e os regulamentos aplicáveis.
 Opening	Abertura
 Operating pressure	Pressão de operação
+Operations	Operações
+Option	Opção
 Option {}	Opção {}
 Option {}: {} is not one of its choices	Opção {}: {} não é uma de suas opções
 Order number	Número de pedido
@@ -621,8 +682,10 @@ Other aspect	Outro aspecto
 Outer diameter	Diâmetro externo
 Outline	Contorno
 Output	Saída
+Output bytes	Bytes de saída
 Output file; without it the content is returned	Arquivo de saída; sem ele, o conteúdo é retornado
 Output voltage (V)	Tensão de saída (V)
+Overlap of nibbling hits (0 … 0.9)	Sobreposição dos golpes de roedura (0 … 0.9)
 Overview	Visão geral
 Own item of the visual inspection	Item próprio da inspeção visual
 PCT loop	Malha de instrumentação
@@ -640,6 +703,7 @@ PVC (70 °C)	PVC (70 °C)
 Packaging quantity	Quantidade por embalagem
 Page	Página
 Page description	Descrição da página
+Page name	Nome da página
 Page name as shown by list_pages	Nome da página conforme exibido por list_pages
 Page name as shown by list_pages (default: all pages)	Nome da página conforme mostrado por list_pages (padrão: todas as páginas)
 Page name {} is used more than once: cross references are ambiguous	O nome de página {} é usado mais de uma vez: as referências cruzadas são ambíguas
@@ -658,17 +722,20 @@ Pages: names and ranges, e.g. 1-3, 5 (default: all pages)	Páginas: nomes e inte
 Pairs of connection points the current passes through, e.g. 1:2 3:4 5:6 N:N' (a direct energy meter); empty: none	Pares de pontos de conexão pelos quais a corrente passa, p. ex. 1:2 3:4 5:6 N:N' (um medidor de energia direto); vazio: nenhum
 Panel layout	Layout do painel
 Parameter {} has the wrong type	O parâmetro {} tem o tipo errado
+Parameters	Parâmetros
 Part	Peça
 Part data	Dados da peça
 Part data is maintained in the parts management	Os dados de peças são mantidos no gerenciamento de peças
 Part number	Número da peça
 Part number already exists	O número da peça já existe
 Part number of the luminaire	Número de peça da luminária
+Part numbers	Números de peça
+Part numbers that differ only in case	Números de peça que diferem apenas em maiúsculas e minúsculas
 Part picture	Imagem da peça
 Part {}	Peça {}
 Partition	Divisória
 Parts	Peças
-Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Peças (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
+Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, AASX, ZIP)	Peças (CSV, JSON, BMEcat, EPLAN XML, EDZ, AASX, ZIP)
 Passed	Aprovado
 Password	Senha
 Per piece	Por peça
@@ -698,7 +765,9 @@ Plugs	Plugues
 Polarity	Polaridade
 Poles	Polos
 Ports	Portas
+Pos	Pos.
 Position	Posição
+Position number	Número de posição
 Position switch, proximity sensor	Chave de posição, sensor de proximidade
 Position switches	Chaves de posição
 Potential	Potencial
@@ -737,6 +806,7 @@ Project management	Gerenciamento de projetos
 Project manager	Gerente de projeto
 Project name	Nome do projeto
 Project properties	Propriedades do projeto
+Project the macro was made in	Projeto em que a macro foi criada
 Properties	Propriedades
 Property	Propriedade
 Prospective fault current at the origin (kA)	Corrente de falta presumida na origem (kA)
@@ -756,6 +826,7 @@ Rack	Rack
 Radius	Raio
 Rail	Trilho
 Range	Faixa
+Rapid traverse, mm/min	Avanço rápido, mm/min
 Rated current	Corrente nominal
 Rated diversity factor	Fator de diversidade nominal
 Rated power	Potência nominal
@@ -813,10 +884,12 @@ Restore	Restaurar
 Result	Resultado
 Reviewer	Revisor
 Revision	Revisão
+Revision style	Estilo de revisão
 Revision {}	Revisão {}
 Rework	Retrabalho
 Right	Direita
 Right side	Lado direito
+Rights	Direitos
 Role	Função
 Roles	Funções
 Roof	Teto
@@ -828,6 +901,7 @@ Route	Rotear
 Routing	Roteamento
 Routing rules	Regras de roteamento
 Row by row (left to right, then down) instead of column by column (top to bottom, then right)	Linha por linha (da esquerda para a direita, depois para baixo) em vez de coluna por coluna (de cima para baixo, depois para a direita)
+Rows	Fileiras
 Rows of modules (east-west: rows of pairs)	Fileiras de módulos (leste-oeste: fileiras de pares)
 Rule	Regra
 Rule set	Conjunto de regras
@@ -849,20 +923,23 @@ Search	Pesquisar
 Search parts	Pesquisar peças
 Searching…	Pesquisando…
 Section	Seção
+Section of the option	Seção da opção
 Segment	Trecho
 Segment {} already exists	O segmento {} já existe
 Select	Selecionar
 Select a part in the tree or create a new one.	Selecione uma peça na árvore ou crie uma nova.
 Selection list	Lista de seleção
-Sensor	Sensor
 Sensors, switches, pushbuttons	Sensores, chaves, botões
+Separator text	Texto separador
 Server	Servidor
 Service space	Espaço de serviço
 Settings	Configurações
 Shape	Forma
 Sheets	Folhas
+Shield	Blindagem
 Short-circuit current	Corrente de curto-circuito
 Short-circuit voltage	Tensão de curto-circuito
+Shortest path between the hits of a tool	Caminho mais curto entre os golpes de uma ferramenta
 Show history	Mostrar histórico
 Show the logos of the catalogs	Mostrar os logotipos dos catálogos
 Show the page that was open last in the reopened project	Mostrar a página aberta por último no projeto reaberto
@@ -885,6 +962,7 @@ Signed in with Cloudflare Access	Login feito com Cloudflare Access
 Signed out	Desconectado
 Signing in…	Entrando…
 Simulation	Simulação
+Single-line	Unifilar
 Single-line / multi-line	Unifilar / multifilar
 Single-line diagram	Diagrama unifilar
 Site	Terreno
@@ -892,22 +970,26 @@ Site plan	Planta de situação
 Size	Tamanho
 Size (mm)	Tamanho (mm)
 Slot	Ranhura
+Slot number	Número do slot
 Smallest illuminance	Menor iluminância
 Socket outlet	Tomada
 Solenoid not linked	Solenoide não vinculado
 Solid	Contínuo
 Sort by	Classificar por
 Source	Origem
+Source of the macro, e.g. a drawing number	Origem da macro, p. ex. um número de desenho
 Spare	Reserva
 Stairs	Escadas
 Stand-offs	Espaçadores
 Standard	Norma
 Standards	Normas
+Star source	Origem da estrela
 Start	Início
 Started	Iniciado
 State	Estado
 Station	Estação
 Status	Status
+Step	Passo
 Step (mm)	Passo (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	A etapa {} do lote ({}) falhou, o lote foi desfeito: {}
 Stop	Desligar
@@ -919,6 +1001,7 @@ Subproject name	Nome do subprojeto
 Subsystem	Subsistema
 Successor	Sucessor
 Summary	Resumo
+Supplementary field	Campo complementar
 Supplier	Fornecedor
 Supply	Abastecimento
 Supply system	Rede de alimentação
@@ -958,16 +1041,21 @@ The PLC plugin is switched off	O plug-in CLP está desativado
 The change could not be made an undo step and was not made	A alteração não pôde virar uma etapa de desfazer e não foi feita
 The changes are listed as files only: {}	As alterações são listadas apenas como arquivos: {}
 The commands in their order: [{\"command\": \"set_page\", \"args\": {\"page\": \"1\", \"description\": \"Power\"}}, …]	Os comandos na sua ordem: [{\"command\": \"set_page\", \"args\": {\"page\": \"1\", \"description\": \"Power\"}}, …]
+The copies get the next number after the highest one of their structure or section	As cópias recebem o número seguinte ao mais alto da sua estrutura ou seção
 The doors shown closed (otherwise they are left out and the inside shows)	As portas mostradas fechadas (caso contrário, são omitidas e o interior aparece)
+The drawing has more than {} objects	O desenho tem mais de {} objetos
 The first {} of {} rows	As primeiras {} de {} linhas
 The freestanding PV array {} stands outside the plot boundary	O arranjo FV no solo {} fica fora do limite do terreno
 The glare is rated at assumed seats: on a grid, seated, looking along both axes of the room	O ofuscamento é avaliado em assentos presumidos: em uma grade, sentados, olhando ao longo dos dois eixos da sala
 The glare rating UGR {} is above its limit of {}	O índice de ofuscamento UGR {} está acima de seu limite de {}
 The identifier must not be empty	O identificador não pode ficar vazio
+The line crosses no wire	A linha não cruza nenhum fio
 The long side of the modules along the rows	O lado longo dos módulos ao longo das fileiras
 The macro needs a name	A macro precisa de um nome
 The month is 1 to 12 and the day one of that month	O mês é de 1 a 12 e o dia, um desse mês
+The numbering scheme needs a name	O esquema de numeração precisa de um nome
 The overall width and height dimensioned (the depth in a top view; not in an isometric view)	A largura e a altura totais cotadas (a profundidade numa vista superior; não numa vista isométrica)
+The pages of a group take the function and location of its device tag instead of those of the block	As páginas de um grupo recebem a função e a localização do seu identificador em vez das do bloco
 The part number must not be empty	O número da peça não pode ficar vazio
 The plugin Project management is switched off	O plug-in Gerenciamento de projetos está desativado
 The plugin Sheets is switched off	O plugin Folhas está desativado
@@ -976,6 +1064,7 @@ The price refers to this many units	O preço se refere a esta quantidade de unid
 The project changed: the simulation starts at rest again	O projeto foi alterado: a simulação recomeça em repouso
 The project has no circuits fed from the mains	O projeto não tem circuitos alimentados pela rede
 The project has no collected file {}	O projeto não tem nenhum arquivo coletado {}
+The project has no numbering scheme {}	O projeto não tem o esquema de numeração {}
 The project is in no commit yet	O projeto ainda não está em nenhum commit
 The project is not a project folder or split project	O projeto não é uma pasta de projeto nem um projeto dividido
 The project name is empty	O nome do projeto está vazio
@@ -984,14 +1073,23 @@ The reference drawing {} has no linked file	O desenho de referência {} não tem
 The reference point of the plot has no latitude and longitude: the sun cannot be placed	O ponto de referência do terreno não tem latitude nem longitude: o sol não pode ser posicionado
 The required values are not reached	Os valores exigidos não são atingidos
 The required values are reached	Os valores exigidos são atingidos
+The scheme needs a name	O esquema precisa de um nome
+The short and long names of the manufacturers and suppliers	Os nomes curtos e longos dos fabricantes e fornecedores
 The sign-in was cancelled	O login foi cancelado
 The template has no parameter {}	O modelo não tem o parâmetro {}
 There is a connection symbol at this point already	Já existe um símbolo de conexão neste ponto
+There is no room for the items side by side	Não há espaço para os itens lado a lado
 Thermal	Térmica
+Thickest sheet or bar, mm	Chapa ou barra mais espessa, mm
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Esta página não define cookies, não usa rastreamento e não carrega nada de outros servidores.
+Threads or outside diameters of the ports of a fluid part, e.g. G1/4 or 8 mm: one for all connection points, or one for each in their order, separated by semicolons	Roscas ou diâmetros externos das conexões de um item de fluidos, por exemplo G1/4 ou 8 mm: um para todos os pontos de conexão, ou um para cada um na sua ordem, separados por ponto e vírgula
 Through	Passante
 Thyristor, triac, transistor	Tiristor, triac, transistor
+Tightening torque	Torque de aperto
 Time	Tempo
+Time per drilling, punching or bending operation, s	Tempo por operação de furação, puncionamento ou dobra, s
+Time per tool change, s	Tempo por troca de ferramenta, s
+Title	Título
 Title block	Selo
 Title blocks	Selos
 To	Para
@@ -999,6 +1097,7 @@ To check	A verificar
 Tools	Ferramentas
 Top	Superior
 Total	Total
+Total quantity	Quantidade total
 Total weight	Peso total
 Transformer	Transformador
 Tutorial	Tutorial
@@ -1016,10 +1115,12 @@ Unknown command: {}	Comando desconhecido: {}
 Unknown connector: {}	Conector desconhecido: {}
 Unknown device: {}	Dispositivo desconhecido: {}
 Unknown enclosure system: {}	Sistema de gabinete desconhecido: {}
+Unknown face {}	Face desconhecida {}
 Unknown face: {}	Face desconhecida: {}
 Unknown field: {}	Campo desconhecido: {}
 Unknown format: {}	Formato desconhecido: {}
 Unknown function definition: {}	Definição de função desconhecida: {}
+Unknown handle: {}	Ponto de fixação desconhecido: {}
 Unknown kind of library item: {}	Tipo de item de biblioteca desconhecido: {}
 Unknown kind of library item: {} (kinds: {})	Tipo de item de biblioteca desconhecido: {} (tipos: {})
 Unknown language: {}	Idioma desconhecido: {}
@@ -1044,6 +1145,7 @@ Unknown symbol: {}	Símbolo desconhecido: {}
 Unknown view: {}	Vista desconhecida: {}
 Unplaced	Não posicionados
 Update	Atualizar
+Update schemes of macros	Esquemas de atualização de macros
 Upload	Enviar
 Uploading {}…	Enviando {}…
 Use	Uso
@@ -1053,10 +1155,13 @@ User name	Nome de usuário
 Users	Usuários
 VAT ID	Número de IVA
 Value	Valor
+Value set	Conjunto de valores
+Values	Valores
 Variant	Variante
 Variant of the macro (default: its first)	Variante da macro (padrão: a primeira)
 Variant {}	Variante {}
 Version	Versão
+Version of the macro, e.g. 1.2	Versão da macro, p. ex. 1.2
 Vertical alignment	Alinhamento vertical
 View	Exibir
 Viewer	Visualizador
@@ -1077,16 +1182,19 @@ Why the message is accepted	Por que a mensagem foi aceita
 Width	Largura
 Width and height must be greater than 0	Largura e altura devem ser maiores que 0
 Width factor	Fator de largura
+Width of the holding tabs that keep the piece of a milled cutout in the sheet, mm; 0: none	Largura das pontes de fixação que seguram a peça de um recorte fresado na chapa, mm; 0: nenhuma
 Window	Janela
 Wire	Fio
 Wire colour code {} is used {} times (wires, potentials, wire default)	O código de cor de fio {} é usado {} vezes (fios, potenciais, padrão)
 Wire colours	Cores dos fios
+Wire list	Lista de fios
 Wire number	Número do fio
 Wire numbering	Numeração de fios
 Wired	Fiado
 Wires	Fios
 Wiring	Fiação
 Work that is dangerous in the dark is done there: the area keeps a tenth of its illuminance, at least 15 lx, in emergency operation	Ali se faz um trabalho que é perigoso no escuro: a área mantém um décimo de sua iluminância, pelo menos 15 lx, em operação de emergência
+Workflow bundles	Conjuntos de esquemas
 Working plane	Plano de trabalho
 X position in mm (not for a whole page)	Posição X em mm (não para uma página inteira)
 Y position in mm, downwards (not for a whole page)	Posição Y em mm, para baixo (não para uma página inteira)
@@ -1144,10 +1252,12 @@ yes	sim
 {} changes of the operation journal were not in the files yet: they were replayed	{} alterações do diário de operações ainda não estavam nos ficheiros: foram aplicadas de novo
 {} circuits	{} circuitos
 {} does not stand on the floor: choose a part marked for floor mounting	{} não fica no piso: escolha uma peça marcada para montagem no piso
+{} errors, {} warnings	{} erros, {} avisos
 {} exists already	{} já existe
 {} exists already: pass overwrite to replace it	{} já existe: passe overwrite para substituí-lo
 {} is missing at this revision	{} falta nesta revisão
 {} is not a PNG or JPEG image	{} não é uma imagem PNG ou JPEG
+{} is not a language of the project	{} não é um idioma do projeto
 {} is not a number	{} não é um número
 {} is not defined	{} não está definido
 {} is used by: {}	{} é usado por: {}
@@ -1156,9 +1266,11 @@ yes	sim
 {} mm	{} mm
 {} must not be negative	{} não pode ser negativo
 {} on page {}	{} na página {}
+{} pages	{} páginas
 {} parts	{} peças
 {} projects	{} projetos
 {} users	{} usuários
+{} wires have no length yet: they are not in the list of new wires	{} fios ainda não têm comprimento: não estão na lista de fios novos
 {} × {} × {} mm	{} × {} × {} mm
 {}, together with the wire to {}	{}, junto com o fio para {}
 {}: {}	{}: {}

@@ -40,7 +40,7 @@ impl Project {
             ids.extend(b.levels.iter().map(|l| l.id).chain(b.shafts.iter().map(|s| s.id)));
             ids.extend(b.levels.iter().flat_map(|l| l.escape_routes.iter().map(|r| r.id)));
         }
-        ids.extend(self.layout.site_links.iter().map(|l| l.id).chain(self.layout.route_rules.iter().map(|r| r.id)));
+        ids.extend(self.layout.site_links.iter().map(|l| l.id).chain(self.layout.route_rules.iter().map(|r| r.id)).chain(self.layout.views.iter().map(|v| v.id)));
         ids.extend(self.cables.iter().map(|c| c.id));
         ids.extend(self.cables.iter().flat_map(|c| c.row_ids()));
         ids.extend(self.harnesses.iter().map(|h| h.id));
@@ -195,9 +195,9 @@ impl Project {
     /// its report; the plot style table and the dictionary are one item each, keyed `project`; a
     /// labeling scheme, a report definition, a check scheme, a view definition, a revision style, an
     /// import scheme, an export profile and a numbering scheme of the revision index by its name; a
-    /// segment definition by its key, a stored script by its name, a numbering scheme by the kind it numbers, a comparison scheme and a macro
-    /// with parameters by its name.
-    pub fn library_keys(&self) -> [(&'static str, Vec<&str>); 30] {
+    /// segment definition by its key, a stored script by its name, a numbering scheme by the kind it numbers, a comparison scheme, a macro
+    /// with parameters and an update scheme of macros, a workflow bundle and a numbering scheme of terminals and pins by their names.
+    pub fn library_keys(&self) -> [(&'static str, Vec<&str>); 33] {
         fn names<T>(list: &[T], key: impl Fn(&T) -> &str) -> Vec<&str> {
             list.iter().map(key).filter(|k| !k.is_empty()).collect()
         }
@@ -233,6 +233,9 @@ impl Project {
             ("numbering_scheme", names(&self.numbering_schemes, |s| &s.kind)),
             ("comparison_scheme", names(&self.comparison_schemes, |s| &s.name)),
             ("component_class", names(&self.component_classes, |m| &m.name)),
+            ("workflow_bundle", names(&self.scheme_bundles.bundles, |b| &b.name)),
+            ("macro_update_scheme", names(&self.macro_update_schemes, |s| &s.name)),
+            ("member_numbering", names(&self.member_numberings, |s| &s.name)),
         ]
     }
 
@@ -463,7 +466,7 @@ impl Project {
         list("simulation", &mut sim.motions.iter_mut().flat_map(|m| m.forward.iter_mut().chain(&mut m.back).chain(m.switches.iter_mut().map(|crate::model::simulation::Cam { device, .. }| device))).chain(sim.scenarios.iter_mut().flat_map(|s| &mut s.steps).filter_map(crate::model::simulation::Step::device_mut)));
         if walks("model_options") {
             let held = &mut self.model_options;
-            held.switched_off_pages.iter_mut().chain(&mut held.lost).for_each(|p| item_refs(&mut p.item, names, &cables, &mut sym, &mut cable));
+            held.off_pages_mut().for_each(|p| item_refs(&mut p.item, names, &cables, &mut sym, &mut cable));
         }
     }
 
@@ -951,11 +954,13 @@ type Maps<'a> = (std::collections::HashMap<&'a str, u64>, std::collections::Hash
 pub(crate) struct Cables<'a> {
     cables: &'a [crate::model::Cable],
     maps: std::cell::OnceCell<Maps<'a>>,
+    /// The cable of each shield, by the id of the shield row.
+    shields: std::cell::OnceCell<std::collections::HashMap<u64, u64>>,
 }
 
 impl<'a> Cables<'a> {
     pub(crate) fn of(cables: &'a [crate::model::Cable]) -> Self {
-        Cables { cables, maps: std::cell::OnceCell::new() }
+        Cables { cables, maps: Default::default(), shields: Default::default() }
     }
 
     fn maps(&self) -> &Maps<'a> {
@@ -981,6 +986,12 @@ impl<'a> Cables<'a> {
     /// The tag of the cable `id`.
     fn tag_of(&self, id: u64) -> Option<&'a str> {
         self.maps().1.get(&id).copied()
+    }
+
+    /// The id and the tag of the cable with the shield `shield`.
+    fn of_shield(&self, shield: u64) -> Option<(u64, &'a str)> {
+        let shields = self.shields.get_or_init(|| self.cables.iter().flat_map(|c| c.shields.iter().map(|s| (s.id, c.id))).collect());
+        shields.get(&shield).and_then(|id| Some((*id, self.tag_of(*id)?)))
     }
 
     /// The id of the cable with `tag`, 0 when there is none.
@@ -1079,8 +1090,14 @@ pub(crate) fn page_refs(
     }
 }
 
-/// Binds a symbol to the device, a cable symbol to the cable, of its tag ([`Project::bind_devices`]).
+/// Binds a symbol to the device, a cable symbol to the cable, of its tag ([`Project::bind_devices`]). A shield point
+/// belongs to the cable of its shield, whatever its tag says.
 pub(crate) fn bind_symbol(names: &crate::model::name_table::NameTable, cables: &Cables, s: &mut crate::model::SymbolInst) {
+    if let Some((id, tag)) = Some(s.shield).filter(|id| *id != 0 && s.is_shield_point()).and_then(|id| cables.of_shield(id)) {
+        if s.cable_ref.0 != id || s.tag != tag || s.shield_cable() != tag {
+            s.set_shield(tag, s.shield);
+        }
+    }
     let cable_symbol = !s.tag.is_empty() && s.is_cable_symbol();
     if s.tag.is_empty() || cable_symbol {
         s.device = Default::default();

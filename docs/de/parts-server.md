@@ -135,6 +135,15 @@ ghcr.io/nilres/openecraft-parts-server` (siehe [Installation](installation.md)).
   veröffentlichen und laden. Jeder, der Artikel lesen darf, liest sie; sie zu ändern
   braucht das Recht, Kataloge für den ganzen Server zu bearbeiten (Bearbeiter,
   Administratoren).
+- Hersteller: die Kurz- und Langnamen der [Liste der Hersteller](features/parts.md)
+  (`GET` / `PUT /api/v1/manufacturers`), bearbeitet im Parts Manager. Suche, Filter,
+  Dashboard, Importe und die Artikelprüfung des Servers folgen ihr. Jeder, der Artikel lesen
+  darf, liest sie; sie zu ändern braucht das Recht, Kataloge für den ganzen Server zu
+  bearbeiten (Bearbeiter, Administratoren). `PUT` sendet die geänderten Einträge, wie sie waren
+  und wie sie werden sollen (`{"before": {}, "after": {"ACME": "Acme Controls"}}`), sodass die
+  Einträge zweier Benutzer erhalten bleiben; der Server hält höchstens 1000 geänderte Einträge
+  mit Namen von höchstens 200 Byte. Die Rechte folgen der Liste nie: Sie richten sich nach den
+  eingebauten Namen.
 - EDZ-Uploads: Wer Artikel bearbeiten darf, lädt Archive des EPLAN Data Portal von je bis
   zu 10 GB in *Verwaltung › Artikel importieren › EDZ-Dateien hochladen* hoch
   (`POST /api/v1/uploads?name=`, `GET` listet die Uploads mit ihrem Zustand). Der Server
@@ -605,3 +614,9 @@ ZIP-Archiv seines Artikelordners, *ZIP importieren…* importiert eines und list
 Artikel auf, die nicht bestanden) und *Benutzer* (Administratoren) die Konten und
 Rollen. *Logos* neben dem Sprachmenü zeigt die Logos in der Katalogliste an oder blendet
 sie aus (wird gemerkt).
+
+*Artikel prüfen* prüft alle Artikel des Servers so wie `check_parts --library true` der
+[Befehlszeile](command-line.md) und listet die Befunde auf; ein Klick auf eine Zeile öffnet
+den Artikel. Die gefundenen Artikel sind auch im Baum gekennzeichnet, und die Liste folgt
+jeder gespeicherten Änderung, solange sie offen ist. *Prüfungen* schaltet einzelne Prüfungen
+ab (wird gemerkt).

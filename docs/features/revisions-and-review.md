@@ -47,6 +47,14 @@ for another reason and are never unlocked this way. On the command line and in M
 that changes the project takes the parameter `start_revision` for that yes; without it the
 refusal names the pages and the parameter.
 
+What a release protects: the page with all it holds, the property values of the page and its symbols,
+and the data of its devices and cables where the page shows it (a placed property, the core of a
+wire). What a page only takes from the rest of the project goes on following it: the number of pages,
+cross references, the title block, the plot frame and the stamp, libraries and standards, the panel
+layout and reports. For an unchanged record keep the PDF exported at the release. Two commands put a
+new project in the place of the open one, its released pages included, and can be undone:
+`generate_from_specification` and `generate_meter_cabinet`.
+
 ## Programs and AI agents
 
 Releases and safety sign-offs are left to a person. A script, a plugin or an AI agent prepares them and is refused when a
@@ -127,6 +135,13 @@ A project can keep comparison schemes of its own, as library items that a standa
 `set_comparison_scheme` sets for each kind of object the matching keys (formats, tried in order)
 and the properties compared, or removes a scheme; `list_comparison_schemes` lists those that can
 be named in `scheme`.
+
+A *workflow bundle* names one scheme of each kind: a check scheme, a comparison scheme, an import scheme, a labeling
+scheme, a revision style and a numbering scheme of the revision index. Using it sets them all in one undo step, for
+example for a handover to a supplier; a kind it does not name keeps its scheme, and with a scheme missing nothing
+changes. Make and use bundles under *Master data › Schemes* or with `set_workflow_bundle`, `use_workflow_bundle` and
+`list_workflow_bundles`. Another project is then compared, and a list of devices imported, by the scheme of the bundle
+unless you choose another one. A bundle taken from a company library brings the schemes it names.
 
 In the Compare window *Pair objects by* chooses between the id and a comparison scheme. By a scheme the window
 also says how many objects of each kind it paired and lists those whose key is not unique. Nothing can be taken over

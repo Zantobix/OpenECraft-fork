@@ -57,7 +57,6 @@ Bind name of a user without service account; {user} is replaced	Nome de vínculo
 Block ball valves	Válvulas de esfera em bloco
 Brake motor	Motofreio
 Built into the part	Integrado no artigo
-Built-in	Integrada
 Bundled catalogs	Catálogos incluídos
 Bunker	Bunker
 Busbar cover	Cobertura do barramento
@@ -411,6 +410,7 @@ Rail standoff	Espaçador de trilho
 Rails	Trilhos
 Reactor	Reator
 Read only: sign in with a user who may change parts of this manufacturer	Somente leitura: entre com um usuário que possa alterar peças deste fabricante
+Read only: sign in with a user who may change the catalogs of every manufacturer	Somente leitura: entre com um usuário que possa alterar os catálogos de todos os fabricantes
 Read parts	Ler peças
 Reader	Leitor
 Readers keep favorites, manufacturers maintain the parts and catalogs of their manufacturer, editors all parts, administrators also the users.	Leitores mantêm favoritos, fabricantes mantêm as peças e os catálogos do seu fabricante, editores todas as peças, administradores também os usuários.
@@ -474,7 +474,6 @@ Show the dashboard with graphs of the parts	Mostrar o painel com gráficos das p
 Shut-off accumulators	Acumuladores de bloqueio
 Shut-off control valve	Válvula de bloqueio
 Shut-off flap	Válvula borboleta de bloqueio
-Side panel	Painel lateral
 Sifter	Classificador
 Sight glass	Visor de fluxo
 Sign in as an administrator to manage the server	Entre como administrador para gerenciar o servidor
@@ -582,6 +581,7 @@ The upload is finished	O envio foi concluído
 The users with their role, manufacturer, groups and last sign-in, without passwords.	Os usuários com função, fabricante, grupos e último acesso, sem senhas.
 Thermometers	Termômetros
 Thermostat valves	Válvulas termostáticas
+This server is of an older version and uses the built-in manufacturers.	Este servidor é de uma versão mais antiga e usa os fabricantes integrados.
 This user name cannot be used	Este nome de usuário não pode ser usado
 This user name is taken	Este nome de usuário já está em uso
 Three-phase motor	Motor trifásico

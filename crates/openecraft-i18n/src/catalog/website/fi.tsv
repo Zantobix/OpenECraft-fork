@@ -211,6 +211,7 @@ Create a terminal diagram from a schematic with OpenECraft, the free electrical 
 Create the bill of materials of a control cabinet with OpenECraft: assign parts to the devices and the list sums them, with terminals, cables and panel material.	Luo ohjauskaapin osaluettelo OpenECraftilla: määritä laitteille osat, ja luettelo laskee ne yhteen riviliittimien, kaapelien ja kaappimateriaalin kanssa.
 Cross section inside	Sisäpoikkipinta-ala
 Cross section of the wires and cables	Johtimien ja kaapelien poikkipinta-ala
+Cross-sections from 150 to 300 mm² take the values of IEC 60364-5-52, tables B.52.4 and B.52.5, for the same installation method.	Poikkipinnat 150–300 mm² saavat IEC 60364-5-52 -standardin taulukoiden B.52.4 ja B.52.5 arvot samalle asennustavalle.
 Current the protective device has to trip at	Virta, jolla suojalaitteen on lauettava
 Current-carrying capacity	Kuormitettavuus
 Curves B, C and D	Käyrät B, C ja D
@@ -558,7 +559,6 @@ No messages. The project passes the check.	Ei ilmoituksia. Projekti läpäisee t
 No protection	Ei suojausta
 No screenshots: this is the page editor of OpenECraft. Select and move symbols, draw wires, place a contact and watch cross references, checks and reports follow.	Ei kuvakaappauksia: tämä on OpenECraftin sivueditori. Valitse ja siirrä symboleja, piirrä johtoja, lisää kosketin ja katso, kuinka ristiviittaukset, tarkistukset ja raportit seuraavat.
 No. There is one OpenECraft, and everything this site describes is in it.	Ei. On vain yksi OpenECraft, ja kaikki, mitä tämä sivusto kuvaa, sisältyy siihen.
-Not imported	Ei tuotu
 Not public	Ei julkinen
 Not yet. Projects of EPLAN Electric P8 and AutoCAD Electrical cannot be imported. Parts from EDZ files and EPLAN parts XML are imported with their data, symbols and 3D models, and DXF and DWG drawings as graphics.	Ei vielä. EPLAN Electric P8:n ja AutoCAD Electricalin projekteja ei voi tuoda. EDZ-tiedostojen ja EPLAN-osa-XML:n osat tuodaan tietoineen, symboleineen ja 3D-malleineen, ja DXF- ja DWG-piirustukset grafiikkana.
 Number of cores and cross-section in mm²; G with a green-yellow core, X without	Johtimien lukumäärä ja poikkipinta-ala (mm²); G keltavihreällä johtimella, X ilman
@@ -693,7 +693,6 @@ Property catalog – OpenECraft	Ominaisuusluettelo – OpenECraft
 Protected against	Suojattu
 Protecting directly against dangerous or unwanted conditions	Suora suojaus vaarallisia tai ei-toivottuja tiloja vastaan
 Protection against running dry	Kuivakäyntisuoja
-Protective conductor	Suojajohdin
 Protective conductor, and nothing else	Suojajohdin, ei mikään muu
 Protects the control circuit	Suojaa ohjausvirtapiiriä
 Protects the motor against short circuit and overload	Suojaa moottoria oikosululta ja ylikuormitukselta
@@ -885,7 +884,7 @@ The colours of wire end ferrules after DIN 46228-4, by cross-section.	Päätehol
 The contact 13/14 of -Q2 reports to the input I0.1 that the pump runs; the float switch -BL1 at I0.2 keeps it from running dry.	Kontaktorin -Q2 kosketin 13/14 ilmoittaa tuloon I0.1 pumpun käyvän; uimurikytkin -BL1 tulossa I0.2 estää kuivakäynnin.
 The converter -T1 feeds the motor +FLD-M1 through the terminals -X1. It protects the motor against overload itself, so there is no motor protection switch.	Taajuusmuuttaja -T1 syöttää moottoria +FLD-M1 riviliittimien -X1 kautta. Se suojaa moottoria ylikuormitukselta itse, joten erillistä moottorinsuojakatkaisijaa ei tarvita.
 The converter keeps the starting current near the rated current and lets the pump run at the speed the process needs.	Taajuusmuuttaja pitää käynnistysvirran lähellä nimellisvirtaa ja antaa pumpun käydä prosessin tarvitsemalla nopeudella.
-The current-carrying capacity is the one of IEC 60204-1, table 6, for installation method B2: copper conductors with PVC insulation in a duct or conduit at 40 °C, from 0.75 to 120 mm².	Kuormitettavuus perustuu IEC 60204-1 -standardin taulukkoon 6 asennustavalle B2: PVC-eristeiset kuparijohtimet johdotuskourussa tai asennusputkessa 40 °C:ssa, 0,75–120 mm².
+The current-carrying capacity is the one of IEC 60204-1, table 6, for installation method B1: copper conductors with PVC insulation in a duct or conduit at 40 °C, from 0.75 to 120 mm².	Kuormitettavuus perustuu IEC 60204-1 -standardin taulukkoon 6 asennustavalle B1: PVC-eristeiset kuparijohtimet johdotuskourussa tai asennusputkessa 40 °C:ssa, 0,75–120 mm².
 The curves B, C and D of IEC 60898-1: when the magnetic release trips and what each is used for.	IEC 60898-1:n käyrät B, C ja D: milloin magneettinen laukaisin toimii ja mihin kutakin käytetään.
 The demo could not start in this browser. It needs WebGL and WebAssembly.	Demoa ei voitu käynnistää tässä selaimessa. Se tarvitsee WebGL:n ja WebAssemblyn.
 The device itself is the last level of the product aspect: its letter code after IEC 81346-2 says what it is for, its number tells it apart.	Laite itse on tuoteaspektin viimeinen taso: sen IEC 81346-2:n mukainen kirjaintunnus kertoo, mihin se on tarkoitettu, ja numero erottaa sen muista.
@@ -1015,7 +1014,6 @@ Timer, on-delay	Aikarele, vetohidastettu
 Tip: delete a wire and see the check react. Undo brings it back.	Vinkki: poista johto ja katso tarkistuksen reaktio. Kumoa palauttaa sen.
 To bring a drawing in, import a DXF or DWG file: it becomes the graphics of a new schematic page.	Piirustuksen tuomiseksi tuo DXF- tai DWG-tiedosto: siitä tulee uuden piirikaaviosivun grafiikka.
 To show an example faster the next time, your browser keeps the wiring it calculated for it in its cache. Nothing else is stored; clearing the site data of the browser removes it.	Jotta esimerkki näkyisi seuraavalla kerralla nopeammin, selain säilyttää sille laskemansa johdotuksen välimuistissaan. Mitään muuta ei tallenneta; sivuston tietojen tyhjentäminen selaimessa poistaa sen.
-Tool	Työkalu
 Trademarks	Tavaramerkit
 Transformers and motors with a high inrush current	Muuntajat ja moottorit, joilla on suuri kytkentävirtapiikki
 Transformers, frequency converters, rectifiers, amplifiers	Muuntajat, taajuusmuuttajat, tasasuuntaajat, vahvistimet
@@ -1044,7 +1042,6 @@ Typical use	Tyypillinen käyttö
 Unit group	Yksikköryhmä
 Unknown enclosure: {}	Tuntematon kotelo: {}
 Unknown example: {}	Tuntematon esimerkki: {}
-Unknown export: {}	Tuntematon vienti: {}
 Unknown tool: {}	Tuntematon työkalu: {}
 Use the tools	Käytä työkaluja
 Used for	Käyttötarkoitus
@@ -1124,7 +1121,6 @@ Windows, Linux, macOS and the web browser	Windows, Linux, macOS ja verkkoselain
 Wire colours in control cabinets	Johdinvärit keskuskaapeissa
 Wire colours in control cabinets (IEC 60204-1) – OpenECraft	Johdinvärit keskuskaapeissa (IEC 60204-1) – OpenECraft
 Wire colours in control cabinets after IEC 60204-1 and the colours of conductors after IEC 60445: black, red, blue, orange and green-and-yellow.	Johdinvärit keskuskaapeissa IEC 60204-1:n mukaan ja johtimien värit IEC 60445:n mukaan: musta, punainen, sininen, oranssi ja keltavihreä.
-Wire list	Johtoluettelo
 Wire lists with routed lengths, stripping lengths and ferrules after DIN 46228-4, wires sorted for wire processing machines, drilling patterns and NC data of the mounting plates.	Johtoluettelot reititettyine pituuksineen, kuorintapituuksineen ja DIN 46228-4:n mukaisine pääteholkkeineen, johdot lajiteltuina johdinkäsittelykoneille, porauskuviot ja asennuslevyjen NC-tiedot.
 Wires and cables	Johtimet ja kaapelit
 Wires and devices from North America give their size in AWG, the American Wire Gauge. The table gives the diameter and the cross-section of each gauge and the next larger metric cross-section.	Pohjois-Amerikasta tulevat johtimet ja laitteet ilmoittavat kokonsa AWG-järjestelmässä (American Wire Gauge). Taulukko kertoo kunkin koon halkaisijan, poikkipinta-alan sekä seuraavan suuremman metrisen poikkipinta-alan.
@@ -1163,7 +1159,6 @@ within the limit	raja-arvon sisällä
 {} carries {} A and keeps the voltage drop within {} %.	{} kestää virran {} A ja pitää jännitteenaleneman enintään {} %:ssa.
 {} commands. Type help and a name for its parameters, for example: help rename_device	{} komentoa. Kirjoita help ja nimi nähdäksesi sen parametrit, esimerkiksi: help rename_device
 {} electrical symbols of the category {}, drawn by OpenECraft, the free open source electrical CAE: {}	{} sähkösymbolia luokasta {}, piirtänyt OpenECraft, ilmainen avoimen lähdekoodin sähkö-CAE: {}
-{} pages	{} sivua
 {} projects that come with OpenECraft, from a lamp circuit to a whole building. Each has its sheets, its PDF and a link that opens it in the live demo.	{} OpenECraftin mukana tulevaa projektia lamppupiiristä kokonaiseen rakennukseen. Jokaisella on lehtensä, PDF ja linkki, joka avaa sen live-demossa.
 {} symbols	Symboleja: {}
 {} symbols of the category {} with their drawings, identifying letters and connection points. They come with OpenECraft, free to use in your schematics.	{} symbolia luokasta {} piirroksineen, tunnuskirjaimineen ja liitäntäpisteineen. Ne tulevat OpenECraftin mukana ja ovat vapaasti käytettävissä piirikaavioissasi.

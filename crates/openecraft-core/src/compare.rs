@@ -84,8 +84,11 @@ pub enum Section {
     Scripts,
     NumberingSchemes,
     ComparisonSchemes,
+    WorkflowBundles,
+    MemberNumberings,
     CollectedFiles,
     Macros,
+    MacroUpdateSchemes,
     Records,
     Layers,
     Workflow,
@@ -93,7 +96,7 @@ pub enum Section {
 }
 
 impl Section {
-    const ALL: [Section; 25] = [
+    const ALL: [Section; 28] = [
         Section::Info,
         Section::WireNumbering,
         Section::Wires,
@@ -113,8 +116,11 @@ impl Section {
         Section::Scripts,
         Section::NumberingSchemes,
         Section::ComparisonSchemes,
+        Section::WorkflowBundles,
+        Section::MemberNumberings,
         Section::CollectedFiles,
         Section::Macros,
+        Section::MacroUpdateSchemes,
         Section::Records,
         Section::Layers,
         Section::Workflow,
@@ -142,8 +148,11 @@ impl Section {
             Section::Scripts => tr("Stored scripts"),
             Section::NumberingSchemes => tr("Numbering schemes of the library items"),
             Section::ComparisonSchemes => tr("Comparison schemes"),
+            Section::WorkflowBundles => tr("Workflow bundles"),
+            Section::MemberNumberings => tr("Numbering schemes of terminals and pins"),
             Section::CollectedFiles => tr("Collected files"),
             Section::Macros => tr("Macros"),
+            Section::MacroUpdateSchemes => tr("Update schemes of macros"),
             Section::Records => tr("Records of plugins"),
             Section::Layers => tr("Layers"),
             Section::Workflow => tr("Approvers"),
@@ -173,8 +182,11 @@ impl Section {
             Section::Scripts => a.scripts == b.scripts,
             Section::NumberingSchemes => a.numbering_schemes == b.numbering_schemes,
             Section::ComparisonSchemes => a.comparison_schemes == b.comparison_schemes,
+            Section::WorkflowBundles => a.scheme_bundles == b.scheme_bundles,
+            Section::MemberNumberings => a.member_numberings == b.member_numberings,
             Section::CollectedFiles => a.collected_files == b.collected_files,
             Section::Macros => a.component_classes == b.component_classes,
+            Section::MacroUpdateSchemes => a.macro_update_schemes == b.macro_update_schemes,
             Section::Records => a.record_kinds == b.record_kinds && a.records == b.records,
             Section::Layers => a.layers == b.layers && a.line_types == b.line_types && a.default_layers == b.default_layers,
             Section::Workflow => a.workflow == b.workflow,
@@ -286,7 +298,7 @@ impl Section {
                 }
                 for o in old {
                     if !to.structures.segments.iter().any(|s| s.aspect == o.aspect && s.identifier == o.identifier) {
-                        to.structures.segments.push(StructureSegment { defined: false, description: String::new(), sort_key: String::new(), ..o });
+                        to.structures.segments.push(StructureSegment { sort_key: String::new(), ..o.undefined() });
                     }
                 }
                 to.structures.sort();
@@ -298,8 +310,11 @@ impl Section {
             Section::Scripts => to.scripts = from.scripts.clone(),
             Section::NumberingSchemes => to.numbering_schemes = from.numbering_schemes.clone(),
             Section::ComparisonSchemes => to.comparison_schemes = from.comparison_schemes.clone(),
+            Section::WorkflowBundles => to.scheme_bundles = from.scheme_bundles.clone(),
+            Section::MemberNumberings => to.member_numberings = from.member_numberings.clone(),
             Section::CollectedFiles => to.collected_files = from.collected_files.clone(),
             Section::Macros => to.component_classes = from.component_classes.clone(),
+            Section::MacroUpdateSchemes => to.macro_update_schemes = from.macro_update_schemes.clone(),
             Section::Records => {
                 to.record_kinds = from.record_kinds.clone();
                 // `from` may be another project, whose ids name other objects here.
@@ -774,6 +789,9 @@ fn take_item(to: &mut Project, from: &Project, item: &Item, links: &mut Links) {
                         page.take_switched_off_items(&to.pages[i]);
                     }
                     renumber_page(to, &mut page, &mut keep, links);
+                    // A shield of `from` whose id another cable of `to` has is no shield of it.
+                    let cable = |prj: &Project, id: u64| prj.cables.iter().find(|c| c.shields.iter().any(|s| s.id == id)).map(|c| c.id);
+                    page.map_shields(|id| if cable(to, id).is_some_and(|here| cable(from, id) != Some(here)) { 0 } else { id });
                     links.pages = true;
                     if page.made_by.as_ref().is_some_and(|by| by.instance != 0) {
                         links.generated.push(page.id);

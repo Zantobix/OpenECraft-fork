@@ -42,10 +42,13 @@
 //! | POST | `/api/v1/folders/delete` | [`FolderRequest`] → [`FolderList`] (deletes a folder without projects) |
 //! | POST | `/api/v1/login` | [`LoginRequest`] → [`LoginResponse`] |
 //! | GET | `/api/v1/session` | [`CurrentAccount`] (signed-in user sessions only) |
+//! | PUT | `/api/v1/session/contact` | [`Contact`] → [`ProjectUser`] (the own one of a signed-in user) |
 //! | POST | `/api/v1/logout` | ends the session of the bearer token |
 //! | GET | `/api/v1/users` | [`ProjectUser`] list (administrators) |
+//! | POST | `/api/v1/users` | [`UserImport`] → [`UserImportResult`] (accounts from a table, all or none; administrators) |
 //! | PUT | `/api/v1/users/{name}` | [`UserUpdate`] → [`ProjectUser`] (administrators) |
 //! | DELETE | `/api/v1/users/{name}` | (administrators) |
+//! | GET | `/api/v1/users/{name}/projects` | [`UserProject`] list: what the user may see (administrators) |
 //! | GET | `/api/v1/access` | `Settings` of [`ProjectRight`] (administrators) |
 //! | PUT | `/api/v1/access` | `Policy` of [`ProjectRight`] (administrators) |
 //!
@@ -68,9 +71,13 @@ use std::sync::Arc;
 
 pub mod folders;
 mod kept;
+mod profile;
 mod section_rights;
+mod user_import;
 pub use folders::{folder_path, folders_path, valid_folder, valid_folder_name, FolderList, FolderRename, FolderRequest, ProjectMove};
+pub use profile::{named, Present, Profile};
 pub use kept::{keep, kept_from_json, kept_to_json, restore, Kept, KeptReason, MAX_KEPT};
+pub use user_import::{rows as user_rows, ImportedUser, Outcome, Row as ImportRow, UserImport, UserImportResult, COLUMNS as USER_COLUMNS, MAX_USERS};
 pub use section_rights::{held, check_section_grants, kept_boxes, kept_symbols, section_scope, ReadOnly, SectionRights};
 
 pub const API_PREFIX: &str = "/api/v1";
@@ -378,6 +385,9 @@ pub struct Opened {
     /// The edit rights limited to working sections: the server refuses what is outside, the editor shows it as read only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sections: Option<SectionRights>,
+    /// As in [`Status::people`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub people: Vec<Present>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -385,6 +395,10 @@ pub struct Opened {
 pub struct Status {
     pub revision: u64,
     pub locks: Vec<Lock>,
+    /// Who has the project open, the caller too, by name; their profiles only for callers who are not anonymous.
+    /// Nothing from older servers.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub people: Vec<Present>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -417,6 +431,9 @@ pub struct SessionRecord {
     /// its id; the rest is the key to it and never shown).
     pub number: u64,
     pub user: String,
+    /// Profile of the account (open sessions; filled in by the server).
+    #[serde(skip_serializing_if = "Profile::is_empty")]
+    pub profile: Profile,
     pub project: String,
     pub started: u64,
     /// Last request of the session.
@@ -820,6 +837,8 @@ pub struct ProjectUser {
     /// Groups for the grants (directory groups as `directory:group`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<String>,
+    #[serde(skip_serializing_if = "Profile::is_empty")]
+    pub profile: Profile,
 }
 
 impl ProjectUser {
@@ -869,6 +888,22 @@ pub struct CurrentAccount {
     pub access: Access<ProjectRight>,
 }
 
+/// How to reach a user: the part of their [`Profile`] they change themselves.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Contact {
+    pub phone: String,
+    pub email: String,
+}
+
+/// A project a user may see and what they may do there.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UserProject {
+    pub name: String,
+    pub rights: Vec<ProjectRight>,
+}
+
 /// Creates or changes a user; a new local user needs a password (users of a
 /// directory have none on the server).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -882,6 +917,9 @@ pub struct UserUpdate {
     /// directory.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub groups: Option<Vec<String>>,
+    /// `None` keeps it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub profile: Option<Profile>,
 }
 
 /// Who may use a project (`GET /api/v1/projects/{name}/access`; `PUT` takes the grants).
@@ -1179,6 +1217,7 @@ fn data_clone(prj: &Project) -> Project {
 
 /// Sets the project-wide data of `out` to that of `src` (all but pages, review and
 /// `next_id`).
+#[allow(clippy::too_many_lines)] // two lines for every field of the project
 fn with_data(out: &mut Project, src: &Project) {
     let Project {
         info,
@@ -1220,8 +1259,13 @@ fn with_data(out: &mut Project, src: &Project) {
         scripts,
         numbering_schemes,
         comparison_schemes,
+        scheme_bundles,
+        member_numberings,
         collected_files,
+        monitored_parts,
         component_classes,
+        macro_update_schemes,
+        bill_numbers,
         record_kinds,
         records,
         layers,
@@ -1255,11 +1299,7 @@ fn with_data(out: &mut Project, src: &Project) {
         standards,
         property_rows,
         extra,
-        next_id: _,
-        client: _,
-        id_floor: _,
-        symbol_cache: _,
-        function_places: _,
+        next_id: _, client: _, id_floor: _, symbol_cache: _, function_places: _,
     } = src;
     out.info = info.clone();
     out.sections = sections.clone();
@@ -1300,8 +1340,13 @@ fn with_data(out: &mut Project, src: &Project) {
     out.scripts = scripts.clone();
     out.numbering_schemes = numbering_schemes.clone();
     out.comparison_schemes = comparison_schemes.clone();
+    out.scheme_bundles = scheme_bundles.clone();
+    out.member_numberings = member_numberings.clone();
     out.collected_files = collected_files.clone();
+    out.monitored_parts = monitored_parts.clone();
     out.component_classes = component_classes.clone();
+    out.macro_update_schemes = macro_update_schemes.clone();
+    out.bill_numbers = bill_numbers.clone();
     out.record_kinds = record_kinds.clone();
     out.records = records.clone();
     out.layers = layers.clone();
@@ -1336,6 +1381,7 @@ fn with_data(out: &mut Project, src: &Project) {
 /// Project-wide data equal (all but page contents, property rows, review and `next_id`; the page
 /// list counts); a cable length or a frame measure that is not a number equals itself.
 /// The review needs no lock, its records are merged one by one.
+#[allow(clippy::too_many_lines)] // two lines for every field of the project
 fn same_data(a: &Project, b: &Project) -> bool {
     let Project {
         info,
@@ -1378,8 +1424,13 @@ fn same_data(a: &Project, b: &Project) -> bool {
         scripts,
         numbering_schemes,
         comparison_schemes,
+        scheme_bundles,
+        member_numberings,
         collected_files,
+        monitored_parts,
         component_classes,
+        macro_update_schemes,
+        bill_numbers,
         record_kinds,
         records,
         layers,
@@ -1456,9 +1507,12 @@ fn same_data(a: &Project, b: &Project) -> bool {
         && *page_types == b.page_types
         && *scripts == b.scripts
         && *numbering_schemes == b.numbering_schemes
-        && *comparison_schemes == b.comparison_schemes
-        && *collected_files == b.collected_files
+        && (comparison_schemes, member_numberings) == (&b.comparison_schemes, &b.member_numberings)
+        && *scheme_bundles == b.scheme_bundles
+        && (collected_files, monitored_parts) == (&b.collected_files, &b.monitored_parts)
         && *component_classes == b.component_classes
+        && *macro_update_schemes == b.macro_update_schemes
+        && *bill_numbers == b.bill_numbers
         && *record_kinds == b.record_kinds
         && *records == b.records
         && *layers == b.layers
@@ -1541,6 +1595,8 @@ pub struct Shared {
     pub fresh: BTreeSet<Target>,
     /// First object id after the session's id range.
     pub id_end: u64,
+    /// Who has the project open, as the server told last.
+    pub people: Vec<Present>,
 }
 
 impl Shared {
@@ -1559,6 +1615,7 @@ impl Shared {
             requested: BTreeSet::new(),
             fresh: BTreeSet::new(),
             id_end: opened.first_id + ID_BLOCK,
+            people: opened.people,
         };
         (shared, prj)
     }
@@ -1579,6 +1636,16 @@ impl Shared {
     /// The lock of another session on `target`.
     pub fn holder(&self, target: Target) -> Option<&Lock> {
         self.locks.iter().find(|l| l.target == target && l.session != self.session.session)
+    }
+
+    /// The user name with the profile of the account, as far as the server told it.
+    pub fn named(&self, user: &str) -> String {
+        named(&self.people, user)
+    }
+
+    /// The other users who have the project open.
+    pub fn others(&self) -> impl Iterator<Item = &Present> {
+        self.people.iter().filter(|p| !p.user.eq_ignore_ascii_case(&self.session.user))
     }
 
     /// Changes of `prj` that need a lock this session has neither got nor requested.
@@ -1615,6 +1682,7 @@ impl Shared {
             }
         } else {
             self.locks = status.locks;
+            self.people = status.people;
         }
         newer
     }

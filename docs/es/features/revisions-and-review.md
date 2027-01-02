@@ -50,6 +50,15 @@ por otra razón y nunca se desbloquean así. En la línea de comandos y en MCP, 
 cambia el proyecto admite el parámetro `start_revision` para ese sí; sin él, el rechazo nombra
 las páginas y el parámetro.
 
+Lo que protege una liberación: la página con todo lo que contiene, los valores de las propiedades de la
+página y de sus símbolos, y los datos de sus dispositivos y cables donde la página los muestra (una
+propiedad colocada, el núcleo de un hilo). Lo que una página solo toma del resto del proyecto
+sigue cambiando con él: el número de páginas, las referencias cruzadas, el cajetín, el marco y el
+sello, las bibliotecas y las normas, el diseño del armario y los informes. Para conservar un
+estado sin cambios, guarde el PDF exportado en la liberación. Dos comandos ponen un proyecto nuevo en
+el lugar del abierto, también de sus páginas liberadas, y se pueden deshacer:
+`generate_from_specification` y `generate_meter_cabinet`.
+
 ## Programas y agentes de IA
 
 Las liberaciones y las aprobaciones de seguridad corresponden a una persona. Un script, un plugin o un agente de IA las prepara y
@@ -137,6 +146,14 @@ Un proyecto puede guardar esquemas de comparación propios, elementos de bibliot
 puede contener una norma: `set_comparison_scheme` fija para cada tipo de objeto las claves de
 emparejamiento (formatos, probados en orden) y las propiedades comparadas, o elimina un esquema;
 `list_comparison_schemes` lista los que puede nombrar `scheme`.
+
+Un *conjunto de esquemas* nombra un esquema de cada tipo: un esquema de comprobación, uno de comparación, uno de
+importación, uno de marcado, un estilo de revisión y un esquema de numeración del índice de revisión. Usarlo los establece
+todos en un solo paso de deshacer, por ejemplo para una entrega a un proveedor; un tipo que no nombra conserva su esquema,
+y si falta un esquema no cambia nada. Los conjuntos se crean y se usan en *Datos maestros › Esquemas* o con
+`set_workflow_bundle`, `use_workflow_bundle` y `list_workflow_bundles`. Otro proyecto se compara entonces, y una lista de
+dispositivos se importa, según el esquema del conjunto, salvo que elija otro. Un conjunto tomado de una biblioteca de
+empresa trae los esquemas que nombra.
 
 En la ventana de comparación, *Emparejar objetos por* elige entre el ID y un esquema de comparación. Con un esquema,
 la ventana indica también cuántos objetos de cada tipo se emparejaron y lista aquellos cuya clave no es única. Entonces

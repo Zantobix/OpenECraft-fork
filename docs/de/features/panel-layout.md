@@ -68,6 +68,28 @@ Anreihungen, Räume des Gebäudes mit ihren bodenstehenden Geräten und Rohrtras
   platziert (Schütz + Hilfsschalterblock addieren sich in der Tiefe, Klemmenleisten
   sind so lang wie ihre Klemmen und Reserven) und rasten auf Schienen ein; drehen,
   löschen.
+- Mehrere Geräte auf einmal: Strg+Klick oder Umschalt+Klick wählt sie in der Liste, *…
+  Geräte in einer Reihe platzieren* nimmt alle, die sie zeigt (der Filter grenzt sie ein).
+  Ein Klick setzt das erste ab und jedes weitere neben das vorige: in der Richtung und mit
+  dem *Abstand*, die über der Ansicht eingestellt sind (`R` dreht die Richtung), an allem
+  vorbei, was im Weg steht. Eine Reihe läuft entlang der Schiene, auf der das erste liegt,
+  und endet mit ihr; neben einer Schiene endet sie mit der Fläche, und quer zu ihrer Schiene
+  hat sie nur ein Gerät. Was keinen Platz findet, bleibt für den nächsten Klick. In einem Raum
+  werden Geräte einzeln platziert. Befehl: `place_devices_in_row`.
+- Die *Platzierungsoptionen* über der Ansicht sagen, wie ein Gerät, eine Reihe, ein Zubehörteil, eine
+  Schiene, ein Kabelkanal oder ein Sammelschienensystem in einem Schrank platziert wird, und die
+  Vorschau zeigt, was der Klick bewirkt. *Anfasspunkt*: der Punkt, der am Mauszeiger hängt, bei einer
+  Reihe der des ersten Geräts. *Versatz*: wie weit vom angeklickten Punkt es hinkommt. *Zentriert*: in
+  der Mitte des freien Raums, zwischen den Nachbarn, sonst auf seiner Schiene oder Fläche: ein Gerät
+  entlang seiner Schiene, eine Reihe als Ganzes, eine Schiene oder ein Kanal entlang der eigenen Länge.
+  Was nicht dazwischen passt, wird wie ohne die Option platziert. *Anzahl* (Zubehör, Schienen, Kanäle,
+  Sammelschienen) wiederholt es in einer Richtung mit einem Abstand, so oft Platz ist. *Länge*
+  (Schienen, Kanäle, Sammelschienen) übernimmt die des freien Raums, die der ganzen Fläche oder
+  Montageplatte oder die der nächsten Schiene oder des nächsten Kanals gleicher Richtung: daneben mit
+  beiden Enden, in einer Linie mit der Länge. *Bohrbild* (Geräte und Zubehör, deren Artikel weitere
+  hat) montiert es mit einem davon, in einer Reihe jedes Gerät, dessen Artikel es hat. Die
+  Optionen bleiben bis *Zurücksetzen* eingestellt. Die Befehle `place_cabinet_device`,
+  `place_devices_in_row`, `place_accessory` und `place_profile` nehmen dieselben Optionen.
 - **Anfasspunkt und Montagepunkt.** Ein einzeln gezogenes oder platziertes Element wird an
   einem seiner Punkte gehalten, dem *Anfasspunkt* (rot): den Kanten und der Mitte der
   Schienenrastung eines Betriebsmittels, den Ecken, Kantenmitten und der Mitte seiner
@@ -291,6 +313,29 @@ Anreihungen, Räume des Gebäudes mit ihren bodenstehenden Geräten und Rohrtras
 - Sprung zwischen einem Betriebsmittel im Schaltplan und seinem Platz im
   Schaltschrankaufbau.
 
+## Anordnen, zusammenschieben und einpassen
+
+Die Eigenschaften mehrerer gewählter Elemente richten sie aus, verteilen sie gleichmäßig und
+**schieben sie zusammen**: aneinander nach links, rechts, oben oder unten, mit einem Abstand. Das
+erste Element einer Reihe bleibt, die anderen rücken zu ihm. Jede Reihe wird für sich
+zusammengeschoben, ebenso die Elemente jeder Schiene und jedes Türflügels. Geräte gehen mit ihrer
+Schiene mit. Was nicht gewählt ist, etwa ein Kabelkanal, bleibt stehen und wird nicht überfahren.
+Würde ein Element seine Schiene oder die Platte verlassen oder an etwas stoßen, bewegt sich
+nichts, und die Statuszeile sagt es.
+
+*Dazwischen einpassen* verlängert oder kürzt die gewählten Schienen, Kabelkanäle und Sammelschienen
+an beiden Enden bis zum nächsten Kabelkanal, sonst bis zum Rand der Platte, der Fläche oder des
+Türflügels, mit einem Abstand. Ein Ende, das länger wird, hält auch vor einem Gerät oder einer
+anderen Schiene in seinem Weg. Kanäle werden vor Schienen eingepasst. Was auf einer Schiene montiert
+ist, bleibt, wo es ist. *Länge* gibt allen eine Länge; ihr linkes oder oberes Ende bleibt. Eine
+Schiene bleibt unverändert, wo kein Platz ist, wo ein Kanal quer über ihrer Mitte liegt oder wo ein
+Gerät auf ihr hinter ihrem Ende läge; die Statuszeile zählt diese. Bedingungen zwischen Elementen
+halten nichts zurück: Die Prüfung meldet die, die nicht mehr gelten.
+
+Der Befehl ist `arrange_panel_items` mit den Aktionen `pack_left`, `pack_right`, `pack_top`,
+`pack_bottom`, `fit`, `fit_left`, `fit_right`, `fit_top`, `fit_bottom` (nur ein Ende) und `length`.
+Bei `fit` und `length` nennt seine Antwort die unveränderten Elemente in `refused`.
+
 ## Bemaßungen und Einheiten
 
 *Layoutbereich › Bemaßung* zeichnet Bemaßungen auf die in der Frontansicht gezeigte
@@ -315,6 +360,20 @@ und Koordinaten und die Größen auf Montageplanseiten. Eingabefelder für Grö�
 
 Befehle: `add_panel_dimension`, `edit_panel_dimension`, `delete_panel_dimension`,
 `list_panel_dimensions` und `set_layout_units`.
+
+*Layoutbereich › Ansicht › Gespeicherte Ansichten* legt Ansichten der 3D-Ansicht im Projekt
+ab: Geben Sie einen Namen ein und klicken Sie auf *Ansicht speichern*. Eine Ansicht enthält
+ihr Gehäuse, Richtung und Ort, von denen aus geschaut wird, und was unter *Anzeigen*
+eingeschaltet ist; ein Klick auf ihren Namen stellt all das wieder her. Mit dem Stern führt
+*Start* am Ansichtswürfel zu dieser Ansicht, solange ihr Gehäuse gezeigt wird.
+
+*Anzeigen › Schnitt in 3D* schneidet die 3D-Ansicht an einer Ebene auf: Wählen Sie unten in
+der Ansicht ihre Achse, ziehen Sie den Schieber, und nehmen Sie *Andere Seite* für den Rest.
+Was geschnitten ist, zeigt sein Inneres in Rot. Angeklickt wird nur, was übrig ist. Eine
+gespeicherte Ansicht behält den Schnitt.
+
+Befehle: `save_layout_view`, `set_layout_view`, `delete_layout_view` und
+`list_layout_views`.
 
 ## Kollisions- und Grenzprüfungen
 
@@ -349,8 +408,9 @@ eingebaut wird, nicht vor ihm auf der Platte.
 
 Ein Betriebsmittel, dessen Artikel weitere Bohrbilder hat (die Bohrbilder eines
 EPLAN-Artikels für Anschluss von hinten oder um 90° gedreht), wird unter *Bohrbild* in
-seinen Eigenschaften mit einem davon montiert (`pattern` von `set_panel_item`; das
-Element listet die `patterns` seines Artikels): seine Bohrungen und Ausschnitte ersetzen
+seinen Eigenschaften oder beim Platzieren mit einem davon montiert (`pattern` von
+`set_panel_item` und der Befehle, die Elemente platzieren; das Element listet die
+`patterns` seines Artikels). Erneut platziert behält es das Bohrbild: seine Bohrungen und Ausschnitte ersetzen
 die eigenen des Artikels in der Fläche, mit der Bohrungsgröße des Artikels, wo das
 Bohrbild keine hat; ein Betriebsmittel in der Tür behält seinen Türausschnitt, wenn das
 Bohrbild keine Ausschnitte hat. Ein Bohrbild, das sein Artikel nicht (mehr) hat, wird mit
@@ -421,6 +481,25 @@ Artikeldaten (`Mounting holes: M5: 9,12; 69,72`) oder zwei Standardbohrungen;
 Bohrungsdurchmesser, Ausschnitte, gedrehte oder gerundete als ihre Kontur) oder CSV
 (mit der Drehung und dem Eckenradius jedes Ausschnitts).
 
+Ein Artikel ohne Befestigungsbohrungen, oder ohne Ausschnitt für die Tür, wird nach
+Annahme gebohrt: zwei Bohrungen in gegenüberliegenden Ecken, ein Ausschnitt nach seinem
+Umriss (Ø 22,5 mm bei Befehls- und Meldegeräten). Die Prüfung *Bohrdaten* nennt diese
+Elemente, `machining_plan` und `cnc_program` listen sie auf (`assumed`). *Bearbeitung* in
+den Eigenschaften eines Elements, ausgeschaltet (`set_panel_item machining=false`), lässt
+seine Bohrungen und Ausschnitte im Bohrbild und in den Programmen weg, für das, was von
+Hand gemacht wird oder schon da ist (`left_out` nennt das Element). Seine Schrauben
+bleiben in der Stückliste, der Montageaufbau zeigt seine Bohrungen und Ausschnitte weiter,
+und die Prüfungen rechnen weiter mit ihren Abständen.
+
+Die Oberfläche gibt den Schalter vor: *Von der Maschine gemacht* unter *Bearbeitungsstrategie*
+im Fenster *Bearbeitung* (`machining_strategy by_hand=side_panel,bottom`) hat Montageplatte,
+Tür, Seitenwand, Rückwand, Dach, Boden, Trennwand, Schwenkrahmen und Abdeckung, zuerst alle
+von der Maschine gemacht. Der eigene Schalter des Elements geht vor, und *Wie die Oberfläche*
+(`machining_preset=true`) nimmt die Einstellung des Elements zurück. Die Bohrungen von
+Tragschienen und Kabelkanälen sind gleichmäßig zwischen beiden Enden verteilt. Von einer Seite
+des Projekts gezählt (`horizontal_from=left` oder `right`, `vertical_from=top` oder `bottom`),
+behalten sie von diesem Ende an den vollen Abstand.
+
 Eine Tragschiene wird immer geschraubt oder genietet (*Befestigung* in ihren
 Eigenschaften: Gewindebohrung, Durchgangsbohrung mit Mutter, Einnietmutter, Blindniet
 oder Schweißbolzen; `set_panel_item fastening=rivet`): ihre Befestigungspunkte liegen in
@@ -433,7 +512,10 @@ Größe, Gewinde und Bearbeitung; eine Bohrung mit glattem Durchmesser
 *Durchgangsbohrung*. Eine Seite *Bohrbild* eines Gehäuses (*Neue
 Bohrbild-Seite*, `add_page kind=drilling enclosure=+CAB1`) zeichnet seine Flächen mit
 ihren Bohrungen und Ausschnitten in einem Maßstab, bemaßt von dieser Ecke, daneben die
-Arten der Bohrungen und Ausschnitte mit ihrer Anzahl.
+Arten der Bohrungen und Ausschnitte mit ihrer Anzahl. Die Auswertung *Ausschnittlegende*
+(`cutout_legend`) listet nur die Ausschnitte, jeden mit seinem Buchstaben auf dieser Seite,
+seiner Form, seiner Mitte von der linken unteren Ecke der Fläche, seiner Breite und Höhe vor der
+Drehung, seinem Eckenradius, seiner Drehung und dem Element, für das er ist.
 
 Eine zweiflügelige Tür (siehe [Gehäusetür](#gehäusetür)) wird Flügel für Flügel
 gebohrt: Auswertung, Seite und *NC-Daten* nehmen jeden Flügel als eigenes Blech, bemaßt
@@ -445,6 +527,136 @@ gedrehter bleibt auf dem Flügel unter seiner Mitte und wird von Hand gemacht. D
 Konfiguration für den Gehäusehersteller (`export_enclosure_configuration`) listet die
 Flügel (`door_leaves`) und für alles auf der Tür seinen Flügel und seinen Platz darauf
 (`leaf`, `leaf_x`); der Import liest sie zurück.
+
+Ein Ausschnitt im Schaltschrankaufbau ist rechteckig, rund, ein Langloch, ein Sechseck oder ein
+Achteck (*Form* in seinen Eigenschaften). Ein Rechteck kann einen *Eckenradius* haben und jeder
+Ausschnitt außer einem runden eine *Drehung* um seine Mitte; Sechseck und Achteck erhalten ihre
+Größe als *Schlüsselweite*. Die Seite des Montageaufbaus, das Bohrbild, die NC-Daten und die
+Programme zeigen die Form; die 3D-Ansicht zeigt nur Breite und Höhe. Die Befehle sind
+`place_cutout` (nach der Mitte) und `set_panel_item` (`shape`, `diameter`, `angle`, `radius`).
+
+*Aus einer Zeichnung…* nimmt die größte geschlossene Kontur einer DXF- oder DWG-Zeichnung als
+Form: eine geschlossene Polylinie, einen Kreis oder Linien und Bögen, die sich treffen. Die
+Befehle nehmen sie als `dxf` oder die Ecken als `outline` (`0,0; 60,0; 60,40; 20,40`, y nach
+unten). Die Kontur wird mit dem dicksten Werkzeug gefräst, das ganz an ihr entlangkommt. Wo
+jedes Werkzeug in einer spitzen Ecke oder engen Stelle etwas stehen lässt, sagt der Plan, wie
+viel; ein Ausschnitt, um den kein Werkzeug herumkommt, bleibt Handarbeit.
+
+Gedrehte Ausschnitte und solche mit runden Ecken werden entlang ihrer Kontur gefräst, mit dem
+dicksten Werkzeug, das in die Ecken passt; eine Stanzmaschine nibbelt sie mit einem runden
+Stempel oder nimmt den rechteckigen Stempel der Größe. Ist jedes Werkzeug für den Eckenradius
+zu dick, sagen der Plan und die Prüfung, welchen Radius die Ecken erhalten.
+
+Das Teil eines gefrästen Ausschnitts löst sich am Ende des Schnitts und kann das Werkzeug
+verklemmen. Die Strategie kann es mit Haltestegen im Blech halten: Geben Sie ihre Breite an und die
+Längen, ab denen eine Kante einen, zwei oder drei erhält
+(`machining_strategy tab_width=2 one_tab_from=100`). Das Werkzeug wird über jedem Steg abgehoben; er
+bleibt so dick wie das Blech und ist von Hand zu entfernen. Ein Viertel eines Kreises zählt als
+Kante. Hielten weniger als drei Stege ein Teil, erhält jede dieser Kanten einen mehr, damit es nicht
+kippt. Der Plan zählt die Stege (`tabs`) und nennt einen Ausschnitt, dessen Teil sie nicht halten
+können, weil es zu schmal ist, in Stücke zerfällt oder nur an einer Kante Stege hätte: Er wird ohne
+Stege geschnitten. Programme für Stanzmaschinen haben keine, und die CSV-Liste zählt sie nur: Eine
+Maschine, die sie liest, muss die Stege selbst stehen lassen.
+
+Mit `machining_strategy rework=true` kommt zu jedem Programm, das Stege stehen lässt, ein zweites, das
+nur diese Stege schneidet, sodass kein Rest von ihnen abzufeilen ist (`cnc_program rework=true` zeigt
+es). **Ein Teil, das noch im Blech ist, löst sich dabei: Brechen Sie die Teile vorher heraus oder halten
+Sie sie fest.** Das Programm hält dafür an, bevor es beginnt (`M0`, in Heidenhain `STOP M0`). Lassen Sie
+das Blech zwischen den beiden Programmen an seinem Platz eingespannt. Von Steg zu Steg fährt das Werkzeug
+50 mm über dem Blech: Nichts, was ein Teil hält, darf höher sein oder dort liegen, wo die Stege sind. Der
+Name endet mit `_rework` oder so, wie `rework_suffix` es sagt: mit Ziffern für eine Steuerung, die nur
+Nummern nimmt. Das Programm gibt es in ISO, in Heidenhain und mit einer Vorlage, die einen Abschnitt
+`[rework]` hat; für andere Formate gibt es keines, und der Plan nennt es.
+
+Für eine Maschine, die eine Zeichnung liest, legt der Befehl `nc_dxf_settings` fest, wie die
+NC-Daten der Bleche als DXF und DWG geschrieben werden (im Editor: *Plugins ›
+Plugin-Befehle*): die Ebene und die Farbe der Kontur, der Bohrungen, der Gewinde, der
+Schweißbolzen und der Ausschnitte (`hole_layer`, `hole_color`, …). Ein Ebenenname kann
+`{face}`, `{diameter}` und `{thread}` enthalten: `HOLE_D{diameter}` ergibt eine Ebene je
+Durchmesser. `limit_diameter` entscheidet, was gebohrt wird: runde Bohrungen und Ausschnitte
+bis zu ihm werden als Bohrungen geschrieben, größere als Ausschnitte, eine Gewindebohrung ist
+aber immer eine Bohrung. Eine Gewindebohrung erhält ihr Kernloch und ihren Nenndurchmesser
+oder nur eines davon, dann auf der Ebene der Gewinde (`thread_circle`). `file_name` nimmt
+`{project}`, `{enclosure}` und `{face}`; auch der Editor benennt die Dateien danach, die er
+speichert. Die Exporte sind `nc_dxf`, `nc_dwg` und `nc_csv` (`enclosure`, `face`) und `nc_zip`
+(`files=dxf`, `dwg` oder `csv`), der jedes Blech mit einer Bohrung oder einem Ausschnitt in
+eine ZIP-Datei schreibt. Abgerundete Ecken von Ausschnitten und die Enden von Langlöchern
+sind in DXF und DWG Bögen.
+
+`nc_zip` und die Programme (`cnc_programs`) nehmen auch eine Auswahl: `faces=door,left` für
+einige Bleche und `items=-K1,-K2` (Kennzeichen oder IDs) nur für die Bohrungen und Ausschnitte
+einiger Elemente, aus einem Schaltschrank oder dem ganzen Projekt. Die Kupferschienen gehören
+zu keiner Auswahl.
+
+Eine Bohrung ohne Bohrer oder Stempel ihrer Größe wird gefräst oder genibbelt oder bleibt
+Handarbeit. Die Strategie kann stattdessen das nächstkleinere oder nächstgrößere Werkzeug nehmen
+(`machining_strategy next_tool=bigger next_limit=0.3`), aber nicht für das Kernloch eines
+Gewindes und nicht für Ausschnitte. Die Ausnahmen einer Maschine sagen, welcher Bohrer oder runde
+Stempel runde Bohrungen und Ausschnitte eines Durchmessers macht
+(`set_cnc_machine id=drill_mill_iso exceptions="4.1 T4"`), auch ein Kernloch. Der Plan nennt jede
+Bohrung, die mit einer anderen Größe gemacht wird (`other_size` von `machining_plan`
+und jedes Programms im Fertigungspaket).
+
+Eine Maschine, deren Steuerung etwas anderes verlangt, erhält ein eigenes Programmformat
+(`set_cnc_machine dialect=template template="…"`), das mit dem ISO-Format als Beispiel beginnt. Die
+Vorlage ist ein Text: Einstellungen, dann ein Abschnitt mit Zeilen für jeden Schritt. Zeilen mit `#` vor
+dem ersten Abschnitt sind Kommentare; in einem Abschnitt kommt jede Zeile ins Programm.
+
+| Einstellungen | |
+| --- | --- |
+| `extension` | Endung der Dateien |
+| `decimals` | 2 bis 6, sonst 3 |
+| `trailing_zeros`, `whole_point`, `plus_sign` | `yes` oder `no`: `10.000`, `10.`, `+10` bei Koordinaten |
+| `line_end` | `lf` oder `crlf` |
+| `line_numbers`, `line_prefix` | Schritt der Zeilennummern (0: keine) und der Text davor |
+
+| Abschnitte | Platzhalter |
+| --- | --- |
+| alle | `{enclosure}`, `{sheet}`, `{program}`, `{width}`, `{height}`, `{thickness}`, `{depth}` (1 mm unter dem Blech) |
+| `[header]`, `[rework]`, `[footer]` | |
+| `[tool]`, `[drill_end]`, `[tap_end]`, `[mill_end]` | `{tool}`, `{tool_name}`, `{diameter}`, `{speed}`, `{feed}`, `{plunge}` |
+| `[drill]`, `[drill_next]`, `[punch]`, `[punch_turned]`, `[mill_start]`, `[line]`, `[mill_lift]` | die von `[tool]` und `{x}`, `{y}`, `{item}`, `{seq}` |
+| `[tap]`, `[tap_next]` | die von `[drill]` und `{thread}`, `{pitch}`, `{tap_feed}` |
+| `[arc_cw]`, `[arc_ccw]` | die von `[drill]` und die Mitte: `{i}`, `{j}` vom Anfang des Bogens aus oder `{cx}`, `{cy}` |
+| `[manual]` | `{x}`, `{y}`, `{item}`, `{seq}`, `{text}`: Arbeiten, die von Hand gemacht werden |
+
+`[mill_lift]` führt das Werkzeug über einen Haltesteg; ohne diesen Abschnitt endet der Schnitt und beginnt
+hinter dem Steg neu. `[rework]` steht hinter dem Kopf des Programms, das die Haltestege schneidet, und
+muss die Maschine anhalten, wie `M0` es tut. Ohne eine Zeile darin, die mehr als ein Kommentar ist, gibt
+es kein solches Programm. Dieses Programm fährt mit `[mill_end]` und `[mill_start]` von Steg zu Steg,
+also muss `[mill_end]` das Werkzeug über alles heben, was die Teile hält.
+Ein Platzhalter in Großbuchstaben schreibt seinen Wert groß, und `{{` ist eine
+Klammer. Wofür eine Vorlage keinen Abschnitt hat, das bleibt Handarbeit, und der Plan nennt es. Eine
+Vorlage mit einer unbekannten Einstellung, einem unbekannten Abschnitt oder Platzhalter, einer Bewegung
+ohne ihren Ort oder einem Bogen ohne seine Mitte wird abgelehnt. Nichts prüft, ob die Maschine die Zeilen
+versteht: Probieren Sie eine neue Vorlage zuerst ohne Werkstück aus.
+
+Der Export `cnc_machine` schreibt eine Maschine mit ihren Werkzeugen, Ausnahmen und ihrem
+Programmformat als Datei, und `import_cnc_machine` übernimmt sie in ein anderes Projekt. Hat das Projekt
+eine andere Maschine derselben ID, wird sie nur mit `replace=true` ersetzt; `id=…` behält beide. Eine
+Datei mit falschen oder fehlenden Daten wird abgelehnt. Einstellungen, die diese Version nicht kennt,
+werden ausgelassen und in `unknown` genannt.
+
+`program_name` sagt, wie die Programme einer Maschine heißen, für eine Steuerung, die nur kurze Namen
+oder Nummern nimmt: `set_cnc_machine program_name="{enclosure_number}{number:3}"` ergibt `1001.nc`. Die
+Platzhalter sind `{project}`, `{revision}`, `{enclosure}`, `{sheet}`, `{enclosure_number}` (der Platz
+des Schranks im Projekt) und `{number}` (der Platz des Blechs in seinem Schrank, die Kupferschienen
+zuletzt); `{number:3}` hat drei Stellen. Daneben nimmt ein Name Buchstaben von A bis Z, Ziffern, `-` und
+`_`, und er muss Schränke und Bleche unterscheiden. Erhielten zwei Programme des Projekts trotzdem
+denselben Namen oder reserviert Windows ihn, kommt eine Prüfsumme dazu, und der Plan nennt es. Eine
+Nummer ändert sich, wenn davor ein Schrank oder ein Blech dazukommt oder wegfällt. Ein
+Heidenhain-Programm trägt denselben Namen im Inneren, und eine Vorlage hat ihn als `{program}`.
+
+*Layoutbereich › Bearbeitung* öffnet die Bearbeitung eines Gehäuses: jede bearbeitete Fläche, jede
+Montageebene und die Kupferschienen mit Maschine, Arbeitsgängen, Zeit und CNC-Programm, und unter der
+Tabelle, was nicht wie gezeichnet gefertigt wird, mit dem Grund. Die Maschine einer Fläche wird in der
+Tabelle gewählt. *Bearbeitungsstrategie* hat die Einstellungen von `machining_strategy`, *Maschinen und
+Werkzeuge* die Maschinen mit ihren Werkzeugen, Ausnahmen, ihrem Programmformat und ihren Namen; eine
+geänderte Maschine wird mit *Übernehmen* gespeichert, als ein Schritt zum Rückgängigmachen. Das Symbol
+einer Zeile speichert ihr Programm, *Programme speichern…* alle in einer ZIP-Datei (der Export
+`cnc_programs`), *Angehakte Flächen speichern…* die der angehakten Zeilen, *Ausgewählte Elemente
+speichern…* Programme nur mit den im Schaltschrankaufbau ausgewählten Elementen, und *Als Auftrag
+übergeben* hält alle als Auftrag der Fertigung fest.
 
 ## Virtuelle Verdrahtung und Füllgrade der Kabelkanäle
 
@@ -518,9 +730,26 @@ Artikel; Tragschienen, Kabelkanäle und Sammelschienen ihre Schnittlänge (nach 
 einem Artikel, der nach Metern verkauft wird, sonst in Stücken der Länge des Artikels).
 Artikel ohne Gewicht und Elemente ohne Artikel zählen mit 0 kg und werden unter dem Wert
 aufgeführt, ebenso ein Gehäuse ohne Artikel. Das Gewicht wird neu berechnet, wenn sich ein Artikel eines Betriebsmittels
-im Gehäuse ändert. Der Befehl `enclosure_weight` liefert denselben Wert.
-Befestigungsmaterial, Abstandshalter der Tragschienen, Sammelschienenhalter sowie die
-Drähte und Kabel darin werden nicht gezählt, und ein Betriebsmittel in mehreren Gehäusen zählt in jedem ganz.
+im Gehäuse ändert. Ein Betriebsmittel in mehreren Gehäusen zählt in jedem ganz.
+
+Die für das Gehäuse gefertigten *Kupferschienen* zählen als Kupfer (8,93 g/cm³) mit ihrer gestreckten
+Länge, ihrem Querschnitt und ihrer Anzahl, ohne die Löcher. Ein *Kabel* zählt mit seiner
+verlegten Länge im Gehäuse, die Reserve an seinen Enden eingeschlossen; eines, das durch
+mehrere Gehäuse einer Anreihung oder in einen Raum läuft, zählt in jedem mit seiner Länge dort. Es wiegt,
+was seine Eigenschaft *Kabelgewicht* (kg/km) angibt, sonst was sein Artikel wiegt, wenn er
+nach Metern verkauft wird. Die Adern sind im Gewicht des Kabels enthalten und zählen nicht noch einmal.
+
+Nichts wird geschätzt. Solange im Wert etwas aus dem Gehäuse fehlt, steht *unvollständig*
+dabei, und die Zeilen darunter sagen, was: Artikel ohne Gewicht, Elemente ohne
+Artikel, Kabel ohne Gewicht oder ohne Weg mit ihrem Kennzeichen sowie die Anzahl und die verlegte
+Länge der Einzeldrähte, deren Gewicht das Projekt noch nicht kennt. Dasselbe gilt,
+solange die Kabel noch verlegt werden. Nie gezählt und dort nicht genannt werden
+Befestigungsmaterial, Abstandshalter der Tragschienen, Sammelschienenhalter, Schläuche und Rohre: Rechnen Sie
+sie hinzu, bevor Sie den Wert zum Heben oder für die Last auf einem Boden verwenden.
+
+Der Befehl `enclosure_weight` liefert denselben Wert mit seinen Anteilen; `complete` ist false,
+wenn etwas fehlt. Für einen Raum liefert er, was darin eingebaut und verlegt ist, und nennt
+die Schränke, die dort stehen: sie haben ein eigenes Gewicht.
 
 ## Anreihungen
 
@@ -1428,6 +1657,27 @@ haben keine. Ein Projekt mit Montageebenen wird im neuesten Dateiformat geschrie
 das Versionen vor ihnen nicht lesen können. Das Beispiel *Schaltschrank mit einer Platte auf Abstandsbolzen* zeigt
 ein Relais auf einer Platte vor der Montageplatte mit den Drähten zwischen den beiden
 Ebenen.
+
+## Von einem ähnlichen Gehäuse übernehmen
+
+*Ähnliche Gehäuse* in den Eigenschaften eines Schranks vergleicht ihn mit den anderen Schränken des
+Projekts und listet die zehn ähnlichsten, den besten zuerst, mit einem Prozentwert. Ein Viertel davon
+ist die Größe des Schranks, der Rest seine Elemente: Ein Element zählt mit seiner Größe, seiner Lage
+auf seiner Fläche und seinem Artikel oder, wenn der ein anderer ist, den Wörtern der
+Artikelbeschreibung. Ein Element ohne Gegenstück zählt nichts.
+
+*Übernehmen* gibt dem Schrank, was der andere hat und ihm fehlt: Montageebenen, die Fläche der
+Montageplatte sowie Befestigung, Bohrbild, Kollisionsklasse und Kanaleinstellungen (gesperrt,
+bevorzugt) der Elemente mit Gegenstück. Eine Ebene behält ihre Abstände zu den Kanten der Fläche, zu
+der sie parallel ist, eine Trennwand oder Abdeckung die zu den Wänden, ein Schwenkrahmen den zur Tür;
+ein Blech, das seine Größe ändert, verliert seinen Artikel. Was der Schrank oder der Artikel eines
+Elements angibt, bleibt. Kein Element kommt hinzu, und ein Element behält seinen Platz auf seiner
+Fläche, wenn es nicht an einer Kante verankert ist, die sich verschoben hat. Die Tür und die
+Anreihung bleiben, wie sie sind.
+
+*Von Hand einzustellen* listet, was nicht passt, die Bleche, die einen Artikel brauchen, und die
+Elemente ohne Gegenstück; ein Klick wählt die Elemente aus. Das ist ein Rückgängig-Schritt. Befehle:
+`similar_enclosures`, `take_over_enclosure`.
 
 ## Innere Unterteilung (IEC 61439-2)
 

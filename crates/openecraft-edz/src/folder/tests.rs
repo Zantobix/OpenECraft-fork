@@ -158,7 +158,7 @@ fn a_catalog_above_the_macros_finds_them_by_their_path() {
     )
     .unwrap();
     let path = std::path::absolute(path).unwrap();
-    let article = Article::new(&path, &std::fs::read(&path).unwrap()).unwrap();
+    let article = Article::new(&path, &std::fs::read(&path).unwrap(), &BUILT_IN).unwrap();
     let edz = article.load(&[0], &[]).unwrap();
     let part = &edz.parts[0];
     assert!(part.eplan_variants.iter().all(|v| v.get("error").is_none()), "{:?}", part.eplan_variants);
@@ -194,7 +194,7 @@ fn macros_of_the_same_name_in_folders_below_stay_apart() {
     )
     .unwrap();
     let path = std::path::absolute(path).unwrap();
-    let article = Article::new(&path, &std::fs::read(&path).unwrap()).unwrap();
+    let article = Article::new(&path, &std::fs::read(&path).unwrap(), &BUILT_IN).unwrap();
     let edz = article.load(&[0, 1], &[]).unwrap();
     for (part, pin) in edz.parts.iter().zip(["PIN_A", "PIN_B"]) {
         let variants = serde_json::to_string(&part.eplan_variants).unwrap();
@@ -258,7 +258,7 @@ fn a_macro_shared_by_several_numbers_is_read_once_across_loads() {
     )
     .unwrap();
     let path = std::path::absolute(path).unwrap();
-    let article = Article::new(&path, &std::fs::read(&path).unwrap()).unwrap();
+    let article = Article::new(&path, &std::fs::read(&path).unwrap(), &BUILT_IN).unwrap();
     let first = article.load(&[0], &[]).unwrap();
     // The second number gets the macro decoded for the first, not read again.
     std::fs::remove_file(root.join("Family.ema")).unwrap();
@@ -320,7 +320,7 @@ fn the_kept_macros_follow_the_reference_and_the_mappings() {
     )
     .unwrap();
     let path = std::path::absolute(path).unwrap();
-    let article = Article::new(&path, &std::fs::read(&path).unwrap()).unwrap();
+    let article = Article::new(&path, &std::fs::read(&path).unwrap(), &BUILT_IN).unwrap();
     let key = |edz: &Edz| edz.parts[0].eplan_variants[0]["symbol"]["key"].as_str().unwrap().to_owned();
     let first = key(&article.load(&[0], &[]).unwrap());
     let second = key(&article.load(&[1], &[]).unwrap());
@@ -391,4 +391,37 @@ fn a_further_variant_is_picked_by_its_number_whole_with_its_picture_and_accessor
     assert!(!v2.picture.is_empty() && v2.picture != edz.parts[0].picture, "its own picture");
     assert_eq!(edz.parts[1].picture, v2.picture);
     std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn a_package_of_macros_is_a_catalog() {
+    let part = |number: &str, name: &str, file: &str| format!(r#"<part P_ARTICLE_PARTNR="{number}" P_ARTICLE_TYPENR="{name}" P_ARTICLE_GROUPSYMBOLMACRO="$(MD_MACROS)\\Maker\\{file}"/>"#);
+    let xml = |parts: &[String]| format!("<partsmanagement>{}</partsmanagement>", parts.concat()).into_bytes();
+    let all = xml(&[part("M.1", "1 of all", "a.ema"), part("M.2", "2", "A.EMA"), part("M.3", "3", "missing.ema")]);
+    let files = [("Pack/all.xml", all), ("Pack/Maker/a.xml", xml(&[part("M.1", "1", "a.ema")])), ("Pack/Maker/a.ema", b"no macro".to_vec()), ("Pack/other.xml", b"<other/>".to_vec())];
+    let edz = read_package(files.into_iter().map(|(n, d)| (n.to_string(), d)).collect(), &[], &openecraft_parts::BUILT_IN).unwrap();
+    // The XML with one part says more of it than that of the whole package.
+    assert_eq!(edz.parts.iter().map(|p| (p.number.as_str(), p.type_number.as_str())).collect::<Vec<_>>(), [("M.1", "1"), ("M.2", "2"), ("M.3", "3")]);
+    let error = |i: usize| edz.parts[i].eplan_variants.iter().map(|v| v["error"].to_string()).collect::<Vec<_>>();
+    assert_eq!(error(0).len(), 2);
+    assert!(error(0).iter().any(|e| e.contains("different data")));
+    assert!(error(2)[0].contains("Missing EMA"));
+    assert_eq!(edz.files.iter().map(|f| (f.part.as_str(), f.name.as_str())).collect::<Vec<_>>(), [("M.1", "a.ema"), ("M.2", "a.ema")]);
+}
+
+#[test]
+fn the_manufacturers_of_the_parts_database_are_used_by_every_reader() {
+    let root = unpacked("makers");
+    let file = root.join("items/partxml/ACME.K1.part.xml");
+    std::fs::write(&file, r#"<partsmanagement><part P_ARTICLE_PARTNR="ACME.K1" P_ARTICLE_MANUFACTURER="ACME"/></partsmanagement>"#).unwrap();
+    let mut makers = Manufacturers::default();
+    makers.set(None, "ACME", "Acme Controls").unwrap();
+    let chosen = index(&root).unwrap().part_with_library("ACME.K1", &[], &makers).unwrap().parts.remove(0);
+    let file = std::path::absolute(&file).unwrap();
+    let single = Article::new(&file, &std::fs::read(&file).unwrap(), &makers).unwrap().parts.remove(0);
+    let steps = Unpacked::new(&root).unwrap().article(&[&file], &makers).unwrap().parts.remove(0);
+    for part in [chosen, single, steps] {
+        assert_eq!(part.manufacturer, "Acme Controls");
+    }
+    std::fs::remove_dir_all(&root).unwrap();
 }

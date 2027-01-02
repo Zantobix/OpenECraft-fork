@@ -507,7 +507,17 @@ fn the_panel_commands_make_typed_steps_that_undo() {
     let id = c.prj.layout.enclosures.iter().find(|e| e.name == "+CAB2").unwrap().items.last().unwrap().id;
     c.step("set_panel_item", json!({ "enclosure": "+CAB2", "id": id, "rotation": -90 }));
     c.step("arrange_panel_items", json!({ "enclosure": "+CAB2", "ids": [id], "action": "rotate" }));
+    for x in [100, 300] {
+        c.step("place_profile", json!({ "enclosure": "+CAB2", "part": "GEN.RAIL-TS35-1M", "x": x, "y": 400, "length": 120 }));
+    }
+    let rails: Vec<u64> = c.prj.layout.enclosures.iter().find(|e| e.name == "+CAB2").unwrap().items.iter().filter(|i| i.kind == panel::ItemKind::Rail).map(|i| i.id).collect();
+    for more in [json!({ "action": "length", "length": 150 }), json!({ "action": "pack_left", "gap": 5 }), json!({ "action": "fit", "gap": 5 })] {
+        let mut args = json!({ "enclosure": "+CAB2", "ids": rails });
+        args.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        c.step("arrange_panel_items", args);
+    }
     c.step("place_panel_device", json!({ "enclosure": "+CAB2", "tag": "-X1", "part": part, "single_part": true, "width": 8, "height": 50, "depth": 30 }));
+    c.step("place_devices_in_row", json!({ "enclosure": "+CAB2", "tags": ["-K1"], "x": 200, "y": 300, "direction": "bottom" }));
     c.step("place_cabinet_device", json!({ "enclosure": "+CAB2", "tag": "-K1", "x": 50, "y": 50 }));
     let e = c.prj.layout.enclosures.iter().find(|e| e.name == "+CAB1").unwrap();
     let (rail, device) = (e.items.iter().find(|i| i.kind == panel::ItemKind::Rail).unwrap().id, e.items.iter().find(|i| i.kind == panel::ItemKind::Device).unwrap().id);
@@ -524,6 +534,10 @@ fn the_panel_commands_make_typed_steps_that_undo() {
     c.step("edit_panel_dimension", json!({ "enclosure": "+CAB1", "id": dimension, "offset": 5 }));
     c.step("set_layout_units", json!({ "units": "in" }));
     c.step("delete_panel_dimension", json!({ "enclosure": "+CAB1", "id": dimension }));
+    // Saved views.
+    c.step("save_layout_view", json!({ "view": "Front", "enclosure": "+CAB1", "yaw": 0, "pitch": 0 }));
+    c.step("set_layout_view", json!({ "view": "Front", "new_name": "From the front", "home": true }));
+    c.step("delete_layout_view", json!({ "view": "From the front" }));
     // Macros and groups.
     c.step("insert_panel_macro", json!({ "enclosure": "+CAB1", "macro": "Cable entry 5 x M25", "x": 100, "y": 60 }));
     let ids: Vec<u64> = c.prj.layout.enclosures.iter().find(|e| e.name == "+CAB1").unwrap().items.iter().rev().take(5).map(|i| i.id).collect();
@@ -540,11 +554,18 @@ fn the_panel_commands_make_typed_steps_that_undo() {
     c.step("add_mounting_plane", json!({ "enclosure": "+CAB2", "name": "Chain plane", "width": 200, "height": 200, "distance": 50 }));
     c.step("set_mounting_plane", json!({ "enclosure": "+CAB2", "plane": "Chain plane", "distance": 80 }));
     c.step("remove_mounting_plane", json!({ "enclosure": "+CAB2", "plane": "Chain plane" }));
+    // Cutouts.
+    c.step("place_cutout", json!({ "enclosure": "+CAB1", "x": 400, "y": 700, "shape": "hexagon", "diameter": 30 }));
+    let cut = c.prj.layout.enclosures.iter().find(|e| e.name == "+CAB1").unwrap().items.last().unwrap().id;
+    c.step("set_panel_item", json!({ "enclosure": "+CAB1", "id": cut, "shape": "slot", "width": 50, "angle": 20 }));
+    c.step("delete_panel_items", json!({ "enclosure": "+CAB1", "ids": [cut] }));
     // Profiles, deleting and renaming.
     c.step("place_profile", json!({ "enclosure": "+CAB1", "part": "GEN.RAIL-TS35-1M", "x": 40, "y": 640, "length": 120 }));
     let profile = c.prj.layout.enclosures.iter().find(|e| e.name == "+CAB1").unwrap().items.last().unwrap().id;
     c.step("delete_panel_items", json!({ "enclosure": "+CAB1", "ids": [profile] }));
     c.step("rename_enclosure", json!({ "enclosure": "+CAB2", "new_name": "+CAB9" }));
+    c.step("add_mounting_plane", json!({ "enclosure": "+CAB1", "name": "Template sheet" }));
+    c.step("take_over_enclosure", json!({ "enclosure": "+CAB9", "template": "+CAB1" }));
     let reads = [
         ("get_panel_points", json!({ "enclosure": "+CAB1" })),
         ("list_enclosures", json!({})),
@@ -552,10 +573,12 @@ fn the_panel_commands_make_typed_steps_that_undo() {
         ("list_compartments", json!({ "enclosure": "+CAB1" })),
         ("fitting_places", json!({ "enclosure": "+CAB1", "part": "GEN.GLAND-M25" })),
         ("list_panel_macros", json!({})),
+        ("similar_enclosures", json!({ "enclosure": "+CAB1" })),
         ("list_mounting_planes", json!({})),
         ("list_mounting_points", json!({ "enclosure": "+CAB1" })),
         ("list_constraints", json!({ "enclosure": "+CAB1" })),
         ("list_panel_dimensions", json!({ "enclosure": "+CAB1" })),
+        ("list_layout_views", json!({})),
     ];
     c.reads(CTX_COMMANDS, &reads);
     c.covers(CTX_COMMANDS);
@@ -727,9 +750,27 @@ fn enclosure_weight_gives_the_figure_of_the_analysis_and_changes_nothing() {
     assert_eq!(read[0]["total"], kg(expected.total()));
     assert!(expected.total() >= 3.25, "{} kg", expected.total());
     assert!(read[0]["without_part"].as_array().unwrap().contains(&json!("-NOPART")), "{}", read[0]);
+    assert!(expected.cables > 0.0 && expected.wires.0 > 0, "{expected:?}");
+    assert_eq!((&read[0]["cables"], &read[0]["copper_bars"]), (&json!(kg(expected.cables)), &json!(0.0)));
+    assert_eq!(read[0]["cables_not_counted"], json!([]));
+    assert_eq!(read[0]["wires_not_counted"]["count"], expected.wires.0);
+    assert_eq!(read[0]["complete"], false);
     assert_eq!(s.project().unwrap().to_json(), before, "reading changes nothing");
     let unknown = run(&mut s, "enclosure_weight", json!({ "enclosure": "+NONE" })).unwrap_err();
     assert_eq!(crate::kind_of(&unknown), crate::ErrorKind::NotFound);
+}
+
+#[test]
+fn the_weight_of_a_room_names_the_cabinets_it_leaves_out() {
+    let mut s = demo();
+    let prj = s.project_mut().unwrap();
+    let room = panel::new_room(prj, "+R1", 5000.0, 4000.0, 2500.0);
+    prj.layout.enclosures[0].room = room.id;
+    prj.layout.enclosures.push(room);
+    let read = run(&mut s, "enclosure_weight", json!({ "enclosure": "+R1" })).unwrap();
+    assert_eq!((&read[0]["cabinets_not_counted"], &read[0]["complete"]), (&json!(["+CAB1"]), &json!(false)), "{read}");
+    let read = run(&mut s, "enclosure_weight", json!({ "enclosure": "+CAB1" })).unwrap();
+    assert_eq!(read[0]["cabinets_not_counted"], json!([]));
 }
 
 #[test]
@@ -855,6 +896,64 @@ fn rails_and_ducts_are_placed_and_deleted() {
 }
 
 #[test]
+fn devices_are_placed_in_a_row_on_a_rail() {
+    let mut s = demo();
+    run(&mut s, "add_enclosure", json!({ "name": "+NEW1", "width": 600, "height": 800, "depth": 250 })).unwrap();
+    let rail = run(&mut s, "place_profile", json!({ "enclosure": "+NEW1", "part": panel::RAIL_PART, "x": 50, "y": 200, "length": 400 })).unwrap();
+    // The devices of the demo move over in a row.
+    let tags: Vec<String> = s.project().unwrap().layout.enclosures[0].items.iter().filter(|i| i.kind == ItemKind::Device && i.face == Face::Plate && i.terminal.is_empty()).map(|i| i.tag.clone()).take(3).collect();
+    assert_eq!(tags.len(), 3);
+    let out = run(&mut s, "place_devices_in_row", json!({ "enclosure": "+NEW1", "tags": tags, "x": 60, "y": 180, "gap": 5 })).unwrap();
+    let items = out["items"].as_array().unwrap();
+    assert_eq!((items.len(), &out["left"]), (3, &json!([])));
+    for pair in items.windows(2) {
+        let (a, b) = (&pair[0], &pair[1]);
+        assert!((b["x"].as_f64().unwrap() - a["x"].as_f64().unwrap() - a["w"].as_f64().unwrap() - 5.0).abs() < 0.01, "{a} {b}");
+        assert_eq!(b["mounted_on"], rail["id"]);
+    }
+    for (wrong, value) in [("tags", json!(["-NONE9"])), ("tags", json!([""])), ("direction", json!("inwards")), ("gap", json!(-1))] {
+        let mut args = json!({ "enclosure": "+NEW1", "tags": tags });
+        args[wrong] = value;
+        assert!(run(&mut s, "place_devices_in_row", args).is_err(), "{wrong}");
+    }
+}
+
+#[test]
+fn what_is_placed_takes_the_placement_options() {
+    let mut s = demo();
+    run(&mut s, "add_enclosure", json!({ "name": "+NEW1", "width": 600, "height": 800, "depth": 250 })).unwrap();
+    let near = |v: &Value, want: f64| assert!((v.as_f64().unwrap() - want).abs() < 0.01, "{v} {want}");
+    let rail = run(&mut s, "place_profile", json!({ "enclosure": "+NEW1", "part": panel::RAIL_PART, "x": 50, "y": 200, "length": 400, "count": 2, "direction": "bottom", "gap": 100 })).unwrap();
+    let (second, high) = (rail["further"][0].clone(), rail["h"].as_f64().unwrap());
+    near(&second["y"], 300.0 + high);
+    assert_eq!((&second["x"], &second["w"]), (&rail["x"], &rail["w"]));
+    // Both ends of the one beside it.
+    let third = run(&mut s, "place_profile", json!({ "enclosure": "+NEW1", "part": panel::RAIL_PART, "x": 90, "y": 600, "length": 60, "adopt_length": "neighbour" })).unwrap();
+    assert_eq!((&third["x"], &third["w"]), (&rail["x"], &rail["w"]));
+    let tag = s.project().unwrap().layout.enclosures[0].items.iter().find(|i| i.kind == ItemKind::Device && i.face == Face::Plate && i.terminal.is_empty()).unwrap().tag.clone();
+    let at = |more: Value| {
+        let mut args = json!({ "enclosure": "+NEW1", "tag": tag, "x": 100, "y": 200 + high as i64 / 2, "handle": "middle" });
+        args.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        args
+    };
+    let plain = run(&mut s, "place_cabinet_device", at(json!({}))).unwrap();
+    assert_eq!(plain["mounted_on"], rail["id"]);
+    // Placed again it is not in its own way.
+    let device = run(&mut s, "place_cabinet_device", at(json!({ "offset_x": 2.5 }))).unwrap();
+    near(&device["x"], plain["x"].as_f64().unwrap() + 2.5);
+    let device = run(&mut s, "place_cabinet_device", at(json!({ "centred": true }))).unwrap();
+    near(&device["x"], 250.0 - device["w"].as_f64().unwrap() / 2.0);
+    for wrong in [json!({ "handle": "nowhere" }), json!({ "offset_x": 1e6 })] {
+        assert!(run(&mut s, "place_cabinet_device", at(wrong.clone())).is_err(), "{wrong}");
+    }
+    let gland = |count: i64| json!({ "enclosure": "+NEW1", "part": "GEN.GLAND-M25", "face": "bottom", "x": 100, "y": 100, "count": count, "gap": 10 });
+    let first = run(&mut s, "place_accessory", gland(3)).unwrap();
+    assert_eq!(first["further"].as_array().unwrap().len(), 2);
+    near(&first["further"][1]["x"], first["x"].as_f64().unwrap() + 2.0 * (first["w"].as_f64().unwrap() + 10.0));
+    assert!(run(&mut s, "place_accessory", gland(0)).is_err());
+}
+
+#[test]
 fn a_renamed_enclosure_takes_what_names_it_along() {
     use openecraft_core::model::manufacturing::{CopperBar, Job};
     let mut s = demo();
@@ -874,4 +973,223 @@ fn a_renamed_enclosure_takes_what_names_it_along() {
     let prj = s.project().unwrap();
     assert_eq!((prj.layout.manufacturing.bars[0].enclosure.as_str(), prj.layout.manufacturing.jobs[0].enclosure.as_str()), ("+CAB7", "+CAB7"));
     assert_eq!(prj.pages[0].plan.rooms, ["+CAB8", "+CAB7"]);
+}
+
+#[test]
+fn saved_views_are_replaced_by_name_and_one_of_an_enclosure_is_home() {
+    let mut prj = Project::default();
+    for (id, name) in [(900, "+C1"), (901, "+C2")] {
+        prj.layout.enclosures.push(Enclosure { id, name: name.into(), ..Default::default() });
+    }
+    let mut s = with_project(prj);
+    let first = run(&mut s, "save_layout_view", json!({ "view": " Door ", "enclosure": "+C1", "yaw": 45, "distance": 900, "x": 10, "home": true, "shown": ["layout_door_open", "layout_wires"] })).unwrap();
+    assert_eq!((&first["name"], &first["home"], &first["x"]), (&json!("Door"), &json!(true), &json!(10.0)));
+    assert_eq!(first["shown"], json!(["layout_wires", "layout_door_open"]), "in the order of the settings");
+    run(&mut s, "save_layout_view", json!({ "view": "Rear", "enclosure": "+C1", "yaw": 180 })).unwrap();
+    run(&mut s, "save_layout_view", json!({ "view": "Other", "enclosure": "+C2", "home": true })).unwrap();
+    let homes = |s: &mut Session| -> Vec<String> {
+        let all = run(s, "list_layout_views", json!({})).unwrap();
+        all["views"].as_array().unwrap().iter().filter(|v| v["home"] == true).map(|v| v["name"].as_str().unwrap().to_string()).collect()
+    };
+    run(&mut s, "set_layout_view", json!({ "view": "Rear", "home": true })).unwrap();
+    assert_eq!(homes(&mut s), ["Rear", "Other"], "one per enclosure");
+    // Saved again: the same view, still home, with what is given now.
+    let again = run(&mut s, "save_layout_view", json!({ "view": "Rear", "enclosure": "+C1", "yaw": 170, "section_axis": "z", "section_at": 80 })).unwrap();
+    assert_eq!(again["section"], json!({ "axis": "z", "at": 80.0, "flip": false }));
+    assert_eq!((&again["yaw"], &again["home"]), (&json!(170.0), &json!(true)));
+    assert_eq!(run(&mut s, "list_layout_views", json!({})).unwrap()["views"].as_array().unwrap().len(), 3);
+    for (command, args) in [
+        ("save_layout_view", json!({ "view": " ", "enclosure": "+C1" })),
+        ("save_layout_view", json!({ "view": "X", "enclosure": "+C9" })),
+        ("save_layout_view", json!({ "view": "X", "enclosure": "+C1", "pitch": 90 })),
+        ("save_layout_view", json!({ "view": "X", "enclosure": "+C1", "shown": ["wires"] })),
+        ("save_layout_view", json!({ "view": "X", "enclosure": "+C1", "section_at": 5 })),
+        ("save_layout_view", json!({ "view": "X", "enclosure": "+C1", "section_axis": "q", "section_at": 5 })),
+        ("save_layout_view", json!({ "view": "X", "enclosure": "+C1", "section_axis": "x" })),
+        ("set_layout_view", json!({ "view": "Rear", "new_name": "Door" })),
+        ("set_layout_view", json!({ "view": "X", "home": true })),
+        ("delete_layout_view", json!({ "view": "X" })),
+    ] {
+        assert!(run(&mut s, command, args.clone()).is_err(), "{command} {args}");
+    }
+    run(&mut s, "delete_layout_view", json!({ "view": "Rear" })).unwrap();
+    assert_eq!(homes(&mut s), ["Other"]);
+}
+
+#[test]
+fn cutouts_are_placed_by_their_middle_and_change_their_shape() {
+    let mut s = demo_session();
+    let place = |s: &mut Session, args: Value| {
+        let mut a = json!({ "enclosure": "+CAB1", "x": 300, "y": 600 });
+        a.as_object_mut().unwrap().extend(args.as_object().unwrap().clone());
+        run(s, "place_cutout", a)
+    };
+    let num = |v: &Value, k: &str| v[k].as_f64().unwrap() as f32;
+    let round = place(&mut s, json!({ "shape": "round", "diameter": 22.5 })).unwrap();
+    assert_eq!((round["shape"].as_str(), num(&round, "x"), num(&round, "w"), num(&round, "h")), (Some("round"), 288.75, 22.5, 22.5));
+    let rect = place(&mut s, json!({ "width": 60, "height": 40, "radius": 5, "angle": 30 })).unwrap();
+    assert_eq!((rect["shape"].as_str(), num(&rect, "radius"), num(&rect, "angle")), (Some("rect"), 5.0, 30.0));
+    let hexagon = place(&mut s, json!({ "shape": "hexagon", "diameter": 30 })).unwrap();
+    assert!((num(&hexagon, "h") - 30.0).abs() < 1e-3 && (num(&hexagon, "w") - 34.641).abs() < 1e-2 && (num(&hexagon, "x") + num(&hexagon, "w") / 2.0 - 300.0).abs() < 1e-2);
+    // Another shape about the same middle.
+    let id = hexagon["id"].clone();
+    let octagon = run(&mut s, "set_panel_item", json!({ "enclosure": "+CAB1", "id": id, "shape": "octagon" })).unwrap();
+    assert!((num(&octagon, "w") - 30.0).abs() < 1e-3 && (num(&octagon, "x") - 285.0).abs() < 1e-2);
+    // A hexagon on its side is turned, not stretched, and turning on does not add up. A place given is that of its edges.
+    let mut set = |args: Value| {
+        let mut a = json!({ "enclosure": "+CAB1", "id": id });
+        a.as_object_mut().unwrap().extend(args.as_object().unwrap().clone());
+        run(&mut s, "set_panel_item", a)
+    };
+    let side = set(json!({ "shape": "hexagon", "x": 200, "rotation": 0 })).unwrap();
+    assert!(num(&side, "x") == 200.0 && (num(&side, "w") - 34.641).abs() < 1e-2);
+    for (rotation, angle) in [(90, -90.0), (180, -180.0), (270, -270.0), (0, 0.0)] {
+        let turned = set(json!({ "rotation": rotation })).unwrap();
+        assert_eq!((num(&turned, "angle"), num(&turned, "w"), num(&turned, "h")), (angle, num(&side, "w"), num(&side, "h")));
+    }
+    // One size: of a width alone, and never of two that do not fit.
+    let wide = set(json!({ "width": 69.282 })).unwrap();
+    assert!((num(&wide, "w") - 69.282).abs() < 1e-2 && (num(&wide, "h") - 60.0).abs() < 1e-2);
+    let round = set(json!({ "shape": "round", "width": 40 })).unwrap();
+    assert_eq!((num(&round, "w"), num(&round, "h")), (40.0, 40.0));
+    assert!(set(json!({ "width": 40, "height": 30 })).is_err());
+
+    let before = s.project().unwrap().clone();
+    for bad in [json!({ "width": 60 }), json!({ "width": 60, "height": 40, "radius": 21 }), json!({ "shape": "star", "diameter": 5 }), json!({ "shape": "round", "diameter": 20, "angle": 10 }), json!({ "shape": "slot", "width": 50, "height": 10, "radius": 2 }), json!({ "width": 60, "height": 40, "diameter": 20 }), json!({ "width": 0, "height": 40 }), json!({ "shape": "round", "width": 60, "height": 40 }), json!({ "shape": "hexagon", "width": 60, "height": 40 })] {
+        assert!(place(&mut s, bad.clone()).is_err(), "{bad}");
+    }
+    // Only cutouts have a shape.
+    let device = s.project().unwrap().layout.enclosures[0].items.iter().find(|i| i.kind == ItemKind::Device).unwrap().id;
+    assert!(run(&mut s, "set_panel_item", json!({ "enclosure": "+CAB1", "id": device, "shape": "slot" })).is_err());
+    assert_eq!(*s.project().unwrap(), before);
+}
+
+#[test]
+fn a_cutout_takes_the_outline_of_corners_or_of_a_drawing() {
+    let mut s = demo_session();
+    let place = |s: &mut Session, args: Value| {
+        let mut a = json!({ "enclosure": "+CAB1", "x": 300, "y": 600 });
+        a.as_object_mut().unwrap().extend(args.as_object().unwrap().clone());
+        run(s, "place_cutout", a)
+    };
+    let made = place(&mut s, json!({ "outline": "0,0; 80,0; 80,30; 30,30; 30,60; 0,60" })).unwrap();
+    assert_eq!((&made["shape"], &made["x"], &made["y"], &made["w"], &made["h"]), (&json!("outline"), &json!(260.0), &json!(570.0), &json!(80.0), &json!(60.0)));
+    assert_eq!(made["outline"].as_array().unwrap().len(), 6);
+    // The first corner repeated at the end is one.
+    assert_eq!(place(&mut s, json!({ "outline": "0,0; 80,0; 80,60; 0,0" })).unwrap()["outline"].as_array().unwrap().len(), 3);
+    // The NC data of the sheet read back: its largest outline is the plate.
+    let dxf = openecraft_core::production::nc_dxf(s.project().unwrap(), 0, Face::Plate);
+    let id = made["id"].clone();
+    let plate = run(&mut s, "set_panel_item", json!({ "enclosure": "+CAB1", "id": id, "dxf": dxf })).unwrap();
+    assert_eq!(plate["outline"].as_array().unwrap().len(), 4);
+    // On its side it is turned, not stretched.
+    let side = run(&mut s, "set_panel_item", json!({ "enclosure": "+CAB1", "id": id, "rotation": 90 })).unwrap();
+    assert_eq!((&side["angle"], &side["w"], &side["h"]), (&json!(-90.0), &plate["w"], &plate["h"]));
+    run(&mut s, "set_panel_item", json!({ "enclosure": "+CAB1", "id": id, "angle": 0 })).unwrap();
+    // Another shape drops the outline.
+    let round = run(&mut s, "set_panel_item", json!({ "enclosure": "+CAB1", "id": id, "shape": "round", "diameter": 20 })).unwrap();
+    assert!(round["outline"].is_null() && round["w"] == 20.0);
+    let before = s.project().unwrap().clone();
+    for bad in [json!({ "outline": "0,0; 80" }), json!({ "outline": "0,0; 80,0" }), json!({ "outline": "0,0; 20,20; 20,0; 0,20" }), json!({ "outline": "0,0; 80,0; 80,30", "dxf": "0" }), json!({ "outline": "0,0; 80,0; 80,30", "width": 5 }), json!({ "dxf": "no drawing" }), json!({ "shape": "outline", "width": 20, "height": 20 })] {
+        assert!(place(&mut s, bad.clone()).is_err(), "{bad}");
+    }
+    assert_eq!(*s.project().unwrap(), before);
+}
+
+#[test]
+fn rails_are_fitted_and_items_packed_by_actions() {
+    let mut s = demo();
+    run(&mut s, "add_enclosure", json!({ "name": "+R1" })).unwrap();
+    let rail = |s: &mut Session, x: i32| run(s, "place_profile", json!({ "enclosure": "+R1", "part": "GEN.RAIL-TS35-1M", "x": x, "y": 200, "length": 100 })).unwrap()["id"].clone();
+    let ids = [rail(&mut s, 50), rail(&mut s, 300)];
+    let act = |s: &mut Session, more: Value| {
+        let mut args = json!({ "enclosure": "+R1", "ids": ids });
+        args.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        run(s, "arrange_panel_items", args)
+    };
+    let before = s.project().unwrap().clone();
+    for bad in [json!({ "action": "pack_up" }), json!({ "action": "fit_up" }), json!({ "action": "length" }), json!({ "action": "fit", "gap": -1 }), json!({ "action": "pack_left", "gap": 1000 })] {
+        assert!(act(&mut s, bad.clone()).is_err(), "{bad}");
+    }
+    assert_eq!(*s.project().unwrap(), before);
+    let places = |answer: &Value| [0, 1].map(|n| (answer["items"][n]["x"].as_f64().unwrap(), answer["items"][n]["w"].as_f64().unwrap()));
+    let packed = act(&mut s, json!({ "action": "pack_left", "gap": 10 })).unwrap();
+    assert_eq!(places(&packed), [(50.0, 100.0), (160.0, 100.0)]);
+    assert!(packed.get("refused").is_none());
+    let long = act(&mut s, json!({ "action": "length", "length": 110 })).unwrap();
+    assert_eq!((places(&long), &long["refused"]), ([(50.0, 110.0), (160.0, 110.0)], &json!([])));
+    // Only the left one has room there, and neither has an upper end.
+    let fitted = act(&mut s, json!({ "action": "fit_left", "gap": 0 })).unwrap();
+    assert_eq!(places(&fitted), [(0.0, 160.0), (160.0, 110.0)]);
+    assert_eq!(act(&mut s, json!({ "action": "fit_top" })).unwrap()["refused"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn a_cabinet_takes_over_from_the_most_similar_one() {
+    let mut prj = Project::default();
+    let item = |id: u64, x: f32| PanelItem { id, kind: panel::ItemKind::Accessory, x, y: 100.0, w: 60.0, h: 80.0, d: 70.0, ..Default::default() };
+    let cabinet = |id: u64, name: &str, items| Enclosure { id, name: name.into(), width: 600.0, height: 800.0, depth: 300.0, items, ..Default::default() };
+    let riveted = PanelItem { fastening: panel::Fastening::RivetNut, ..item(921, 100.0) };
+    prj.layout.enclosures = vec![cabinet(900, "+C1", vec![item(901, 100.0), item(902, 300.0)]), cabinet(910, "+C2", vec![]), cabinet(920, "+C3", vec![riveted]), cabinet(930, "+C3", vec![])].into();
+    let sheet = panel::MountingPlane { id: 931, name: "Sheet".into(), w: 200.0, h: 200.0, distance: 50.0, thickness: 2.0, ..Default::default() };
+    prj.layout.enclosures[3].planes.push(sheet);
+    let mut s = with_project(prj);
+    let list = run(&mut s, "similar_enclosures", json!({ "enclosure": "+C1" })).unwrap();
+    let got: Vec<_> = list.as_array().unwrap().iter().map(|x| (x["enclosure"].as_str().unwrap(), x["percent"].as_u64().unwrap(), x["pairs"].as_u64().unwrap())).collect();
+    assert_eq!(got, [("+C3", 62, 1), ("+C2", 25, 0), ("+C3", 25, 0)]);
+    let done = run(&mut s, "take_over_enclosure", json!({ "enclosure": "+C1", "template": "+C3" })).unwrap();
+    assert_eq!((&done["items_changed"], &done["open"][0]["items"], &done["plate"]), (&json!([901]), &json!([902]), &json!(false)));
+    // Of two cabinets with one name the ID says which.
+    let done = run(&mut s, "take_over_enclosure", json!({ "enclosure": "+C1", "template": list[2]["id"].to_string() })).unwrap();
+    assert_eq!((&done["planes"][0]["name"], &done["items_changed"]), (&json!("Sheet"), &json!([])));
+    let before = s.project().unwrap().clone();
+    for template in ["+C1", "+C7", "0"] {
+        assert!(run(&mut s, "take_over_enclosure", json!({ "enclosure": "+C1", "template": template })).is_err(), "{template}");
+    }
+    assert_eq!(*s.project().unwrap(), before);
+}
+
+#[test]
+fn what_is_placed_is_fitted_with_the_drilling_pattern_given() {
+    use openecraft_core::model::DeviceData;
+    use openecraft_core::parts::{DrillingPattern, Part, PartRef};
+    let mut prj = Project::default();
+    let plain = Part { number: "X.PLAIN".into(), width: 90.0, height: 150.0, depth: 70.0, ..Default::default() };
+    let mut part = Part { number: "X.CB".into(), ..plain.clone() };
+    part.mounting_data.patterns = vec![DrillingPattern { name: "REAR".into(), holes: vec![[15.0, 10.0]], ..Default::default() }];
+    for (tag, number) in [("-Q1", "X.CB"), ("-Q2", "X.PLAIN"), ("-Q3", "X.CB")] {
+        prj.devices.insert(tag.into(), DeviceData { parts: vec![PartRef { number: number.into(), count: 1, ..Default::default() }], ..Default::default() });
+    }
+    prj.parts = vec![plain, part];
+    prj.layout.enclosures.push(Enclosure { id: 900, name: "+C1".into(), width: 800.0, height: 1000.0, depth: 300.0, ..Default::default() });
+    let mut s = with_project(prj);
+    let at = |more: Value| {
+        let mut args = json!({ "enclosure": "+C1", "x": 100, "y": 100 });
+        args.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        args
+    };
+    // Held by the hole of the pattern.
+    let it = run(&mut s, "place_cabinet_device", at(json!({ "tag": "-Q1", "pattern": "REAR", "handle": "hole1" }))).unwrap();
+    assert_eq!((&it["pattern"], &it["x"], &it["y"]), (&json!("REAR"), &json!(85.0), &json!(90.0)));
+    let before = s.project().unwrap().to_json();
+    for (command, args) in [
+        ("place_cabinet_device", at(json!({ "tag": "-Q2", "pattern": "REAR" }))),
+        ("place_devices_in_row", at(json!({ "tags": ["-Q2"], "pattern": "REAR" }))),
+        ("place_accessory", at(json!({ "part": "X.PLAIN", "face": "plate", "pattern": "REAR" }))),
+        ("place_panel_device", at(json!({ "tag": "-Q2", "part": "X.PLAIN", "width": 90, "height": 150, "pattern": "REAR" }))),
+    ] {
+        assert!(run(&mut s, command, args).unwrap_err().contains("no drilling pattern REAR"), "{command}");
+    }
+    assert_eq!(s.project().unwrap().to_json(), before);
+    // It moves with the pattern it has, until the part's own is asked for.
+    let it = run(&mut s, "place_cabinet_device", at(json!({ "tag": "-Q1", "x": 300 }))).unwrap();
+    assert_eq!(it["pattern"], "REAR");
+    let it = run(&mut s, "place_cabinet_device", at(json!({ "tag": "-Q1", "pattern": "" }))).unwrap();
+    assert_eq!(it["pattern"], "");
+    // In a row those whose part has it.
+    let row = run(&mut s, "place_devices_in_row", at(json!({ "tags": ["-Q1", "-Q2", "-Q3"], "pattern": "REAR" }))).unwrap();
+    let patterns: Vec<&Value> = row["items"].as_array().unwrap().iter().map(|i| &i["pattern"]).collect();
+    assert_eq!(patterns, [&json!("REAR"), &json!(""), &json!("REAR")]);
+    let twice = run(&mut s, "place_accessory", at(json!({ "part": "X.CB", "face": "plate", "y": 500, "count": 2, "pattern": "REAR" }))).unwrap();
+    assert_eq!((&twice["pattern"], &twice["further"][0]["pattern"]), (&json!("REAR"), &json!("REAR")));
 }

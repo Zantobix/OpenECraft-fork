@@ -10,7 +10,7 @@ use openecraft_core::symbols::Func;
 use openecraft_core::engine::Object;
 use openecraft_core::geom::{p, P, R};
 use openecraft_core::graphics::{self, LineTypeDef};
-use openecraft_core::model::{JunctionKind, Page, Project, Shape, ShapeKind};
+use openecraft_core::model::{DimKind, JunctionKind, Page, Project, Shape, ShapeKind};
 use openecraft_core::netlist::{junctions, pin_designation};
 use openecraft_core::translation::Suggestion;
 use openecraft_core::{conndef, potentials, render};
@@ -154,11 +154,20 @@ pub fn visit(object: &mut Object, on: &On<'_>, f: &mut dyn FnMut(&mut Attr)) {
             field!(f, Layer, s.layer);
         }
         Object::Dimension(d) => {
-            field!(f, DimDirection, d.kind);
-            field!(f, Scale, d.scale);
+            if d.kind.is_linear() {
+                field!(f, DimDirection, d.kind);
+            } else if d.kind != DimKind::Angle {
+                field!(f, DimRound, d.kind);
+            }
+            if d.kind != DimKind::Angle {
+                field!(f, Scale, d.scale);
+                field!(f, Unit, d.unit);
+            }
             field!(f, Decimals, d.decimals);
-            field!(f, Unit, d.unit);
             field!(f, DimText, d.text);
+            field!(f, DimPrefix, d.prefix);
+            field!(f, DimSuffix, d.suffix);
+            field!(f, DimEnds, d.end);
             field!(f, Distance, d.offset);
             field!(f, Layer, d.layer);
         }
@@ -197,10 +206,14 @@ pub fn visit(object: &mut Object, on: &On<'_>, f: &mut dyn FnMut(&mut Attr)) {
             field!(f, WireType, w.wire_type);
             field!(f, Class, w.class);
         }
+        // One for the number only holds no other value.
+        Object::ConnDef(c) if c.number_only => {}
         Object::ConnDef(c) => {
             field!(f, WireColor, c.color);
             field!(f, CrossSection, c.cross_section);
+            field!(f, WireType, c.wire_type);
             field!(f, Class, c.class);
+            field!(f, Layer, c.layer);
         }
         Object::Junction(j) => {
             let tee = j.kind == JunctionKind::Tee;
@@ -461,6 +474,7 @@ impl PropertiesState<'_> {
             color: graphics::color(prj, &layer),
             prj,
             auto: wire.map(|w| potentials::props_of_wire(prj, &an.netlist, &an.open, w)).unwrap_or_default(),
+            data: wire.map(|w| super::wire_data(ui, self.session, w)).unwrap_or_default(),
             held: objects.iter().find_map(|o| if let Object::Symbol(s) = o { function_held(prj, &self.limits, pi, s) } else { None }),
             suggested: Default::default(),
         };

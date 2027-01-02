@@ -49,10 +49,13 @@ use crate::parts::{self, PartsDb};
 use crate::routing;
 use crate::symlib::ema::{self, definitions, Source, Which};
 use crate::symlib::UserSymbol;
+use openecraft_core::interchange::left_out::{self, Entry, Kind};
 use openecraft_i18n::{tr, tr_fmt};
 use openecraft_parts::xml::{self, Element};
-use openecraft_parts::{from_project_properties, function_templates_from_export, Part, PartRef};
+use openecraft_parts::{from_project_properties, function_templates_from_export, Manufacturers, Part, PartRef, BUILT_IN};
 use std::collections::{BTreeMap, BTreeSet};
+
+mod unread;
 
 /// A project read from an export.
 #[derive(Clone, Debug, PartialEq)]
@@ -88,6 +91,8 @@ struct LeftOut {
     unreadable: usize,
     /// Schematic pages whose records could not be drawn.
     undrawable: usize,
+    /// Each of these pages, for the import report.
+    entries: Vec<Entry>,
 }
 
 /// What [`read`] takes from an export, in the terms of the export: no project yet, so
@@ -102,6 +107,8 @@ struct Export {
     left_out: LeftOut,
     /// What could not be read besides pages, for the user.
     notes: Vec<String>,
+    /// The records and properties the import does not read, for the import report.
+    unread: Vec<Entry>,
 }
 
 /// A schematic page of the export.
@@ -121,11 +128,16 @@ struct ExportPage {
 }
 
 pub fn import(bytes: &[u8]) -> Result<Import, String> {
-    Ok(apply(read(bytes)?))
+    import_with(bytes, &BUILT_IN)
+}
+
+/// [`import`] with the manufacturers of a parts database: the parts get the long names of its list.
+pub fn import_with(bytes: &[u8], makers: &Manufacturers) -> Result<Import, String> {
+    Ok(apply(read(bytes, makers)?))
 }
 
 /// Reads the records of an export into an [`Export`].
-fn read(bytes: &[u8]) -> Result<Export, String> {
+fn read(bytes: &[u8], makers: &Manufacturers) -> Result<Export, String> {
     let text = match std::str::from_utf8(bytes) {
         Ok(text) => std::borrow::Cow::Borrowed(text),
         Err(_) => String::from_utf8_lossy(bytes),
@@ -202,17 +214,22 @@ fn read(bytes: &[u8]) -> Result<Export, String> {
         }
     }
     left_out.undrawable = decoded.iter().filter(|d| d.is_none()).count();
+    left_out.entries.extend(schematic.iter().zip(&decoded).filter(|(_, d)| d.is_none()).map(|(page, _)| unread::page(Kind::UnreadablePage, page)));
     let pages: Vec<ExportPage> = decoded.into_iter().flatten().collect();
     if pages.is_empty() {
         return Err(tr("None of the schematic pages of the export could be read").into());
     }
-    let (parts, cores) = parts(text);
-    Ok(Export { name: name.trim().to_string(), parts, cores, pages, left_out, notes })
+    let (parts, cores) = parts(text, makers);
+    let mut properties = unread::Properties::default();
+    let mut unread = unread::records(text, &mut properties);
+    schematic.iter().for_each(|page| properties.add(page));
+    unread.extend(properties.entries());
+    Ok(Export { name: name.trim().to_string(), parts, cores, pages, left_out, notes, unread })
 }
 
 /// Makes a project of an [`Export`].
 fn apply(export: Export) -> Import {
-    let Export { name, parts, cores: part_cores, pages, left_out: not_read, notes: mut left_out } = export;
+    let Export { name, parts, cores: part_cores, pages, left_out: not_read, notes: mut left_out, unread } = export;
     let mut project = Project::default();
     project.pages.clear();
     project.info.name = name;
@@ -287,6 +304,13 @@ fn apply(export: Export) -> Import {
         left_out.push(tr_fmt!("{} cables are defined by the cable definition lines; {} wires are their cores", cables.len(), cores));
     }
     left_out.push(tr("Potentials and the panel layout of the export were not imported yet").into());
+    let mut entries = not_read.entries;
+    entries.extend(unread::missing(&project, &pages, &naming));
+    entries.extend(unread);
+    if !entries.is_empty() {
+        left_out.push(tr_fmt!("The report Import report lists what was left out, in {} entries", entries.len()));
+    }
+    left_out::keep(&mut project, SYSTEM, entries);
     Import { project, left_out }
 }
 
@@ -655,7 +679,7 @@ fn forms(text: &str) -> BTreeMap<String, (f32, f32)> {
 /// `P11` child by number and its `S99x5` function templates, read into a part. Two
 /// records of the same part number give one part. Also the cores of the cables among them
 /// ([`cores_of`]) by part number.
-fn parts(text: &str) -> (Vec<Part>, BTreeMap<String, Vec<String>>) {
+fn parts(text: &str, makers: &Manufacturers) -> (Vec<Part>, BTreeMap<String, Vec<String>>) {
     let mut out: Vec<Part> = Vec::new();
     let mut cores = BTreeMap::new();
     let mut numbers = BTreeSet::new();
@@ -671,7 +695,7 @@ fn parts(text: &str) -> (Vec<Part>, BTreeMap<String, Vec<String>>) {
             if let Some(p11) = el.child("P11") {
                 let props: BTreeMap<String, String> = p11.attributes.iter().cloned().collect();
                 let templates = function_templates_from_export(&el);
-                if let Some(part) = from_project_properties(&props, &templates) {
+                if let Some(part) = from_project_properties(&props, &templates, makers) {
                     if numbers.insert(part.number.clone()) {
                         let names = cores_of(&el);
                         if !names.is_empty() {
@@ -744,17 +768,34 @@ fn pages(text: &str) -> Pages {
                 let end = if empty { Some(at) } else { text[at..].find("</O4>").map(|i| at + i + "</O4>".len()) };
                 let Some(end) = end else {
                     out.left_out.unreadable += 1;
+                    out.left_out.entries.push(unread::page(Kind::UnreadablePage, &tag));
                     break;
                 };
                 match xml::parse(&text[start..end]) {
                     Ok(page) => out.schematic.push(page),
-                    Err(_) => out.left_out.unreadable += 1,
+                    Err(_) => {
+                        out.left_out.unreadable += 1;
+                        out.left_out.entries.push(unread::page(Kind::UnreadablePage, &tag));
+                    }
                 }
                 at = end;
             }
-            Some("3" | "21") => out.left_out.generated += 1,
-            Some("8" | "40") => out.left_out.layout += 1,
-            _ => out.left_out.other += 1,
+            kind => {
+                let kind = match kind {
+                    Some("3" | "21") => Kind::GeneratedPage,
+                    Some("8" | "40") => Kind::LayoutPage,
+                    _ => Kind::OtherPage,
+                };
+                match kind {
+                    Kind::GeneratedPage => out.left_out.generated += 1,
+                    Kind::LayoutPage => out.left_out.layout += 1,
+                    _ => out.left_out.other += 1,
+                }
+                // Of its properties only the description is of use.
+                let props = text[at..].trim_start().strip_prefix("<P11").filter(|_| !empty).and_then(|p| p.split('>').next());
+                let props = props.and_then(|p| xml::parse(&format!("<P11{}/>", p.trim_end_matches('/'))).ok());
+                out.left_out.entries.push(unread::page(kind, &Element { children: props.into_iter().collect(), ..tag }));
+            }
         }
     }
     out

@@ -34,7 +34,7 @@ pub enum EngineError {
     Missing(u64),
     /// The op cannot be applied to this project whatever it holds (a clash of ids, a place that is not there, a value of the wrong type).
     Invalid(String),
-    /// The step would bring a number that is not finite, which no file can hold: the message names its place (translated).
+    /// The step would bring a number that is not finite, which no file can hold, or one beyond its limit ([`crate::limits`]): the message names its place (translated).
     NotFinite(String),
 }
 
@@ -245,8 +245,13 @@ project_fields!(
     scripts: Vec<crate::model::scripts::Script>,
     numbering_schemes: Vec<crate::model::numbering_schemes::ItemScheme>,
     comparison_schemes: Vec<crate::model::comparison::ComparisonScheme>,
+    scheme_bundles: crate::model::workflow_bundle::SchemeBundles,
+    member_numberings: Vec<crate::model::member_numbering::MemberNumbering>,
     collected_files: Vec<Document>,
+    monitored_parts: Vec<crate::model::monitored::MonitoredPart>,
     component_classes: Vec<openecraft_parts::Shared<crate::model::macros::Macro>>,
+    macro_update_schemes: Vec<crate::model::macro_box::MacroUpdateScheme>,
+    bill_numbers: crate::model::bill_numbers::BillNumbers,
     record_kinds: BTreeMap<String, crate::model::records::RecordKind>,
     records: BTreeMap<u64, crate::model::records::Record>,
     layers: Vec<graphics::Layer>,

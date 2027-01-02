@@ -149,7 +149,7 @@ fn kind_of(a: &Args, name: &str) -> Result<&'static str, String> {
 
 /// Whether the standard `standard` has the item `key` of `kind`, a symbol also as a shipped drawing.
 fn has(prj: &Project, kind: &str, key: &str, standard: &str) -> bool {
-    prj.shelf(standard).is_some_and(|s| s.has(kind, key)) || (kind == "symbol" && openecraft_core::symbols::drawing(standard, key).is_some())
+    prj.shelf(standard).is_some_and(|s| s.has(kind, key)) || (kind == "symbol" && (openecraft_core::symbols::drawing(standard, key).is_some() || openecraft_core::symlib::held(prj, standard, key).is_some()))
 }
 
 fn standard_of(text: &str) -> Result<String, String> {
@@ -277,8 +277,8 @@ fn chosen(prj: &Project) -> Vec<Chosen> {
     let defaults = prj.property_db.symbol_schemes.values().chain(prj.property_db.functions.iter().map(|d| &d.scheme)).map(String::as_str);
     let arrangements: BTreeSet<&str> = placed.chain(defaults).filter(|r| !r.is_empty()).collect();
     let arrangements = arrangements.into_iter().filter_map(|r| props::scheme(prj, r).filter(|s| !s.builtin).map(|s| ("property_scheme", r, s.name.clone())));
-    let marking = &prj.revision_marking;
-    let single = [("check_scheme", &prj.check_settings.scheme_id), ("revision_style", &marking.style), ("revision_index_scheme", &marking.index_scheme)];
+    let (marking, used) = (&prj.revision_marking, &prj.scheme_bundles);
+    let single = [("check_scheme", &prj.check_settings.scheme_id), ("revision_style", &marking.style), ("revision_index_scheme", &marking.index_scheme), ("comparison_scheme", &used.comparison), ("import_scheme", &used.import)];
     let single = single.into_iter().filter_map(|(kind, id)| prj.key_of_id(kind, id).map(|key| (kind, id.as_str(), key)));
     arrangements
         .chain(single)
@@ -319,7 +319,7 @@ fn whole(prj: &Project, kind: &'static str, key: String) -> Drawn {
         "table" => (!tables::exists(prj, &key), serde_json::to_value(prj.library_table(&key))),
         // Without one in the standards the shipped scheme applies.
         "numbering_scheme" => (false, serde_json::to_value(item_numbers::applying(prj, &key))),
-        "property_scheme" | "check_scheme" | "revision_style" | "revision_index_scheme" => (standard.is_none(), Ok(standard.as_deref().and_then(|s| prj.shelf(s)).and_then(|s| s.item(kind, &key).ok().flatten()).unwrap_or_default())),
+        "property_scheme" | "check_scheme" | "revision_style" | "revision_index_scheme" | "comparison_scheme" | "import_scheme" => (standard.is_none(), Ok(standard.as_deref().and_then(|s| prj.shelf(s)).and_then(|s| s.item(kind, &key).ok().flatten()).unwrap_or_default())),
         _ => {
             let scheme = marking::scheme(prj, Some(&key));
             (scheme.is_none(), serde_json::to_value(scheme))
@@ -376,6 +376,8 @@ fn changes(prj: &Project, before: &Before) -> Result<Value, String> {
             "check_scheme" => tr_fmt!("The check scheme {} is the one the project uses: after this change no standard of the project would have it", b.key),
             "revision_style" => tr_fmt!("The revision style {} is the one the project uses: after this change no standard of the project would have it", b.key),
             "revision_index_scheme" => tr_fmt!("The numbering scheme of the revision index {} is the one the project uses: after this change no standard of the project would have it", b.key),
+            "comparison_scheme" => tr_fmt!("The comparison scheme {} is the one the project uses: after this change no standard of the project would have it", b.key),
+            "import_scheme" => tr_fmt!("The import scheme {} is the one the project uses: after this change no standard of the project would have it", b.key),
             _ => tr_fmt!("The labeling scheme {} is chosen for the export of the markers: after this change no standard of the project would have it", b.key),
         });
     }
@@ -465,8 +467,8 @@ fn follow(prj: &mut Project, before: &Before) -> Result<(), String> {
         prj.property_db.symbol_schemes.values_mut().for_each(to_heir);
         prj.property_db.functions.iter_mut().for_each(|d| to_heir(&mut d.scheme));
     }
-    let marking = &mut prj.revision_marking;
-    for (kind, r) in [("check_scheme", &mut prj.check_settings.scheme_id), ("revision_style", &mut marking.style), ("revision_index_scheme", &mut marking.index_scheme)] {
+    let (marking, used) = (&mut prj.revision_marking, &mut prj.scheme_bundles);
+    for (kind, r) in [("check_scheme", &mut prj.check_settings.scheme_id), ("revision_style", &mut marking.style), ("revision_index_scheme", &mut marking.index_scheme), ("comparison_scheme", &mut used.comparison), ("import_scheme", &mut used.import)] {
         if let Some(id) = heir(kind, r) {
             *r = id;
         }
@@ -622,6 +624,9 @@ fn copy(prj: &mut Project, a: &Args) -> Result<Value, String> {
         Some(from) => standard_of(from)?,
         None => prj.resolve(kind, key).map(|r| r.standard.to_string()).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No standard of the project has {} {}", kind, key)))?,
     };
+    // A symbol found by its item number goes along under its own key.
+    let own = openecraft_core::symlib::held(prj, &from, key).filter(|_| kind == "symbol").map(|u| u.key.clone());
+    let key = own.as_deref().unwrap_or(key);
     let mut item = prj.shelf(&from).map(|s| s.item(kind, key)).transpose()?.flatten().ok_or_else(|| match has(prj, kind, key, &from) {
         true => tr_fmt!("The symbol {} of the standard {} is shipped with the program: copy it into the project (copy_symbol_to_project), change the copy and copy that into the standard with as = {}", key, from, key),
         false => tr_fmt!("The standard {} has no {} {}", from, kind, key),

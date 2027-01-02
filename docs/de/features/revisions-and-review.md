@@ -52,6 +52,15 @@ anderen Grund gesperrt und werden so nie entsperrt. In der Befehlszeile und in M
 Befehl, der das Projekt ändert, den Parameter `start_revision` für dieses Ja; ohne ihn nennt die
 Ablehnung die Seiten und den Parameter.
 
+Was eine Freigabe schützt: die Seite mit allem, was sie enthält, die Eigenschaftswerte der Seite und
+ihrer Symbole und die Daten ihrer Geräte und Kabel, soweit die Seite sie zeigt (eine platzierte
+Eigenschaft, die Ader eines Drahts). Was eine Seite nur aus dem übrigen Projekt übernimmt, folgt ihm
+weiter: die Anzahl der Seiten, Querverweise, Schriftfeld, Plotrahmen und Stempel, Bibliotheken
+und Normen, der Schaltschrankaufbau und Auswertungen. Für einen unveränderten Stand behalten Sie das
+bei der Freigabe exportierte PDF. Zwei Befehle setzen ein neues Projekt an die Stelle des offenen,
+auch seiner freigegebenen Seiten, und lassen sich rückgängig machen: `generate_from_specification`
+und `generate_meter_cabinet`.
+
 ## Programme und KI-Agenten
 
 Freigaben und sicherheitsrelevante Abnahmen bleiben einer Person vorbehalten. Ein Skript, ein Plugin oder ein KI-Agent
@@ -140,6 +149,14 @@ Ein Projekt kann eigene Vergleichsschemata halten, als Bibliothekselemente, die 
 enthalten kann: `set_comparison_scheme` legt je Objektart die Zuordnungsschlüssel (Formate, der
 Reihe nach versucht) und die verglichenen Eigenschaften fest oder entfernt ein Schema;
 `list_comparison_schemes` listet die, die `scheme` nennen kann.
+
+Ein *Ablaufpaket* nennt je Art ein Schema: ein Prüfschema, ein Vergleichsschema, ein Importschema, ein
+Beschriftungsschema, einen Revisionsstil und ein Nummernschema des Revisionsindex. Es zu verwenden setzt alle in einem
+Rückgängig-Schritt, zum Beispiel für die Übergabe an einen Lieferanten; eine nicht genannte Art behält ihr Schema, und
+fehlt ein Schema, ändert sich nichts. Pakete werden unter *Stammdaten › Schemata* oder mit `set_workflow_bundle`,
+`use_workflow_bundle` und `list_workflow_bundles` angelegt und verwendet. Ein anderes Projekt wird dann nach dem Schema des
+Pakets verglichen und eine Geräteliste damit importiert, solange Sie kein anderes wählen. Ein Paket aus einer
+Firmenbibliothek bringt die Schemata mit, die es nennt.
 
 Im Vergleich wählt *Objekte zuordnen nach* zwischen der ID und einem Vergleichsschema. Mit einem Schema sagt das
 Fenster auch, wie viele Objekte jeder Art zugeordnet sind, und listet die, deren Schlüssel nicht eindeutig ist.

@@ -28,6 +28,8 @@ pub(crate) use openecraft_panes::app::*;
 mod arrange_ui;
 mod assistant_ui;
 mod backstage;
+mod cable_numbering_ui;
+mod cablegen_ui;
 mod cables_ui;
 mod cable_rename;
 mod replace_symbol;
@@ -52,6 +54,7 @@ mod find_ui;
 mod help_pane;
 mod insert_center_ui;
 mod layout_panes;
+mod layout_views;
 mod navigator;
 mod maintenance_ui;
 mod collected_files_ui;
@@ -70,6 +73,7 @@ mod wires_ui;
 mod compare_ui;
 mod import_preview_ui;
 mod library_items_ui;
+mod schemes_ui;
 mod standards_ui;
 mod replay_ui;
 mod library_sync_ui;
@@ -80,6 +84,7 @@ mod buildings_ui;
 mod harness_ui;
 mod integration_ui;
 mod languages_ui;
+mod machining_ui;
 mod config_ui;
 mod templates_ui;
 mod transfer_ui;
@@ -149,10 +154,14 @@ pub struct App {
     docks: HashMap<Workspace, egui_tiles::Tree<Pane>>,
     /// Panes shown as windows (tools, pane menu › Float).
     floating: Vec<Pane>,
+    /// The panes shown when the frame began to draw (`open_requests`).
+    panes_before: Vec<Pane>,
     /// The floating pane to bring to the front.
     raise: Option<Pane>,
     /// The pane hidden to an edge shown over the dock (`edge_tabs_ui`).
     peek: crate::dock::Peek,
+    /// Side-panel visibility state (manual toggles and document-driven auto-hiding).
+    side_panels: crate::dock::SidePanels,
     /// The dock without the edge tabs, where a hidden pane shows.
     dock_rect: egui::Rect,
     /// The window of panes to bring to the front.
@@ -192,12 +201,19 @@ pub struct App {
     plc_pane: openecraft_panes::app::plc_pane::PlcPane,
     /// The Strips / plugs pane (roadmap 2.41 PR 6).
     strips_pane: openecraft_panes::app::strips_pane::StripsPane,
+    harnesses_pane: openecraft_panes::app::harnesses_pane::HarnessesPane,
     /// The Unplaced pane (roadmap 2.41 PR 7), whose rows the insert center lists too.
     unplaced_pane: openecraft_panes::app::unplaced_pane::UnplacedPane,
     report_filter: String,
     /// Rename device dialog: old tag and the tag entered.
     rename_device: Option<(String, String)>,
+    /// The dialog for new devices without a symbol.
+    new_device: Option<openecraft_panes::app::drawing_ui::NewDevice>,
     rename_cable: Option<cable_rename::Draft>,
+    /// The Generate cables dialog.
+    cable_gen: cablegen_ui::CableGen,
+    /// The Number cables dialog.
+    cable_numbering: cable_numbering_ui::CableNumbering,
     /// The picker of Replace symbol, while it is open.
     replace_symbol: Option<replace_symbol::Picker>,
     /// The pane Bulk replace symbols.
@@ -221,7 +237,14 @@ pub struct App {
     master_data: Option<(std::path::PathBuf, std::sync::Arc<std::sync::Mutex<openecraft_edz::master_data::MasterData>>)>,
     /// Active work area (name); empty = the whole project.
     work_area: String,
-    structure_ui: structure_ui::StructureUi,
+    /// The working section the page list of the project shown is limited to, evaluated.
+    page_filter: page_filter_ui::PageFilter,
+    /// The page list of the project shown: its cells and the one typed into.
+    page_list: page_list_ui::PageListUi,
+    /// The small pictures of the pages of the project shown.
+    page_preview: Box<openecraft_panes::app::page_preview_ui::PagePreviewUi>,
+    /// The Structure pane of each project window.
+    structure_ui: HashMap<u32, structure_ui::StructureUi>,
     properties_ui: properties_ui::PropertiesUi,
     projects_ui: projects_ui::ProjectsUi,
     pages_ui: pages_ui::PagesUi,
@@ -248,6 +271,8 @@ pub struct App {
     layouts: Vec<crate::workspaces::Layout>,
     /// Name of the workspace being saved (the window is open while it is set).
     layout_name: Option<String>,
+    /// The name typed for the view of the 3D view to save.
+    view_name: String,
     /// Description typed for the workspace being saved.
     layout_description: String,
     /// View › Workspaces › Manage workspaces, while open.
@@ -326,8 +351,8 @@ pub struct App {
     stopped_reopen: Option<(String, bool)>,
     /// Frame time and frames per second for the title bar.
     frame_stats: crate::frame_stats::FrameStats,
-    /// Export whose parameters are being entered: exporter, language, text per parameter.
-    export_form: Option<(openecraft_api::Exporter, Option<String>, Vec<String>)>,
+    /// Export whose parameters are being entered.
+    export_form: Option<openecraft_panes::app::export_profile_ui::ExportForm>,
     /// The file of another program whose import is being set up.
     import_form: Option<ImportForm>,
     /// Binding whose new shortcut is being recorded.
@@ -365,7 +390,10 @@ pub struct App {
     inspection_ui: inspection_ui::InspectionUi,
     singleline_ui: singleline_ui::SingleLineUi,
     languages_ui: languages_ui::LanguagesUi,
+    machining_ui: machining_ui::MachiningUi,
     tables_ui: tables_ui::TablesUi,
+    bill_ui: openecraft_panes::app::bill_ui::BillUi,
+    monitored_ui: openecraft_panes::app::monitored_ui::MonitoredUi,
     config_ui: config_ui::ConfigUi,
     templates_ui: templates_ui::TemplatesUi,
     wizard_ui: wizard_ui::WizardUi,
@@ -375,12 +403,18 @@ pub struct App {
     /// The pages marked in the page list with the current one.
     page_marks: navigator::PageMarks,
     /// The pages copied in the page list (Ctrl+C there).
-    page_clip: Option<transfer_ui::PageClip>,
+    page_clip: Option<Box<transfer_ui::PageClip>>,
+    /// The dialog that adapts the copied pages while they are pasted, and the project it is asked in.
+    adapt_pages: Option<(u32, Box<openecraft_panes::app::adapt_ui::AdaptPages>)>,
+    /// The window that copies pages between two projects.
+    copy_between: Option<Box<openecraft_panes::app::copy_between_ui::CopyBetween>>,
     /// Section whose properties are shown.
     section_props: Option<u64>,
     message: Option<(Message, f64)>,
     /// The messages of this session (status bar › messages).
     messages: Vec<Message>,
+    /// The same with their times, for the *Session log* pane.
+    session_log: openecraft_panes::app::session_log_ui::SessionLog,
     title: String,
     /// Language the texts kept between frames were made in.
     shown_lang: openecraft_i18n::Lang,
@@ -407,6 +441,7 @@ pub struct App {
     /// The conflicts of the replay of the operation journal (plan 3.26).
     replay_ui: replay_ui::ReplayUi,
     library_items: library_items_ui::LibraryItemsUi,
+    schemes_ui: schemes_ui::SchemesUi,
     standards_ui: standards_ui::StandardsUi,
     library_sync: library_sync_ui::LibrarySyncUi,
     /// Those of the other open projects with something to answer, by their numbers.
@@ -529,6 +564,7 @@ impl App {
             match d {
                 Deferred::Cmd(cmd) => self.run(ctx, cmd),
                 Deferred::Focus(tag, three_d) => self.focus_device(&tag, three_d),
+                Deferred::FocusItem(enclosure, id, three_d) => self.show_layout_item(enclosure, id, three_d),
                 Deferred::Goto(page, id) => self.goto(page, id),
                 Deferred::GotoPage(page, id, opened) => self.show_page(page, id, opened),
                 Deferred::SecondPage(place, page) => {
@@ -622,7 +658,7 @@ impl App {
             server_url = openecraft_ui::io::site_or_stored(server_url, stored::get(storage, "parts_server_url"), &default_parts);
             eplan_url = stored::get(storage, "eplan_portal_url");
             server_kind = stored::get(storage, "parts_server_kind");
-            macro_lib = stored::get_as(storage, "macros", |text| openecraft_core::macros::MacroLibrary::from_json(text).ok());
+            macro_lib = stored::macros(storage);
             stored_templates = stored::get_as(storage, templates_ui::STORAGE_KEY, |text| serde_json::from_str(text).ok()).unwrap_or_default();
             recent_templates = stored::get(storage, crate::recent::TEMPLATES_KEY).unwrap_or_default();
             if let Some(db) = stored::get_as(storage, "project_database", |text| openecraft_core::projects::Database::from_json(text).ok()) {
@@ -739,8 +775,10 @@ impl App {
             dock,
             docks,
             floating: Vec::new(),
+            panes_before: Vec::new(),
             raise: None,
             peek: crate::dock::Peek::default(),
+            side_panels: crate::dock::SidePanels::default(),
             dock_rect: egui::Rect::NOTHING,
             raise_window: None,
             cross: cross_select_ui::CrossState::default(),
@@ -760,10 +798,14 @@ impl App {
             cables_pane: Default::default(),
             plc_pane: Default::default(),
             strips_pane: Default::default(),
+            harnesses_pane: Default::default(),
             unplaced_pane: Default::default(),
             report_filter: String::new(),
             rename_device: None,
+            new_device: None,
             rename_cable: None,
+            cable_gen: Default::default(),
+            cable_numbering: Default::default(),
             replace_symbol: None,
             bulk_replace: Default::default(),
             format: None,
@@ -775,6 +817,9 @@ impl App {
             parts_import: None,
             master_data: master_data.filter(|_| openecraft_ui::io::has_file_system()).map(|d| (std::path::PathBuf::from(&d), std::sync::Arc::new(std::sync::Mutex::new(openecraft_edz::master_data::MasterData::new(d))))),
             work_area: String::new(),
+            page_filter: page_filter_ui::PageFilter::new(shell.page_filter.clone()),
+            page_list: Default::default(),
+            page_preview: Default::default(),
             structure_ui: Default::default(),
             properties_ui: Default::default(),
             projects_ui,
@@ -796,6 +841,7 @@ impl App {
             show_shortcuts: false,
             layouts,
             layout_name: None,
+            view_name: String::new(),
             layout_description: String::new(),
             manage_layouts: None,
             discard: Default::default(),
@@ -864,7 +910,10 @@ impl App {
             inspection_ui: Default::default(),
             singleline_ui: Default::default(),
             languages_ui: Default::default(),
+            machining_ui: Default::default(),
             tables_ui: Default::default(),
+            bill_ui: Default::default(),
+            monitored_ui: Default::default(),
             config_ui: Default::default(),
             templates_ui: templates_ui::TemplatesUi { recent: recent_templates, ..templates_ui::TemplatesUi::new(stored_templates) },
             wizard_ui: Default::default(),
@@ -872,9 +921,12 @@ impl App {
             page_props: None,
             page_marks: Default::default(),
             page_clip: None,
+            adapt_pages: None,
+            copy_between: None,
             section_props: None,
             message: None,
             messages: Vec::new(),
+            session_log: Default::default(),
             title: String::new(),
             shown_lang: openecraft_i18n::lang(),
             remote,
@@ -892,6 +944,7 @@ impl App {
             replay_ui: Default::default(),
             library_items: Default::default(),
             standards_ui: Default::default(),
+            schemes_ui: Default::default(),
             library_sync: Default::default(),
             library_syncs: Default::default(),
             library_reads: Default::default(),
@@ -1422,11 +1475,13 @@ impl App {
 
     /// The rows of the panes that show views of the project, before they are drawn.
     fn update_panes(&mut self, ctx: &egui::Context) {
+        self.page_filter.follow(&self.session, ctx);
         self.devices_pane.update(ctx, &mut self.session, &self.plugins, &self.shell.pane_views, &self.work_area);
         self.connections_pane.update(&mut self.session, &self.plugins, &self.shell.pane_views);
         self.cables_pane.update(&mut self.session, &self.plugins, &self.shell.pane_views);
         self.plc_pane.update(&mut self.session, &self.plugins, &self.shell.pane_views);
         self.strips_pane.update(&mut self.session, &self.plugins, &self.shell.pane_views);
+        self.harnesses_pane.update(&mut self.session, &self.plugins, &self.shell.pane_views);
         self.unplaced_pane.update(&mut self.session, &self.plugins, &self.shell.pane_views, &self.parts_db);
         self.check_ui.update(&mut self.session, &self.plugins, &self.shell.pane_views);
         self.review_ui.update(&mut self.session, &self.plugins, &self.shell.pane_views);
@@ -1478,6 +1533,7 @@ impl App {
     /// [`App::post`] at the time `time` of the input (0 before the first frame).
     fn post_at(&mut self, time: f64, msg: Message) {
         self.failures += u64::from(msg.level == crate::style::Level::Error);
+        self.session_log.add(openecraft_ui::io::unix_millis(), &msg);
         self.messages.push(msg.clone());
         if self.messages.len() > 50 {
             self.messages.remove(0);
@@ -1720,14 +1776,22 @@ impl App {
     fn leave_project_state(&mut self) {
         self.drop_waiting();
         self.rename_cable = None;
+        self.monitored_ui = Default::default();
         self.replace_symbol = None;
         self.forms_ui.forget_typed(self.current);
         self.report_designer_ui.forget_project(self.current);
         self.config_ui.configurations = Default::default();
         self.assistant.programs.forget_project(self.current);
         self.working_sections_ui.forget_project(self.current);
+        self.page_filter.forget();
+        self.page_list = Default::default();
+        *self.page_preview = Default::default();
+        self.structure_ui.remove(&self.current);
+        self.bill_ui.forget_project(self.current);
         self.review_ui.forget_project();
         self.languages_ui.forget_project();
+        self.properties_ui.shared = Default::default();
+        self.machining_ui.forget_project();
         self.close_format(self.current);
         self.views_reset();
         self.find_ui.clear_results();
@@ -1756,6 +1820,7 @@ impl App {
         openecraft_ui::row_menu::close_all();
         self.drop_waiting();
         self.rename_cable = None;
+        self.monitored_ui = Default::default();
         self.replace_symbol = None;
         self.bulk_replace = Default::default();
         self.forms_ui.forget_typed(self.current);
@@ -1763,8 +1828,17 @@ impl App {
         self.config_ui.configurations = Default::default();
         self.assistant.programs.forget_project(self.current);
         self.working_sections_ui.forget_project(self.current);
+        self.page_filter.forget();
+        self.page_list = Default::default();
+        *self.page_preview = Default::default();
+        self.adapt_pages.take_if(|(project, _)| *project == self.current);
+        self.copy_between.take_if(|c| c.uses(self.current));
+        self.structure_ui.remove(&self.current);
+        self.bill_ui.forget_project(self.current);
         self.review_ui.forget_project();
         self.languages_ui.forget_project();
+        self.properties_ui.shared = Default::default();
+        self.machining_ui.forget_project();
         self.close_format(self.current);
         self.views_reset();
         // The server, the vault and the reconnect offer belong to the main project.
@@ -1798,6 +1872,7 @@ impl App {
         let same = file_name.is_some() && self.session.file_name == file_name && self.session.prj.info.id == prj.info.id;
         if !same {
             self.projects.replaced(self.current);
+            self.eng.update_scheme.clear();
         }
         self.take_project(fs, read_only, prj, file_name);
         self.compare_ui.project_replaced(same);
@@ -2123,7 +2198,11 @@ impl App {
                 self.show_pane(self.page_pane_id());
             }
             // The callers have no frame context: the refusal goes to the message log.
-            Err(text) => self.messages.push(Message { text, detail: String::new(), level: crate::style::Level::Error }),
+            Err(text) => {
+                let msg = Message { text, detail: String::new(), level: crate::style::Level::Error };
+                self.session_log.add(openecraft_ui::io::unix_millis(), &msg);
+                self.messages.push(msg);
+            }
         }
     }
 
@@ -2213,6 +2292,9 @@ impl App {
         crate::dock::show(&mut self.dock, pane);
         if pane.is_document() {
             self.active_doc = pane;
+            self.side_panels.sync(&mut self.dock, &self.shell.panel_auto_hide);
+        } else {
+            self.side_panels.reveal_pane(&mut self.dock, pane);
         }
         self.active_pane = Some(pane);
     }
@@ -2226,6 +2308,15 @@ impl App {
         if self.in_dock {
             self.deferred.push(Deferred::Focus(tag.to_string(), three_d));
         } else if self.panel_ui.focus_device(&self.session.prj, tag, three_d) {
+            self.bring_layout_view();
+        }
+    }
+
+    /// Shows the item `id` of an enclosure in the panel layout, `three_d`: in the 3D view.
+    pub(super) fn show_layout_item(&mut self, enclosure: usize, id: u64, three_d: bool) {
+        if self.in_dock {
+            self.deferred.push(Deferred::FocusItem(enclosure, id, three_d));
+        } else if self.panel_ui.show_item(&self.session.prj, enclosure, id, three_d) {
             self.bring_layout_view();
         }
     }
@@ -2253,6 +2344,7 @@ impl App {
     }
 
     fn swap_workspace(&mut self, w: Workspace) {
+        self.side_panels.restore(&mut self.dock);
         let tree = self.docks.remove(&w).unwrap_or_else(|| crate::dock::default_tree_for(w));
         let old = std::mem::replace(&mut self.dock, tree);
         self.docks.insert(self.workspace, old);
@@ -2273,6 +2365,8 @@ impl App {
     /// Puts the panes of the current workspace back at their default places and closes
     /// its floating panes.
     pub(super) fn reset_layout(&mut self) {
+        self.side_panels.restore(&mut self.dock);
+        self.shell.panel_auto_hide = crate::dock::PanelAutoHide::default();
         let mut side = self.take_side();
         // The windows of the projects stay open: closing one closes its project.
         let projects = side.windows.take_projects();
@@ -2305,20 +2399,28 @@ impl App {
     }
 
     /// Tool windows asked for by a flag of the tools (`open = true`) become panes; a
-    /// flag follows whether its pane is shown.
-    fn open_requests(&mut self, before: bool) {
+    /// flag follows whether its pane is shown. Before the panes are drawn (`before`) the ones asked for open; after
+    /// that a flag set by a pane that was drawn stays for the next frame. Whether one does.
+    fn open_requests(&mut self, before: bool) -> bool {
         if std::mem::take(&mut self.replay_ui.close) {
             self.close_pane(Pane::Tool(ToolPane::ReplayConflicts));
         }
         let shown: Vec<Pane> = crate::dock::panes(&self.dock).into_iter().chain(self.floating.iter().copied()).chain(self.shell.windows.panes()).chain(self.shell.hidden.panes()).collect();
+        let was = std::mem::take(&mut self.panes_before);
         let mut show = Vec::new();
+        let mut asked = false;
         for (flag, pane) in self.request_flags() {
             let is = shown.contains(&pane);
             if before && *flag && !is {
                 show.push(pane);
+            } else if *flag && !is && !was.contains(&pane) {
+                asked = true;
             } else {
                 *flag = is;
             }
+        }
+        if before {
+            self.panes_before = shown.into_iter().chain(show.iter().copied()).collect();
         }
         for p in show {
             self.show_pane(p);
@@ -2335,6 +2437,7 @@ impl App {
                 self.settings.open_at(node);
             }
         }
+        asked
     }
 
     /// The flags of the tools with the pane each opens.
@@ -2392,6 +2495,7 @@ impl App {
             (&mut self.harness_ui.open, Pane::Tool(T::Harnesses)),
             (&mut self.field_ui.open, Pane::Tool(T::FieldWiring)),
             (&mut self.buildings_ui.open, Pane::Tool(T::Buildings)),
+            (&mut self.machining_ui.open, Pane::Tool(T::Machining)),
             (&mut self.plugs_ui.open, Pane::Tool(T::Plugs)),
             (&mut self.plc_ui.open, Pane::Tool(T::PlcHardware)),
             (&mut self.integration_ui.open, Pane::Tool(T::Integration)),
@@ -2408,9 +2512,10 @@ impl App {
             (&mut self.replay_ui.open, Pane::Tool(T::ReplayConflicts)),
             (&mut self.library_items.open, Pane::Tool(T::LibraryItems)),
             (&mut self.standards_ui.open, Pane::Tool(T::Standards)),
+            (&mut self.schemes_ui.open, Pane::Tool(T::Schemes)),
             (&mut self.requests_ui.open, Pane::Tool(T::ChangeRequests)),
+            (&mut self.session_log.open, Pane::Tool(T::SessionLog)),
             (&mut self.branches_ui.open, Pane::Tool(T::Branches)),
-            (&mut self.structure_ui.open, Pane::Tool(T::Structure)),
             (&mut self.properties_ui.open, Pane::Tool(T::PropertyDatabase)),
             (&mut self.projects_ui.open, Pane::Tool(T::Projects)),
             (&mut self.parts_ui.open, Pane::Tool(T::Parts)),
@@ -2677,7 +2782,9 @@ impl eframe::App for App {
         self.resize_edges(&ctx);
         self.forms_typed_left(&ctx);
         self.run_deferred(&ctx);
-        self.open_requests(false);
+        if self.open_requests(false) {
+            ctx.request_repaint();
+        }
         self.layout_requests(&ctx, &idx);
         self.run_delete_request(&ctx);
         self.cross_select_frame();
@@ -2763,7 +2870,7 @@ impl eframe::App for App {
         stored::set(storage, "eplan_portal_url", &self.parts_ui.server.url_of(PortalKind::Eplan));
         stored::set(storage, "parts_server_kind", &self.parts_ui.server.kind);
         if self.shutdown.is_none() {
-            storage.set_string("macros", self.macro_lib.to_json());
+            stored::set_macros(storage, &self.macro_lib);
         }
         storage.set_string("project_database", self.projects_ui.db.to_json());
         stored::set(storage, templates_ui::STORAGE_KEY, &self.templates_ui.stored);

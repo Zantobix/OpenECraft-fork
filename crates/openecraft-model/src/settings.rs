@@ -6,9 +6,9 @@
 //! [`install`] here, never a field of the project.
 
 use crate::model::properties::{PropDef, Values};
-use crate::model::Project;
+use crate::model::{DimEnd, Project};
 use crate::properties::{self, Object, Origin};
-use openecraft_i18n::{tr_const, tr_fmt};
+use openecraft_i18n::{tr, tr_const, tr_fmt};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -50,6 +50,13 @@ pub const PLC_SYMBOLIC_AUTOMATIC: &str = "project.plc_symbolic_automatic";
 
 /// A PLC point whose target tracking finds nothing, or that skips it, is determined its address (E-10-038).
 pub const PLC_SYMBOLIC_FALLBACK: &str = "project.plc_symbolic_fallback";
+
+/// Target tracking of a PLC point takes the first device it finds; without it an input passes by actuators and an
+/// output by sensors (F10.9, E-10-092).
+pub const PLC_TARGETS_ALIKE: &str = "project.plc_targets_alike";
+
+/// The address scheme (`Scheme::key`) a new PLC station gets; none: that of Siemens (F10.9).
+pub const PLC_SCHEME: &str = "project.plc_scheme";
 
 /// Environment variable naming the settings file of the company level.
 pub const COMPANY_VAR: &str = "OPENECRAFT_COMPANY_SETTINGS";
@@ -348,6 +355,60 @@ pub const PIN_LABEL_OFFSET_X: &str = "project.pin_label_offset_x";
 pub const PIN_LABEL_OFFSET_Y: &str = "project.pin_label_offset_y";
 const PIN_LABEL_OFFSET_RANGE: (f32, f32) = (-50.0, 50.0);
 
+/// Which path function text a function without one of its own takes, a key of `text::PathSearch`; none: the first in its column.
+pub const PATH_TEXT: &str = "project.path_text";
+/// The same for auxiliary functions, terminals, plug pins and PLC connection points; none: [`PATH_TEXT`].
+pub const PATH_TEXT_CONTACTS: &str = "project.path_text_contacts";
+pub const PATH_TEXT_TERMINALS: &str = "project.path_text_terminals";
+pub const PATH_TEXT_PLUGS: &str = "project.path_text_plugs";
+pub const PATH_TEXT_PLC: &str = "project.path_text_plc";
+
+/// What the bill of materials has of a harness, a key of [`HarnessMaterial`]; none: its part if it has one, else its material.
+pub const HARNESS_MATERIAL: &str = "project.harness_material";
+
+/// What the bill of materials has of a harness ([`HARNESS_MATERIAL`], roadmap 2.42).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum HarnessMaterial {
+    /// Its part; the material of one without a part.
+    #[default]
+    Part,
+    /// The material, whether it has a part or not.
+    Material,
+    Both,
+}
+
+impl HarnessMaterial {
+    pub const ALL: [HarnessMaterial; 3] = [HarnessMaterial::Part, HarnessMaterial::Material, HarnessMaterial::Both];
+
+    pub const fn key(self) -> &'static str {
+        match self {
+            HarnessMaterial::Part => "part",
+            HarnessMaterial::Material => "material",
+            HarnessMaterial::Both => "both",
+        }
+    }
+
+    pub const KEYS: [&'static str; Self::ALL.len()] = openecraft_base::enum_keys!(Self);
+
+    pub fn title(self) -> &'static str {
+        match self {
+            HarnessMaterial::Part => tr("Its part, without one its material"),
+            HarnessMaterial::Material => tr("Its material"),
+            HarnessMaterial::Both => tr("Its part and its material"),
+        }
+    }
+}
+
+/// What the line of a new dimension ends with, a key of [`DimEnd`]; none: a filled arrow.
+pub const DIMENSION_ENDS: &str = "project.dimension_ends";
+/// The decimal places of a new dimension; none: two in inches, else whole numbers.
+pub const DIMENSION_DECIMALS: &str = "project.dimension_decimals";
+const DIMENSION_DECIMALS_RANGE: (i64, i64) = (0, 4);
+/// The distance between the lines of a baseline chain of dimensions, mm on the page; none:
+/// [`BASELINE_SPACING`](crate::graphics::BASELINE_SPACING).
+pub const DIMENSION_SPACING: &str = "project.dimension_spacing";
+pub const DIMENSION_SPACING_RANGE: (f32, f32) = (1.0, 100.0);
+
 /// The highest level of detail of a planning object (roadmap 2.28): the check `preplanning`
 /// reports one above it; none: [`MAX_PLANNING_LEVEL_DEFAULT`].
 pub const MAX_PLANNING_LEVEL: &str = "project.max_planning_level";
@@ -385,10 +446,12 @@ pub const HIGHLIGHT_COLOR: &str = "project.highlight_color";
 pub const NEW_OBJECT_COLOR: &str = "project.new_object_color";
 /// The 3D view shows no axis triad in its corner.
 pub const HIDE_AXIS_TRIAD: &str = "project.hide_axis_triad";
+/// The connection symbol tools begin with the dot instead of the symbol that shows the targets (roadmap F06.9).
+pub const JUNCTIONS_AS_DOTS: &str = "project.junctions_as_dots";
 
 /// The settings of the 2D and 3D environment of the user (roadmap F27B.9, E-27-443 and
 /// E-27-447), in the order the settings dialog shows them.
-pub const ENVIRONMENT: [&str; 7] = [HANDLE_SIZE, KEY_POINT_RADIUS, KEY_POINT_TIME, SELECTION_COLOR, HIGHLIGHT_COLOR, NEW_OBJECT_COLOR, HIDE_AXIS_TRIAD];
+pub const ENVIRONMENT: [&str; 8] = [HANDLE_SIZE, KEY_POINT_RADIUS, KEY_POINT_TIME, SELECTION_COLOR, HIGHLIGHT_COLOR, NEW_OBJECT_COLOR, HIDE_AXIS_TRIAD, JUNCTIONS_AS_DOTS];
 
 /// The colours of the environment.
 pub const COLORS: [&str; 3] = [SELECTION_COLOR, HIGHLIGHT_COLOR, NEW_OBJECT_COLOR];
@@ -417,6 +480,11 @@ pub fn key_point_time() -> f64 {
 /// The colour of the levels of this computer for `key` (one of [`COLORS`]), if one is set.
 pub fn color(key: &str) -> Option<[u8; 3]> {
     outer(key).and_then(|(v, _)| parse_color(&v))
+}
+
+/// Whether new connection symbols are drawn as a dot ([`JUNCTIONS_AS_DOTS`]).
+pub fn junctions_as_dots() -> bool {
+    outer(JUNCTIONS_AS_DOTS).is_some_and(|(v, _)| v == "true")
 }
 
 /// Whether the 3D view shows its axis triad ([`HIDE_AXIS_TRIAD`]).
@@ -530,6 +598,7 @@ pub fn range(key: &str) -> Option<(i64, i64)> {
         UNDO_STEPS => Some(UNDO_STEPS_RANGE),
         RECENT_PROJECTS => Some(RECENT_PROJECTS_RANGE),
         MAX_PLANNING_LEVEL => Some(MAX_PLANNING_LEVEL_RANGE),
+        DIMENSION_DECIMALS => Some(DIMENSION_DECIMALS_RANGE),
         HANDLE_SIZE => Some(HANDLE_SIZE_RANGE),
         KEY_POINT_RADIUS => Some(KEY_POINT_RADIUS_RANGE),
         KEY_POINT_TIME => Some(KEY_POINT_TIME_RANGE),
@@ -546,6 +615,7 @@ pub fn check_range(key: &str, value: &str) -> Result<(), String> {
     let lengths = match key {
         MIN_TEXT_HEIGHT | MIN_TEXT_HEIGHT_FLOOR | TEXT_CLEARANCE => Some(TEXT_LIMIT_RANGE),
         PIN_LABEL_OFFSET_X | PIN_LABEL_OFFSET_Y => Some(PIN_LABEL_OFFSET_RANGE),
+        DIMENSION_SPACING => Some(DIMENSION_SPACING_RANGE),
         _ => None,
     };
     if let Some((least, most)) = lengths {
@@ -647,6 +717,30 @@ pub fn pin_label_placing(prj: &Project, page_i: usize) -> PinLabelPlacing {
         _ => None,
     };
     PinLabelPlacing { right, offset: [mm("page.pin_label_offset_x", PIN_LABEL_OFFSET_X), mm("page.pin_label_offset_y", PIN_LABEL_OFFSET_Y)] }
+}
+
+/// What the line of a new dimension ends with ([`DIMENSION_ENDS`]).
+pub fn dimension_end(prj: &Project) -> DimEnd {
+    let key = resolve(prj, DIMENSION_ENDS).0;
+    DimEnd::ALL.into_iter().find(|e| e.key() == key.trim()).unwrap_or_default()
+}
+
+/// What the bill of materials has of a harness ([`HARNESS_MATERIAL`]).
+pub fn harness_material(prj: &Project) -> HarnessMaterial {
+    let key = resolve(prj, HARNESS_MATERIAL).0;
+    HarnessMaterial::ALL.into_iter().find(|m| m.key() == key.trim()).unwrap_or_default()
+}
+
+/// The decimal places set for new dimensions ([`DIMENSION_DECIMALS`]), none without a setting.
+pub fn dimension_decimals(prj: &Project) -> Option<u8> {
+    let (least, most) = DIMENSION_DECIMALS_RANGE;
+    resolve(prj, DIMENSION_DECIMALS).0.trim().parse::<i64>().ok().map(|n| n.clamp(least, most) as u8)
+}
+
+/// The distance between the lines of a baseline chain ([`DIMENSION_SPACING`]), mm; `default` without a setting.
+pub fn dimension_spacing(prj: &Project, default: f32) -> f32 {
+    let (least, most) = DIMENSION_SPACING_RANGE;
+    resolve(prj, DIMENSION_SPACING).0.trim().parse::<f32>().ok().filter(|n| n.is_finite()).map_or(default, |n| n.clamp(least, most))
 }
 
 /// The highest level of detail of a planning object ([`MAX_PLANNING_LEVEL`]).

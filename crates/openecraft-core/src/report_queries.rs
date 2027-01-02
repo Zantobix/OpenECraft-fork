@@ -10,6 +10,7 @@ use crate::analysis::Analysis;
 use crate::ext::{Report, Slice};
 use crate::index::{DeviceEntry, Index, Loc};
 use crate::model::forms::Forms;
+use crate::model::macros::Macro;
 use crate::model::project_template::TemplateDefinition;
 use crate::model::standards::Standards;
 use crate::model::graphics::{DefaultLayers, Layer};
@@ -41,8 +42,8 @@ pub enum Area {
     Pages,
     /// The project without its pages and sections, without what only presents it (info, the forms but
     /// the plot frames and the default frame, General's and those of the standards, report blocks, revisions, review, baselines, workflow,
-    /// templates, layers, subprojects, imported sources, check settings but the values a rescue copy lost) and without the counter of new
-    /// ids: [`Reader::view`] gives these empty, but for the currency of the part prices. The plot frames stay: they place the cross references.
+    /// templates, the macros kept, layers, subprojects, imported sources, check settings but the values a rescue copy lost) and without the counter of new
+    /// ids: [`Reader::view`] gives these empty, but for the currency of the part prices, the rules of the path function texts and what the bill of materials has of a harness. The plot frames stay: they place the cross references.
     Rest,
     /// `Analysis::netlist`.
     Netlist,
@@ -74,6 +75,8 @@ pub enum Area {
     OpenWires,
     /// `Analysis::duct_fill`: the fill levels of the cable ducts.
     DuctFill,
+    /// What importers kept of their files (`Project::import_sources`), not part of [`Area::Rest`].
+    Sources,
     /// `Analysis::issues`: what the checks found, for a report. The host sets it after the analysis was built, so it
     /// is compared each time a report that declares it is asked for.
     Issues,
@@ -88,6 +91,8 @@ pub enum Area {
     PagesRead,
     /// [`Area::Index`] for such a report: which functions a device has, in their order, without where they are drawn.
     IndexRead,
+    /// The macros with parameters the project keeps (`Project::component_classes`), not part of [`Area::Rest`].
+    Macros,
 }
 
 /// The pages, the sections and the page types, one input.
@@ -101,14 +106,19 @@ fn rest(prj: &Project) -> Project {
     r.scripts.clear();
     r.numbering_schemes.clear();
     r.comparison_schemes.clear();
+    r.member_numberings.clear();
     r.collected_files.clear();
+    r.scheme_bundles = Default::default();
     r.component_classes.clear();
+    r.macro_update_schemes.clear();
     r.info = Default::default();
     keep_currency(&mut r, prj);
+    keep_path_text_rules(&mut r, prj);
+    keep_harness_material(&mut r, prj);
     // The frames give the columns of a cross reference (`frame::reference`).
     r.forms = crate::model::forms::Forms { frames: std::mem::take(&mut r.forms.frames), default_frame: std::mem::take(&mut r.forms.default_frame), ..Default::default() };
     // The standards hold items of the kinds left out here too.
-    r.standards.forget(&["title_block", "report_form", "report_scheme", "report_definition", "numbering_scheme", "comparison_scheme", "check_scheme", "revision_style", "revision_index_scheme", "component_class"]);
+    r.standards.forget(&["title_block", "report_form", "report_scheme", "report_definition", "numbering_scheme", "comparison_scheme", "workflow_bundle", "check_scheme", "revision_style", "revision_index_scheme", "component_class", "macro_update_scheme", "member_numbering"]);
     r.report_blocks.clear();
     r.revisions.clear();
     r.review = Default::default();
@@ -132,6 +142,24 @@ fn keep_currency(view: &mut Project, prj: &Project) {
     let currency = crate::parts::currency(prj);
     if !currency.is_empty() {
         view.info.properties.insert(crate::settings::PART_CURRENCY.into(), currency);
+    }
+}
+
+/// Gives `view` which path function text the functions of `prj` take ([`crate::text::path_text_of`]): a view without it
+/// would show the first of the column.
+fn keep_path_text_rules(view: &mut Project, prj: &Project) {
+    use crate::settings::{PATH_TEXT, PATH_TEXT_CONTACTS, PATH_TEXT_PLC, PATH_TEXT_PLUGS, PATH_TEXT_TERMINALS};
+    for key in [PATH_TEXT, PATH_TEXT_CONTACTS, PATH_TEXT_TERMINALS, PATH_TEXT_PLUGS, PATH_TEXT_PLC] {
+        if let Some(rule) = prj.info.properties.get(key) {
+            view.info.properties.insert(key.into(), rule.clone());
+        }
+    }
+}
+
+/// Gives `view` what the bill of materials of `prj` has of a harness ([`crate::settings::harness_material`]).
+fn keep_harness_material(view: &mut Project, prj: &Project) {
+    if let Some(choice) = prj.info.properties.get(crate::settings::HARNESS_MATERIAL) {
+        view.info.properties.insert(crate::settings::HARNESS_MATERIAL.into(), choice.clone());
     }
 }
 
@@ -208,7 +236,7 @@ impl<'a> Reader<'a> {
     }
 
     /// A project that has only the project `areas` ([`Area::Layout`], [`Area::Parts`], [`Area::Pages`] or [`Area::PagesRead`],
-    /// [`Area::Rest`], [`Area::Forms`], [`Area::Template`], [`Area::Info`] and [`Area::Printing`]): a report or check cannot read more than it
+    /// [`Area::Rest`], [`Area::Forms`], [`Area::Template`], [`Area::Info`], [`Area::Macros`] and [`Area::Printing`]): a report or check cannot read more than it
     /// declared, the rest is empty. [`Area::Rest`] has of the forms only the plot frames and the default frame:
     /// one that reads the title blocks, the report forms or the parameters of the template declares
     /// [`Area::Forms`] or [`Area::Template`], one that reads the project information [`Area::Info`], one that
@@ -231,6 +259,8 @@ impl<'a> Reader<'a> {
                 Area::Forms => (view.forms, view.standards) = (self.prj.forms.clone(), self.prj.standards.clone()),
                 Area::Template => view.template = self.prj.template.clone(),
                 Area::Info => view.info = self.prj.info.clone(),
+                Area::Macros => view.component_classes = self.prj.component_classes.clone(),
+                Area::Sources => view.import_sources = self.prj.import_sources.clone(),
                 Area::Printing => {
                     (view.layers, view.default_layers, view.revisions) = (self.prj.layers.clone(), self.prj.default_layers.clone(), self.prj.revisions.clone());
                     view.revision_marking = self.prj.revision_marking.clone();
@@ -304,6 +334,11 @@ impl<'a> Reader<'a> {
     pub fn connections(&self) -> &'a [Connection] {
         self.read(Area::Connections);
         &self.an.connections
+    }
+
+    /// [`Area::PagesRead`] when the report declares that, else [`Area::Pages`].
+    pub(crate) fn pages_area(&self) -> Area {
+        if self.areas.contains(&Area::PagesRead) { Area::PagesRead } else { Area::Pages }
     }
 
     /// The device index of the analysis, as [`Area::IndexRead`] when the report declares that.
@@ -464,6 +499,8 @@ struct Copies {
     forms: Option<Arc<(Forms, Standards)>>,
     template: Option<Arc<TemplateDefinition>>,
     info: Option<Arc<ProjectInfo>>,
+    macros: Option<Arc<Vec<crate::parts::Shared<Macro>>>>,
+    sources: Option<Arc<Sources>>,
     printing: Option<Arc<Printing>>,
     routing: Option<Arc<crate::routing3d::Routing>>,
     field: Option<Arc<crate::field::Plan>>,
@@ -476,6 +513,9 @@ struct Copies {
     pages_read: Option<Arc<Pages>>,
     index_read: Option<Arc<Index>>,
 }
+
+/// What [`Area::Sources`] holds.
+type Sources = BTreeMap<String, crate::parts::Shared<serde_json::Value>>;
 
 /// What [`Area::Printing`] holds: the layers, the default layers, the revisions and their marking.
 type Printing = (Vec<Layer>, DefaultLayers, Vec<Revision>, RevisionMarking, Standards);
@@ -527,6 +567,8 @@ fn index_reads_alike(a: &Index, b: &Index) -> bool {
         && a.devices.iter().zip(b.devices.iter()).all(|((x, a), (y, b))| x == y && device(a, b))
         && a.interruptions.len() == b.interruptions.len()
         && a.interruptions.iter().zip(b.interruptions.iter()).all(|((x, a), (y, b))| x == y && same(a, b))
+        && a.star_sources.len() == b.star_sources.len()
+        && a.star_sources.iter().zip(b.star_sources.iter()).all(|((x, a), (y, b))| x == y && same(a, b))
 }
 
 /// The project of [`Area::Rest`] as it was compared last, with the `id` of the analysis it was compared for.
@@ -592,6 +634,8 @@ impl Areas {
                 Area::Index => keep(&mut c.index, |v| *v == an.index, || an.index.clone()),
                 Area::Ends => keep_shared(&mut c.ends, &an.ends),
                 Area::Info => keep(&mut c.info, |i| *i == prj.info, || prj.info.clone()),
+                Area::Macros => keep(&mut c.macros, |v| *v == prj.component_classes, || prj.component_classes.clone()),
+                Area::Sources => keep(&mut c.sources, |v| *v == prj.import_sources, || prj.import_sources.clone()),
                 Area::Printing => keep(
                     &mut c.printing,
                     |(l, d, r, m, s)| *l == prj.layers && *d == prj.default_layers && *r == prj.revisions && *m == prj.revision_marking && *s == prj.standards,

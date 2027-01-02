@@ -186,6 +186,76 @@ fn the_strips_pane_gives_back_its_clicks_and_writes_a_number_left_typed() {
     assert!(!click(&ctx, tr("New terminal strip…"), |ui| strips_pane(&mut empty, &plugins, &mut st, false, &[], ui)).new_strip);
 }
 
+/// Roadmap F08.7: a line drawn between two neighbours of the strip is offered, and the click makes a jumper of it.
+#[test]
+fn the_strips_pane_makes_jumpers_of_drawn_lines() {
+    use super::super::test_steps::click;
+    use openecraft_core::model::{Page, PageKind, SymbolInst, Wire};
+    let p = openecraft_core::geom::p;
+    let mut prj = Project::default();
+    let page = prj.new_id();
+    prj.pages = vec![Page::new(page, "1", "", PageKind::Schematic)].into();
+    for (x, label) in [(100.0, "1"), (120.0, "2")] {
+        let id = prj.new_id();
+        prj.pages[0].symbols.push(SymbolInst { id, sym: "term".into(), tag: "-X1".into(), label: label.into(), pos: p(x, 100.0), ..Default::default() });
+    }
+    for (a, b) in [(p(100.0, 96.0), p(100.0, 88.0)), (p(100.0, 88.0), p(120.0, 88.0)), (p(120.0, 88.0), p(120.0, 96.0))] {
+        let id = prj.new_id();
+        prj.pages[0].wires.push(Wire { id, a, b, ..Default::default() });
+    }
+    let ctx = egui::Context::default();
+    let plugins = openecraft_api::Plugins::new(Vec::<String>::new());
+    let mut session = crate::session::Session::new(prj, None);
+    session.wait_opened(&plugins);
+    session.refresh(&plugins, false);
+    let mut st = EngineeringUi { strip: "-X1".into(), ..Default::default() };
+    click(&ctx, &tr_fmt!("Lines drawn between terminals: {}", 1), |ui| _ = strips_pane(&mut session, &plugins, &mut st, true, &[], ui));
+    for _ in 0..30 {
+        // The header opens over a few frames.
+        draw_strips(&ctx, &mut session, &plugins, &mut st);
+    }
+    let out = click(&ctx, tr("Make jumpers of the lines"), |ui| strips_pane(&mut session, &plugins, &mut st, true, &[], ui));
+    assert_eq!(out.steps, [Step::DrawnJumpers { strip: "-X1".into(), kind: openecraft_core::model::JumperKind::Saddle }]);
+}
+
+fn draw_strips(ctx: &egui::Context, session: &mut crate::session::Session, plugins: &openecraft_api::Plugins, st: &mut EngineeringUi) {
+    let time = ctx.input(|i| i.time) + 0.1;
+    ctx.run_ui(egui::RawInput { time: Some(time), ..Default::default() }, |ui| _ = strips_pane(session, plugins, st, true, &[], ui)).drop_without_applying_deltas();
+}
+
+/// Roadmap F08.11: the findings of the check about the strip are listed once, and a click goes to the terminal.
+#[test]
+fn the_strips_pane_lists_the_findings_of_its_strip() {
+    use super::super::test_steps::click;
+    let ctx = egui::Context::default();
+    let plugins = openecraft_api::Plugins::new(Vec::<String>::new());
+    let mut prj = openecraft_core::sample::demo_project();
+    let second = &strips::terminals(&prj, "-X1")[1];
+    let (page, sym, id) = (second.page, second.sym, second.id);
+    strips::set_symbol_level(&mut prj, "-X1", page, sym, 3).unwrap();
+    let without_data = prj.clone();
+    prj.strips.entry("-X1".into()).or_default();
+    let mut session = crate::session::Session::new(prj, None);
+    let mut st = EngineeringUi { strip: "-X1".into(), ..Default::default() };
+    // Before the first check nothing is said to be fine.
+    click(&ctx, tr("The findings are those of an earlier state of the project"), |ui| _ = strips_pane(&mut session, &plugins, &mut st, true, &[], ui));
+    session.wait_opened(&plugins);
+    session.refresh(&plugins, false);
+    assert!(session.issues_current());
+    let (message, ids) = strips::level_findings(&session.prj, "-X1").into_iter().find(|(m, _)| m.contains("uses 3 levels")).unwrap();
+    assert!(ids.contains(&id) && session.analysis.issues.iter().filter(|i| i.message() == message).count() == 1);
+    let out = click(&ctx, &message, |ui| strips_pane(&mut session, &plugins, &mut st, true, &[], ui));
+    assert!(out.jump.is_some_and(|(_, at)| ids.contains(&at)) && out.steps.is_empty());
+    // The check leaves out a strip without data: the window names the problem, and does not say that nothing was found.
+    let mut session = crate::session::Session::new(without_data, None);
+    session.wait_opened(&plugins);
+    session.refresh(&plugins, false);
+    assert!(session.issues_current() && session.analysis.issues.iter().all(|i| i.message() != message));
+    let ctx = egui::Context::default();
+    let seen = super::super::test_steps::texts_seen(&ctx, |ui| _ = strips_pane(&mut session, &plugins, &mut st, true, &[], ui));
+    assert!(!seen.iter().any(|t| t == tr("The check found nothing about the terminals of this strip")), "{seen:?}");
+}
+
 #[test]
 fn the_plc_overview_gives_back_its_clicks_and_writes_nothing_itself() {
     use super::super::test_steps::{click, project};
@@ -198,7 +268,9 @@ fn the_plc_overview_gives_back_its_clicks_and_writes_nothing_itself() {
     let mut st = EngineeringUi { card: card.clone(), ..Default::default() };
     let mut clicked = |text: &str| click(&ctx, text, |ui| plc_overview_pane(&mut session, &plugins, &mut st, &[], ui));
     assert_eq!(clicked(tr("Readdress card")).step, Some(Step::Readdress(card)));
-    assert!(clicked(tr("Export symbol table (CSV)…")).csv.is_some_and(|csv| csv.contains("Logical Address")));
+    assert!(clicked(tr("Export symbol table (CSV)…")).csv);
+    let an = openecraft_core::analysis::Analysis::build(&before);
+    assert!(openecraft_core::plc::symbol_table(&before, &an.netlist).contains("Logical Address"));
     assert!(clicked(tr("Import symbol table…")).import);
     assert_eq!(project(&session), before);
 }
@@ -282,6 +354,33 @@ fn a_macro_with_parameters_is_armed_with_the_values_of_the_list_or_refused() {
     app.insert_listed_macro(&ctx, 0);
     assert_eq!(app.editor.insert_macro.as_ref().unwrap().0.combinations, acme.combinations);
     assert_eq!(app.editor.insert.as_ref().unwrap().devices["-X90"].parts[0].number, "SO-A");
+}
+
+#[test]
+fn a_macro_is_saved_with_the_handle_that_was_clicked_and_hangs_there() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let mut prj = openecraft_core::sample::demo_project();
+    prj.info.name = "Standards".into();
+    app.replace_project(prj, None);
+    app.goto_page(1, 0);
+    app.editor.selection = [app.session.prj.pages[1].symbols[0].id].into();
+    app.save_as_macro(&ctx, false);
+    assert_eq!(app.eng.saving.as_ref().unwrap().data.source_project, "Standards");
+    // The dialog waits while the page is clicked, and takes the point afterwards.
+    let dialog = |app: &mut App| ctx.run_ui(Default::default(), |ui| app.save_macro_dialog(ui.ctx())).drop_without_applying_deltas();
+    let at = openecraft_core::geom::p(40.0, 60.0);
+    app.editor.set_tool(Tool::MacroHandle);
+    app.editor.macro_handle = Some(at);
+    dialog(&mut app);
+    assert_eq!(app.eng.saving.as_ref().unwrap().clip.anchor, None);
+    app.editor.set_tool(Tool::Select);
+    dialog(&mut app);
+    let m = app.eng.saving.take().unwrap();
+    assert_eq!(m.clip.anchor, Some(at));
+    app.window_macro_ready(&ctx, m);
+    let clip = app.editor.insert.as_ref().unwrap();
+    assert!(openecraft_core::ops::paste_offset(clip, at).same(Default::default()), "the handle is at the cursor");
 }
 
 /// The macros pane used with the mouse and the keyboard.
@@ -400,7 +499,8 @@ fn the_socket_outlet_with_its_parameters_is_made_in_the_pane() {
     p.click_at("outlets", 0, 120.0);
     p.type_over("3");
     p.click("Value set");
-    p.retype("Set 1", "Triple with USB");
+    // The values to insert with are those of the new set, so the menu below shows its name too.
+    p.name("Set 1", "Triple with USB");
 
     let made: serde_json::Value = serde_json::to_value(&p.app.macro_lib.macros[0]).unwrap();
     assert_eq!(made["parameters"], serde_json::json!([
@@ -476,4 +576,130 @@ fn a_listed_variant_the_macro_of_the_standard_lacks_is_not_replaced_by_another_d
     let told = app.messages.len();
     app.insert_listed_macro(&ctx, 0);
     assert_eq!((app.editor.insert.is_none(), app.messages.len()), (true, told + 1));
+}
+
+#[test]
+fn the_list_of_macro_boxes_stays_open_while_its_filter_is_typed() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let mut prj = openecraft_core::sample::demo_project();
+    let items: Vec<u64> = prj.pages[1].symbols.iter().take(2).map(|s| s.id).collect();
+    for (name, item) in ["Pump", "Lamp"].into_iter().zip(items) {
+        let id = prj.new_id();
+        prj.pages[1].macro_boxes.push(macro_boxes::MacroBox { id, name: name.into(), items: vec![item], ..Default::default() });
+    }
+    let page = prj.pages[1].name.clone();
+    app.replace_project(prj, None);
+    let mut p = Pane { ctx, app };
+    p.click("Macro boxes (2)");
+    let row = |name: &str| format!("Page {page}: {name}");
+    assert!(!p.frame(Vec::new(), &row("Pump")).is_empty());
+    p.retype("Filter…", "lamp");
+    assert_eq!(p.app.eng.boxes_filter, "lamp");
+    assert!(p.frame(Vec::new(), &row("Pump")).is_empty());
+    assert!(!p.frame(Vec::new(), &row("Lamp")).is_empty(), "the list is still open");
+}
+
+#[test]
+fn the_data_of_a_macro_box_are_changed_in_the_list() {
+    for released in [false, true] {
+        let ctx = egui::Context::default();
+        let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+        let mut prj = openecraft_core::sample::demo_project();
+        let (id, item) = (prj.new_id(), prj.pages[1].symbols[0].id);
+        let data = macros::MacroData { version: "1.0".into(), ..Default::default() };
+        prj.pages[1].macro_boxes.push(macro_boxes::MacroBox { id, name: "Pump".into(), items: vec![item], data, ..Default::default() });
+        prj.pages[1].locked = released;
+        app.replace_project(prj, None);
+        let mut p = Pane { ctx, app };
+        let version = |p: &Pane| p.app.session.prj.pages[1].macro_boxes[0].data.version.clone();
+        p.click("Macro boxes (1)");
+        p.click("Data");
+        p.click("1.0");
+        p.type_in("1.1");
+        p.click("Apply");
+        // Refused on a released page, the form keeps what was typed.
+        assert_eq!((version(&p).as_str(), p.app.eng.box_data.is_some()), if released { ("1.0", true) } else { ("1.1", false) });
+        if !released {
+            p.app.undo(1);
+            assert_eq!(version(&p), "1.0");
+        }
+    }
+}
+
+#[test]
+fn the_macro_boxes_are_a_tree_by_macro_or_page_filtered_by_state() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let mut prj = openecraft_core::sample::demo_project();
+    for (page, name) in [(2, "Pump"), (1, "Pump"), (1, "Lamp")] {
+        let id = prj.new_id();
+        prj.pages[page].macro_boxes.push(macro_boxes::MacroBox { id, name: name.into(), ..Default::default() });
+    }
+    // The library has one of them, in another version than the box.
+    prj.pages[1].macro_boxes[1].data.version = "1".into();
+    app.macro_lib.macros = vec![macros::Macro { name: "Lamp".into(), data: macros::MacroData { version: "2".into(), ..Default::default() }, ..Default::default() }];
+    let row = |page: usize, name: &str| format!("Page {}: {name}", prj.pages[page].name);
+    let rows = [row(1, "Pump"), row(2, "Pump"), row(1, "Lamp")];
+    let page = format!("Page {} (2)", prj.pages[1].full_name());
+    app.replace_project(prj, None);
+    let mut p = Pane { ctx, app };
+    p.click("Macro boxes (3)");
+    for level in ["Pump (2)", "Lamp (1)"] {
+        assert!(!p.frame(Vec::new(), level).is_empty(), "{level}");
+    }
+    p.click("By page");
+    assert!(p.app.eng.boxes_by_page);
+    let shown = |p: &mut Pane| rows.iter().map(|r| !p.frame(Vec::new(), r).is_empty()).collect::<Vec<_>>();
+    assert_eq!(shown(&mut p), [true, true, true]);
+    assert!(!p.frame(Vec::new(), &page).is_empty(), "{page}");
+    // The button above the two rows that say the same.
+    p.click_at("not in the library", 2, 0.0);
+    assert_eq!(p.app.eng.boxes_state, Some(macro_boxes::State::Missing));
+    assert_eq!(shown(&mut p), [true, true, false]);
+    p.app.eng.boxes_state = Some(macro_boxes::State::Outdated);
+    assert_eq!(shown(&mut p), [false, false, true]);
+    p.app.eng.boxes_state = Some(macro_boxes::State::Current);
+    assert_eq!(shown(&mut p), [false, false, false]);
+    assert!(!p.frame(Vec::new(), "No macro box fits the filter.").is_empty());
+}
+
+#[test]
+fn an_update_scheme_chooses_what_the_list_of_the_macro_boxes_updates() {
+    use openecraft_core::model::macro_box::MacroUpdateScheme;
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let mut prj = openecraft_core::sample::demo_project();
+    let data = |version: &str| macros::MacroData { version: version.into(), ..Default::default() };
+    let lib = ["Pump", "Drive"].map(|name| macros::Macro { name: name.into(), data: data("2"), ..Default::default() });
+    for (m, item) in lib.iter().zip([0, 1]) {
+        let (id, item) = (prj.new_id(), prj.pages[1].symbols[item].id);
+        prj.pages[1].macro_boxes.push(macro_boxes::MacroBox { id, name: m.name.clone(), items: vec![item], source: macro_boxes::fingerprint(&m.clip), data: data("1"), ..Default::default() });
+    }
+    prj.macro_update_schemes.push(MacroUpdateScheme { name: "Drives".into(), macros: vec!["dr*".into(), "Gone".into()], ..Default::default() });
+    app.macro_lib.macros = lib.to_vec();
+    app.replace_project(prj, None);
+    let mut p = Pane { ctx, app };
+    let versions = |p: &Pane| p.app.session.prj.pages[1].macro_boxes.iter().map(|b| b.data.version.clone()).collect::<Vec<_>>();
+    p.click("Macro boxes (2)");
+    assert!(!p.frame(Vec::new(), "Update 2 changed macros").is_empty());
+    p.click("Drives");
+    assert!(!p.frame(Vec::new(), "Nothing in the project fits: Gone").is_empty());
+    p.click("Update 1 changed macros");
+    assert_eq!(versions(&p), ["1", "2"]);
+    p.app.undo(1);
+    assert_eq!(versions(&p), ["1", "1"]);
+    // A scheme that is gone updates nothing, and not every box.
+    p.app.eng.update_scheme = "Old".into();
+    p.click("Macro boxes (2)");
+    assert!(!p.frame(Vec::new(), "No update scheme Old").is_empty());
+    p.click("Update 0 changed macros");
+    assert_eq!(versions(&p), ["1", "1"]);
+    p.click("All macro boxes");
+    p.click("Update 2 changed macros");
+    assert_eq!(versions(&p), ["2", "2"]);
+    // The schemes are made and changed in their pane.
+    p.click("Macro boxes (2)");
+    p.click("New scheme…");
+    assert!(p.app.pane_shown(crate::dock::Pane::Tool(ToolPane::Schemes)));
 }

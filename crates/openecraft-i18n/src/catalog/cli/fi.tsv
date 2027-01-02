@@ -177,7 +177,6 @@ Id of the plugin (default: all installed ones)	Lisäosan tunnus (oletus: kaikki 
 Id of the plugin (default: all)	Lisäosan tunnus (oletus: kaikki)
 Id of the plugin to disable	Poistettavan laajennuksen ID
 Id of the plugin to enable	Otettavan laajennuksen ID
-Import scheme of the project, else of its master library, that says which columns hold the tag, the ID and the fields (list_import_schemes)	Projektin tai muuten sen pääkirjaston tuontimääritys, joka kertoo, missä sarakkeissa ovat laitetunnus, ID ja kentät (list_import_schemes)
 Imports EPLAN symbols from a file, a selected article in a folder or all window macros of a folder; from an EPLAN project export (PXF) it reads the symbol definitions into the symbol library like the command import_eplan_symbol_definitions, so that window macros get their connection points	Tuo EPLAN-symboleja tiedostosta, valitusta osasta kansiossa tai kansion kaikista ikkunamakroista; EPLAN-projektiviennistä (PXF) se lukee symbolimäärittelyt symbolikirjastoon komennon import_eplan_symbol_definitions tavoin, jotta ikkunamakrot saavat liitäntäpisteensä
 Imports a DWG drawing (AutoCAD R12 … 2018) as graphics (lines, arcs, texts, blocks) on a new schematic page	Tuo DWG-piirustuksen (AutoCAD R12 … 2018) grafiikkana (viivat, kaaret, tekstit, lohkot) uudelle piirikaaviosivulle
 Imports a DXF drawing as graphics (lines, arcs, texts, blocks) on a new schematic page	Tuo DXF-piirustuksen grafiikkana (viivat, kaaret, tekstit, lohkot) uudelle piirikaaviosivulle
@@ -204,6 +203,7 @@ KiCad netlist (.net) or symbol library (.kicad_sym)	KiCad-netlista (.net) tai sy
 Kind of server: OpenECraft (parts server) or Eplan (EPLAN Data Portal: searching and reading only, the token is the personal access token of the EPLAN account)	Palvelimen laji: OpenECraft (osapalvelin) tai Eplan (EPLAN Data Portal: vain haku ja lukeminen, tokeni on EPLAN-tilin henkilökohtainen käyttöoikeustokeni)
 LDT or IES file	LDT- tai IES-tiedosto
 Language of the export (a project language)	Viennin kieli (projektin kieli)
+Leaves out the structure aspects the pages of this project do not use	Jättää pois rakenteen aspektit, joita tämän projektin sivut eivät käytä
 Lets in the computer whose request to join shows the code (share_requests). An AI agent asks its user first, each time; it is refused unless the setting OPENECRAFT_AGENTS_APPROVE_JOINS=true lets agents approve: the user then approves in a terminal, with this command and --project	Päästää sisään sen tietokoneen, jonka liittymispyyntö näyttää koodin (share_requests). Tekoälyagentti kysyy ensin käyttäjältään joka kerta; pyyntö hylätään, ellei asetus OPENECRAFT_AGENTS_APPROVE_JOINS=true salli agenttien hyväksyä: käyttäjä hyväksyy tällöin päätteessä tällä komennolla ja valinnalla --project
 Library file	Kirjastotiedosto
 Library folder of the shipped symbols; the file goes to <folder>/<standard>/symbol/	Toimitettujen symbolien kirjastokansio; tiedosto tallentuu polkuun <folder>/<standard>/symbol/
@@ -297,7 +297,6 @@ Nothing was written: {} already has other files with the names of the skill, or 
 Number of hits to skip	Ohitettavien osumien määrä
 Only list the files (default: true)	Luettele vain tiedostot (oletus: true)
 Only list the new values, change nothing	Luettele vain uudet arvot, älä muuta mitään
-Only list what the import would change (default: true)	Luettele vain, mitä tuonti muuttaisi (oletus: true)
 Only list what would go (default true); false removes it	Luettele vain poistettavat (oletus true); false poistaa ne
 Only lists the conflicts, changes nothing	Luettelee vain ristiriidat, ei muuta mitään
 Only show the changes, write nothing	Näytä vain muutokset, älä kirjoita mitään
@@ -434,7 +433,6 @@ Shows all data of a part of the parts server, the project or the built-in catalo
 Shows the changes of a part on the parts server, or the part as of one change	Näyttää osan muutokset osapalvelimella tai osan tietyn muutoksen mukaisena
 Shows the external plugins of this computer and what they may do, and keeps with digest that the user trusts one, or with decline that not; an update has another digest and asks again	Näyttää tämän tietokoneen ulkoiset lisäosat ja niiden oikeudet, ja tallentaa parametrilla digest, että käyttäjä luottaa lisäosaan, tai parametrilla decline, ettei luota; päivityksellä on eri tiiviste ja siitä kysytään uudelleen
 Shows the favorites of the signed in user, optionally adding or removing a part	Näyttää kirjautuneen käyttäjän suosikit ja valinnaisesti lisää tai poistaa osan
-Shows the manifest of a project archive	Näyttää projektiarkiston manifestin
 Shows the roles, grants and directories of the parts server, optionally setting the role of anonymous requests (administrators only)	Näyttää osapalvelimen roolit, myönnöt ja hakemistopalvelut ja valinnaisesti asettaa anonyymien pyyntöjen roolin (vain järjestelmänvalvojat)
 Shows the state of the git repository of a project folder or split project: the branch, how many commits it is ahead of and behind its upstream branch (as of the last fetch), a merge or rebase under way, and the changes not committed as pages and objects by name instead of files (added, removed, changed, moved). Only reads: the folder, the index and the branches stay as they are	Näyttää projektikansion tai jaetun projektin git-tietovaraston tilan: haaran, kuinka monta committia se on edellä ja jäljessä upstream-haaraansa (viimeisimmän haun mukaan), meneillään olevan yhdistämisen tai rebasen sekä committaamattomat muutokset sivuina ja objekteina nimeltä tiedostojen sijaan (lisätty, poistettu, muutettu, siirretty). Vain lukee: kansio, indeksi ja haarat jäävät ennalleen
 Shows the system dictionary that all projects share: its file, number of entries and languages	Näyttää kaikkien projektien yhteisen järjestelmäsanaston: sen tiedoston, merkintöjen määrän ja kielet
@@ -551,6 +549,7 @@ What a failed project does to the run: stop (default; the projects after it are 
 What the copy holds: full (default), without_reports, header (header data only) or interactive (header data and interactive pages)	Mitä kopio sisältää: full (oletus), without_reports, header (vain otsikkotiedot) tai interactive (otsikkotiedot ja interaktiiviset sivut)
 What to write: oec (project file), oecproj (project folder in a folder of its own), oecp (split project in a folder of its own) or oecz (archive); default: by the extension of the output	Mitä kirjoitetaan: oec (projektitiedosto), oecproj (projektikansio omassa kansiossaan), oecp (jaettu projekti omassa kansiossaan) tai oecz (arkisto); oletus: tulosteen tiedostopäätteen mukaan
 Who creates the project (Created by)	Kuka luo projektin (Luonut)
+With --parts_database, the imports of projects and EPLAN symbols use the manufacturers of this parts folder or JSON parts database	Valitsimella --parts_database projektien ja EPLAN-symbolien tuonnit käyttävät tämän osakansion tai JSON-osatietokannan valmistajia
 With --project, --overwrite_changed writes a project file (.oec) over although another program changed it after this command read it; what that program had written is kept beside it	Valinnan --project kanssa --overwrite_changed ylikirjoittaa projektitiedoston (.oec), vaikka toinen ohjelma olisi muuttanut sitä tämän komennon luettua sen; toisen ohjelman kirjoittama säilytetään sen vieressä
 With --project, --upgrade agrees to write a project of an older file format in the newer one it needs; the original is kept beside it	Valitsimen --project kanssa --upgrade hyväksyy vanhemman tiedostomuodon projektin kirjoittamisen sen tarvitsemaan uudempaan muotoon; alkuperäinen säilyy sen vieressä
 Works on a branch from now on, or without a name on the project again; the branch keeps its changes	Työskentelee tästä eteenpäin haarassa, tai ilman nimeä jälleen projektissa; haara säilyttää muutoksensa

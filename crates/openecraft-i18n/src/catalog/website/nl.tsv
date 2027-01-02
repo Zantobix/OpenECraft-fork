@@ -74,6 +74,7 @@ Create a bill of materials	Een stuklijst maken
 Create a terminal diagram	Een klemmenplan maken
 Create a terminal diagram from a schematic with OpenECraft, the free electrical CAE: place terminals, order the strip and insert the diagram as a page.	Maak een klemmenplan uit een schema met OpenECraft, de gratis elektrotechnische CAE: plaats klemmen, orden de strook en voeg het plan in als pagina.
 Create the bill of materials of a control cabinet with OpenECraft: assign parts to the devices and the list sums them, with terminals, cables and panel material.	Maak de stuklijst van een schakelkast met OpenECraft: wijs artikelen toe aan de apparaten en de lijst telt ze op, met klemmen, kabels en kastmateriaal.
+Cross-sections from 150 to 300 mm² take the values of IEC 60364-5-52, tables B.52.4 and B.52.5, for the same installation method.	Doorsneden van 150 tot 300 mm² krijgen de waarden van IEC 60364-5-52, tabellen B.52.4 en B.52.5, voor dezelfde installatiemethode.
 Customers and mechanical designers often ask for drawings in their CAD format. OpenECraft writes its pages as DXF or DWG, and reads such drawings as well.	Klanten en werktuigbouwkundige constructeurs vragen vaak om tekeningen in hun CAD-formaat. OpenECraft schrijft zijn pagina's als DXF of DWG en leest zulke tekeningen ook.
 DXF and DWG export	DXF- en DWG-export
 DXF and DWG viewer	DXF- en DWG-viewer
@@ -257,7 +258,6 @@ News	Nieuws
 No messages. The project passes the check.	Geen meldingen. Het project doorstaat de controle.
 No screenshots: this is the page editor of OpenECraft. Select and move symbols, draw wires, place a contact and watch cross references, checks and reports follow.	Geen screenshots: dit is de pagina-editor van OpenECraft. Selecteer en verplaats symbolen, teken draden, plaats een contact en zie hoe kruisverwijzingen, controles en rapporten volgen.
 No. There is one OpenECraft, and everything this site describes is in it.	Nee. Er is één OpenECraft, en alles wat deze site beschrijft zit erin.
-Not imported	Niet geïmporteerd
 Not public	Niet openbaar
 Not yet. Projects of EPLAN Electric P8 and AutoCAD Electrical cannot be imported. Parts from EDZ files and EPLAN parts XML are imported with their data, symbols and 3D models, and DXF and DWG drawings as graphics.	Nog niet. Projecten van EPLAN Electric P8 en AutoCAD Electrical kunnen niet worden geïmporteerd. Artikelen uit EDZ-bestanden en EPLAN-artikel-XML worden geïmporteerd met hun gegevens, symbolen en 3D-modellen, en DXF- en DWG-tekeningen als grafische elementen.
 Number the connections with Connections › Wire numbering.	Nummer de verbindingen met Verbindingen › Draadnummering.
@@ -516,7 +516,6 @@ Why people look at OpenECraft	Waarom mensen naar OpenECraft kijken
 Width × height × depth (mm)	Breedte × hoogte × diepte (mm)
 Windows, Linux and macOS	Windows, Linux en macOS
 Windows, Linux, macOS and the web browser	Windows, Linux, macOS en de webbrowser
-Wire list	Draadlijst
 Wire lists with routed lengths, stripping lengths and ferrules after DIN 46228-4, wires sorted for wire processing machines, drilling patterns and NC data of the mounting plates.	Draadlijsten met gerouteerde lengtes, striplengtes en adereindhulzen volgens DIN 46228-4, draden gesorteerd voor draadbewerkingsmachines, boorpatronen en NC-gegevens van de montageplaten.
 Wires, cables, potentials	Draden, kabels, potentialen
 Wiring and harnesses	Bedrading en kabelbomen
@@ -539,7 +538,6 @@ within the limit	binnen de grenswaarde
 {} % is within the limit of {} %.	{} % ligt binnen de grenswaarde van {} %.
 {} commands. Type help and a name for its parameters, for example: help rename_device	{} opdrachten. Typ help en een naam voor de parameters ervan, bijvoorbeeld: help rename_device
 {} electrical symbols of the category {}, drawn by OpenECraft, the free open source electrical CAE: {}	{} elektrische symbolen van de categorie {}, getekend door OpenECraft, de gratis open-source elektrotechnische CAE: {}
-{} pages	{} pagina's
 {} projects that come with OpenECraft, from a lamp circuit to a whole building. Each has its sheets, its PDF and a link that opens it in the live demo.	{} projecten die met OpenECraft worden meegeleverd, van een lampschakeling tot een heel gebouw. Elk heeft zijn bladen, zijn PDF en een link die het in de livedemo opent.
 {} symbols	{} symbolen
 {} symbols of the category {} with their drawings, identifying letters and connection points. They come with OpenECraft, free to use in your schematics.	{} symbolen van de categorie {} met hun tekeningen, kenletters en aansluitpunten. Ze worden met OpenECraft meegeleverd en zijn vrij te gebruiken in uw schema's.

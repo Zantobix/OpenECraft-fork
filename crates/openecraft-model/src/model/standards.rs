@@ -1,8 +1,8 @@
 //! The standards of a project (roadmap 3.6, ADR 0006): an ordered list, first match wins
 //! down to General. The project's own fields (`forms.frames`, `forms.title_blocks`, `forms.reports`,
 //! `forms.schemes`, `forms.report_defs`, `layout.macros`, `page_templates`, `plot_table`, `property_db.replacements`,
-//! `marking.schemes`, `integration.import_schemes`, `integration.export_profiles`, `numbering_schemes`, `comparison_schemes`,
-//! `component_classes`) are the items of General;
+//! `marking.schemes`, `integration.import_schemes`, `integration.export_profiles`, `numbering_schemes`, `comparison_schemes`, `scheme_bundles.bundles`,
+//! `component_classes`, `macro_update_schemes`, `member_numberings`) are the items of General;
 //! [`Standards::libraries`] holds
 //! those of the other standards. Every lookup of an item of a kind a standard can hold
 //! ([`HELD`]) walks the list ([`Project::resolve_with`]): the kind's own list if it has one,
@@ -22,6 +22,8 @@ use super::frame::PlotFrame;
 use super::graphics::PlotTable;
 use super::integration::{ExportProfile, ImportScheme};
 use super::comparison::ComparisonScheme;
+use super::macro_box::MacroUpdateScheme;
+use super::member_numbering::MemberNumbering;
 use super::numbering_schemes::ItemScheme;
 use super::macros::Macro;
 use super::marking;
@@ -33,6 +35,7 @@ use super::props::Scheme as PropertyScheme;
 use super::revision_index::IndexScheme;
 use super::symlib::{SymbolList, UserSymbol};
 use super::revision_style::RevisionStyle;
+use super::workflow_bundle::WorkflowBundle;
 use super::extra::Extra;
 use super::{Page, Project, ReportId, SymbolInst};
 use crate::symlib::SymbolStandards;
@@ -50,7 +53,7 @@ pub const GENERAL: &str = "general";
 pub const ONE: &str = "project";
 
 /// The kinds of library items, as `Project::library_keys` and the library files name them.
-pub const KINDS: [&str; 30] = [
+pub const KINDS: [&str; 33] = [
     "part",
     "symbol",
     "title_block",
@@ -81,6 +84,9 @@ pub const KINDS: [&str; 30] = [
     "numbering_scheme",
     "comparison_scheme",
     "component_class",
+    "workflow_bundle",
+    "macro_update_scheme",
+    "member_numbering",
 ];
 
 /// The kinds that stay General's alone (plan 3.6, "Which kinds belong to a standard"): the plant and
@@ -394,6 +400,24 @@ impl Item for Shared<Macro> {
     }
 }
 
+impl Item for WorkflowBundle {
+    fn key(&self) -> Cow<'_, str> {
+        Cow::Borrowed(&self.name)
+    }
+}
+
+impl Item for MacroUpdateScheme {
+    fn key(&self) -> Cow<'_, str> {
+        Cow::Borrowed(&self.name)
+    }
+}
+
+impl Item for MemberNumbering {
+    fn key(&self) -> Cow<'_, str> {
+        Cow::Borrowed(&self.name)
+    }
+}
+
 impl Item for ComparisonScheme {
     fn key(&self) -> Cow<'_, str> {
         Cow::Borrowed(&self.name)
@@ -701,6 +725,9 @@ held_kinds! {
     "revision_index_scheme" revision_index_scheme: Vec<IndexScheme> = |p| &p.revision_marking.index_schemes;
     "symbol" symbol: SymbolList = |p| &p.symbols;
     "component_class" component_class: Vec<Shared<Macro>> = |p| &p.component_classes;
+    "workflow_bundle" workflow_bundle: Vec<WorkflowBundle> = |p| &p.scheme_bundles.bundles;
+    "macro_update_scheme" macro_update_scheme: Vec<MacroUpdateScheme> = |p| &p.macro_update_schemes;
+    "member_numbering" member_numbering: Vec<MemberNumbering> = |p| &p.member_numberings;
 }
 
 /// Where a key resolved from.
@@ -818,10 +845,13 @@ impl Project {
             "export_profile" => tr_fmt!("The export profile {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list", key, standard),
             "numbering_scheme" => tr_fmt!("The numbering scheme of the kind {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list", key, standard),
             "comparison_scheme" => tr_fmt!("The comparison scheme {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list", key, standard),
+            "workflow_bundle" => tr_fmt!("The workflow bundle {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list", key, standard),
             "property_scheme" => tr_fmt!("The property arrangement {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list", key, standard),
             "check_scheme" => tr_fmt!("The check scheme {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list", key, standard),
             "symbol" => tr_fmt!("The symbol {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list", key, standard),
+            "member_numbering" => tr_fmt!("The numbering scheme {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list", key, standard),
             "component_class" => tr_fmt!("The macro {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list", key, standard),
+            "macro_update_scheme" => tr_fmt!("The update scheme {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list", key, standard),
             "revision_style" => tr_fmt!("The revision style {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list", key, standard),
             "revision_index_scheme" => tr_fmt!("The numbering scheme of the revision index {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list", key, standard),
             _ => tr_fmt!("The plot frame {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list", key, standard),
@@ -1091,15 +1121,25 @@ impl Project {
         self.resolve_with("table", name, |s| s.table.iter().find(|t| t.name == name))
     }
 
-    /// The numbering scheme the project's standards have for the items of `kind`; one that can number nothing counts for
-    /// none.
+    /// The numbering scheme the project's standards have for the items of `kind`; one that says nothing
+    /// ([`ItemScheme::applies`]) counts for none.
     pub fn library_numbering_scheme(&self, kind: &str) -> Option<&ItemScheme> {
-        self.resolve_with("numbering_scheme", kind, |s| s.numbering_scheme.iter().find(|x| x.kind == kind)).filter(|s| s.is_valid())
+        self.resolve_with("numbering_scheme", kind, |s| s.numbering_scheme.iter().find(|x| x.kind == kind)).filter(|s| s.applies())
     }
 
     /// The comparison scheme `name` of the project's standards.
     pub fn library_comparison_scheme(&self, name: &str) -> Option<&ComparisonScheme> {
         self.resolve_with("comparison_scheme", name, |s| s.comparison_scheme.iter().find(|x| x.name == name))
+    }
+
+    /// The update scheme `name` of macros of the project's standards.
+    pub fn library_macro_update_scheme(&self, name: &str) -> Option<&MacroUpdateScheme> {
+        self.resolve_with("macro_update_scheme", name, |s| s.macro_update_scheme.iter().find(|x| x.name == name))
+    }
+
+    /// The numbering rule `name` of terminals and pins of the project's standards.
+    pub fn library_member_numbering(&self, name: &str) -> Option<&MemberNumbering> {
+        self.resolve_with("member_numbering", name, |s| s.member_numbering.iter().find(|x| x.name == name))
     }
 
     /// The window or page macro `name` of the project's standards. The macro library of the application is not asked:

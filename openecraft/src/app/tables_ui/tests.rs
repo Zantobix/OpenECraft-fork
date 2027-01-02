@@ -1,5 +1,5 @@
 use super::*;
-use super::super::test_steps::project;
+use super::super::test_steps::{one_step, project};
 // uses of the module
 use crate::session::Session;
 use openecraft_core::tables::{Imported, TableKind};
@@ -7,9 +7,10 @@ use openecraft_core::model::Project;
 
 fn frame(session: &mut Session, st: &mut TablesUi) -> TablesOut {
     let ctx = egui::Context::default();
+    let plugins = openecraft_api::Plugins::new(Vec::<String>::new());
     let mut out = TablesOut::default();
     ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 700.))), ..Default::default() }, |ui| {
-        out = tables_pane(session, st, &[], ui);
+        out = tables_pane(session, &plugins, st, &[], ui);
     })
     .drop_without_applying_deltas();
     out
@@ -71,6 +72,33 @@ fn drawing_the_pane_twice_writes_nothing() {
         assert_eq!(frame(&mut session, &mut st), TablesOut::default());
     }
     assert_eq!((session.history.rev, session.prj.writes()), (rev, writes));
+}
+
+#[test]
+fn filtering_out_a_draft_commits_its_original_row_as_one_undoable_step() {
+    let mut session = demo_session();
+    let mut state = TablesUi::default();
+    state.show(TableKind::Devices, "__no_such_device__");
+    state.buffer.insert(("-K1".into(), 2), "Hidden draft description".into());
+    one_step(&mut session, "set_table_cell", |session| {
+        assert_eq!(frame(session, &mut state), TablesOut::default());
+    });
+    assert_eq!(session.prj.devices["-K1"].description, "Hidden draft description");
+    assert!(state.buffer.is_empty());
+}
+
+#[test]
+fn filtering_out_a_read_only_cell_does_not_apply_or_discard_its_draft() {
+    let mut session = demo_session();
+    let before = snapshot(&session);
+    let rev = session.history.rev;
+    let mut state = TablesUi::default();
+    state.show(TableKind::Devices, "__no_such_device__");
+    state.buffer.insert(("-K1".into(), 4), "Do not write a read-only column".into());
+    assert_eq!(frame(&mut session, &mut state), TablesOut::default());
+    assert_eq!(snapshot(&session), before);
+    assert_eq!(session.history.rev, rev);
+    assert_eq!(state.buffer[&("-K1".into(), 4)], "Do not write a read-only column");
 }
 
 #[test]

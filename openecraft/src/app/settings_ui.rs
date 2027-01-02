@@ -82,6 +82,7 @@ impl App {
                         Node::Wires => self.wires_body(ui),
                         Node::Checks => self.check_settings_body(ui),
                         Node::Marking => self.marking_body(ui),
+                        Node::Plc => self.plc_settings(ui),
                         Node::Scheme => self.scheme_settings(ui),
                         Node::ProjectTools => self.project_tool_links(ui),
                         Node::Appearance => self.appearance_settings(ui),
@@ -152,6 +153,8 @@ impl App {
             }
         });
         self.pin_label_settings(ui);
+        self.dimension_settings(ui);
+        self.path_text_settings(ui);
         self.part_price_settings(ui);
         ui_kit::card(ui, |ui| {
             ui.weak(tr("These settings are edited in their panes:"));
@@ -220,6 +223,163 @@ impl App {
                 }
             });
             ui.weak(tr("For the designations placed automatically: Left is above and Right below a horizontal lead. A page can have its own values among its properties; a designation placed by hand or shifted at its symbol stays where it is."));
+        });
+        for (key, value) in write {
+            if let Err(e) = super::plugins_ui::run_named(&mut self.session, &self.plugins, "set_setting", serde_json::json!({ "key": key, "value": value })) {
+                self.notify_error(&ui.ctx().clone(), e);
+            }
+        }
+    }
+
+    /// The general PLC settings of the project (F10.9, E-10-092); a change is a command of the registry, one undo step.
+    fn plc_settings(&mut self, ui: &mut egui::Ui) {
+        use openecraft_core::plc_hw::{default_scheme, Scheme};
+        use openecraft_core::settings::{self, SettingLevel, PLC_SCHEME, PLC_SYMBOLIC_AUTOMATIC, PLC_SYMBOLIC_FALLBACK, PLC_TARGETS_ALIKE};
+        let mut write: Vec<(&str, String)> = Vec::new();
+        let origin = |ui: &mut egui::Ui, key: &'static str, level: SettingLevel, write: &mut Vec<(&str, String)>| {
+            ui.weak(origin_text(level));
+            if ui.add_enabled(level == SettingLevel::Project, egui::Button::new(tr("Reset to level above"))).clicked() {
+                write.push((key, String::new()));
+            }
+            ui.end_row();
+        };
+        let title = |key| settings::def(key).map(|d| d.title()).unwrap_or_default();
+        ui_kit::card(ui, |ui| {
+            ui_kit::card_header(ui, tr("Symbolic addresses"));
+            let tracking = settings::get_bool(&self.session.prj, PLC_SYMBOLIC_AUTOMATIC);
+            egui::Grid::new("plc_symbolic_settings").num_columns(3).spacing([12.0, 6.0]).show(ui, |ui| {
+                for key in [PLC_SYMBOLIC_AUTOMATIC, PLC_SYMBOLIC_FALLBACK, PLC_TARGETS_ALIKE] {
+                    let (value, level) = settings::resolve(&self.session.prj, key);
+                    let mut on = value == "true";
+                    // The other two only change what target tracking finds.
+                    if ui.add_enabled(tracking || key == PLC_SYMBOLIC_AUTOMATIC, egui::Checkbox::new(&mut on, title(key))).changed() {
+                        write.push((key, on.to_string()));
+                    }
+                    origin(ui, key, level, &mut write);
+                }
+            });
+            ui.weak(tr("An input looks for a sensor, switch or contact, an output for an actuator, lamp or coil. Treated alike, either takes the first device it finds."));
+        });
+        ui_kit::card(ui, |ui| {
+            ui_kit::card_header(ui, tr("Stations"));
+            egui::Grid::new("plc_station_settings").num_columns(4).spacing([12.0, 6.0]).show(ui, |ui| {
+                let level = settings::resolve(&self.session.prj, PLC_SCHEME).1;
+                let now = default_scheme(&self.session.prj);
+                ui.label(title(PLC_SCHEME));
+                egui::ComboBox::from_id_salt(PLC_SCHEME).selected_text(now.title()).show_ui(ui, |ui| {
+                    for s in Scheme::ALL {
+                        if ui.selectable_label(s == now, s.title()).clicked() && s != now {
+                            write.push((PLC_SCHEME, s.key().to_string()));
+                        }
+                    }
+                });
+                origin(ui, PLC_SCHEME, level, &mut write);
+            });
+            ui.weak(tr("Stations that exist keep their address scheme."));
+        });
+        for (key, value) in write {
+            if let Err(e) = super::plugins_ui::run_named(&mut self.session, &self.plugins, "set_setting", serde_json::json!({ "key": key, "value": value })) {
+                self.notify_error(&ui.ctx().clone(), e);
+            }
+        }
+    }
+
+    /// Line ends, decimal places and baseline spacing of new dimensions (roadmap F02.11); a change is
+    /// a command of the registry, one undo step.
+    fn dimension_settings(&mut self, ui: &mut egui::Ui) {
+        use openecraft_core::model::DimEnd;
+        use openecraft_panes::app::mounting_views_ui::line_end_title;
+        use openecraft_core::settings::{self, SettingLevel, DIMENSION_DECIMALS, DIMENSION_ENDS, DIMENSION_SPACING, DIMENSION_SPACING_RANGE};
+        let mut write: Vec<(&str, String)> = Vec::new();
+        ui_kit::card(ui, |ui| {
+            ui_kit::card_header(ui, tr("New dimensions"));
+            egui::Grid::new("dimension_settings").num_columns(4).spacing([12.0, 6.0]).show(ui, |ui| {
+                for key in [DIMENSION_ENDS, DIMENSION_DECIMALS, DIMENSION_SPACING] {
+                    let Some(def) = settings::def(key) else { continue };
+                    let (value, level) = settings::resolve(&self.session.prj, key);
+                    ui.label(def.title());
+                    if key == DIMENSION_ENDS {
+                        let end = settings::dimension_end(&self.session.prj);
+                        egui::ComboBox::from_id_salt(key).selected_text(line_end_title(end)).show_ui(ui, |ui| {
+                            for e in DimEnd::ALL {
+                                if ui.selectable_label(e == end, line_end_title(e)).clicked() && e != end {
+                                    write.push((key, e.key().to_string()));
+                                }
+                            }
+                        });
+                    } else if key == DIMENSION_DECIMALS {
+                        let set = settings::dimension_decimals(&self.session.prj);
+                        let title = |n: Option<u8>| n.map_or_else(|| tr("Automatic").to_string(), |n| n.to_string());
+                        egui::ComboBox::from_id_salt(key).selected_text(title(set)).show_ui(ui, |ui| {
+                            for n in std::iter::once(None).chain((0..=4).map(Some)) {
+                                if ui.selectable_label(n == set, title(n)).clicked() && n != set {
+                                    write.push((key, n.map_or_else(String::new, |n| n.to_string())));
+                                }
+                            }
+                        });
+                    } else {
+                        // Applied when the editing ends: one undo step for a drag.
+                        let stored = value.parse::<f32>().unwrap_or(openecraft_core::graphics::BASELINE_SPACING);
+                        let mut n = self.settings.shifting.filter(|(k, _)| *k == key).map_or(stored, |(_, n)| n);
+                        let (least, most) = DIMENSION_SPACING_RANGE;
+                        let r = ui.add(egui::DragValue::new(&mut n).range(least..=most).clamp_existing_to_range(false).speed(0.1).max_decimals(2).suffix(" mm").update_while_editing(false));
+                        if r.changed() {
+                            self.settings.shifting = Some((key, n));
+                        }
+                        if r.drag_stopped() || (!r.dragged() && !r.has_focus()) {
+                            if let Some((k, n)) = self.settings.shifting.take_if(|(k, _)| *k == key) {
+                                write.push((k, ((n * 100.0).round() / 100.0).to_string()));
+                            }
+                        }
+                    }
+                    ui.weak(origin_text(level));
+                    if ui.add_enabled(level == SettingLevel::Project, egui::Button::new(tr("Reset to level above"))).clicked() {
+                        write.push((key, String::new()));
+                    }
+                    ui.end_row();
+                }
+            });
+            ui.weak(tr("For dimensions drawn from now on; those on the pages stay as they are. Decimal places: Automatic takes two in inches and none in millimetres."));
+        });
+        for (key, value) in write {
+            if let Err(e) = super::plugins_ui::run_named(&mut self.session, &self.plugins, "set_setting", serde_json::json!({ "key": key, "value": value })) {
+                self.notify_error(&ui.ctx().clone(), e);
+            }
+        }
+    }
+
+    /// Which path function text the functions take, in general and per kind of function (roadmap F02.13); a change is a
+    /// command of the registry, one undo step.
+    fn path_text_settings(&mut self, ui: &mut egui::Ui) {
+        use openecraft_core::settings::{self, SettingLevel, PATH_TEXT};
+        use openecraft_core::text::{PathKind, PathSearch};
+        let mut write: Vec<(&str, &str)> = Vec::new();
+        ui_kit::card(ui, |ui| {
+            ui_kit::card_header(ui, tr("Path function texts"));
+            egui::Grid::new("path_text_settings").num_columns(4).spacing([12.0, 6.0]).show(ui, |ui| {
+                for kind in std::iter::once(None).chain(PathKind::ALL.map(Some)) {
+                    let key = kind.map_or(PATH_TEXT, PathKind::setting);
+                    let Some(def) = settings::def(key) else { continue };
+                    let (value, level) = settings::resolve(&self.session.prj, key);
+                    // A kind without a setting follows the first row.
+                    let set = PathSearch::from_key(&value).or_else(|| kind.is_none().then(PathSearch::default));
+                    let title = |s: Option<PathSearch>| s.map_or_else(|| tr("As functions in general"), PathSearch::title);
+                    ui.label(def.title());
+                    egui::ComboBox::from_id_salt(key).width(220.0).selected_text(title(set)).show_ui(ui, |ui| {
+                        for s in kind.map(|_| None).into_iter().chain(PathSearch::ALL.map(Some)) {
+                            if ui.selectable_label(s == set, title(s)).clicked() && s != set {
+                                write.push((key, s.map_or("", PathSearch::key)));
+                            }
+                        }
+                    });
+                    ui.weak(origin_text(level));
+                    if ui.add_enabled(level == SettingLevel::Project, egui::Button::new(tr("Reset to level above"))).clicked() {
+                        write.push((key, ""));
+                    }
+                    ui.end_row();
+                }
+            });
+            ui.weak(tr("For functions without a function text of their own. The text follows when the function or the path function text is moved or deleted."));
         });
         for (key, value) in write {
             if let Err(e) = super::plugins_ui::run_named(&mut self.session, &self.plugins, "set_setting", serde_json::json!({ "key": key, "value": value })) {
@@ -1063,7 +1223,7 @@ impl App {
     /// objects, the axis triad of the 3D view; kept in the user's settings file and
     /// applied to every view at once. The browser has none.
     fn environment_settings(&mut self, ui: &mut egui::Ui) {
-        use openecraft_core::settings::{self, SettingLevel, COLORS, HANDLE_SIZE, HIDE_AXIS_TRIAD, KEY_POINT_RADIUS, KEY_POINT_TIME};
+        use openecraft_core::settings::{self, SettingLevel, COLORS, HANDLE_SIZE, HIDE_AXIS_TRIAD, JUNCTIONS_AS_DOTS, KEY_POINT_RADIUS, KEY_POINT_TIME};
         let can = openecraft_ui::io::has_file_system();
         ui.weak(tr("Kept in the settings file of the user and used by every project."));
         if !can {
@@ -1123,17 +1283,18 @@ impl App {
                 }
                 ui.end_row();
             }
-            ui.label(name(HIDE_AXIS_TRIAD));
-            let mut hide = !settings::axis_triad();
-            if ui.add_enabled(can, egui::Checkbox::without_text(&mut hide)).changed() {
-                write.push((HIDE_AXIS_TRIAD, hide.to_string()));
+            for (key, mut on) in [(HIDE_AXIS_TRIAD, !settings::axis_triad()), (JUNCTIONS_AS_DOTS, settings::junctions_as_dots())] {
+                ui.label(name(key));
+                if ui.add_enabled(can, egui::Checkbox::without_text(&mut on)).changed() {
+                    write.push((key, on.to_string()));
+                }
+                let level = outer_level(key);
+                ui.weak(origin_text(level));
+                if ui.add_enabled(can && level == SettingLevel::User, egui::Button::new(tr("Reset to level above"))).clicked() {
+                    write.push((key, String::new()));
+                }
+                ui.end_row();
             }
-            let level = outer_level(HIDE_AXIS_TRIAD);
-            ui.weak(origin_text(level));
-            if ui.add_enabled(can && level == SettingLevel::User, egui::Button::new(tr("Reset to level above"))).clicked() {
-                write.push((HIDE_AXIS_TRIAD, String::new()));
-            }
-            ui.end_row();
         });
         ui.add_space(4.0);
         ui.weak(tr("The grips are those of a selected item in the flat views and the control points of the 3D view; a key point is a point the object snap pulls the pointer onto. The colours paint the page editor, the panel layout and the 3D view; a new object is the preview of what is placed."));

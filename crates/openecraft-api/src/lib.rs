@@ -17,6 +17,7 @@ pub mod prevent;
 pub mod removal;
 pub mod operations;
 pub mod scripts;
+pub mod scheme_kinds;
 pub mod trust;
 
 /// Typed parameters of commands (`openecraft_core::params`).
@@ -25,7 +26,7 @@ pub mod params {
 }
 
 pub use host::{env_dirs, plugin_dirs, handler_error, trigger_key, Answer, Heard, MAX_CHAIN, StepGuard, accepted_check, run_check, run_checks, Batch, DynamicBatch, run_checks_in, run_checks_until, tell, Loaded, Origin, Plugins, ReportList, Told, PLUGIN_PATH_VAR, START_REVISION};
-pub use openecraft_core::ext::{title, PlcBackend, PlcKind, Check, CheckRun, Command, Effect, EventHandler, EventStep, Export, Exported, Exporter, Imported, Importer, LetterScheme, Merge, Merger, NumberingScheme, OperationKind, PluginPane, ProjectEvent, Prompt, Reads, Registry, RemovalCheck, Report, ReportStep, ReportSteps, RibbonButton, RunScope, Scope, StepReads, Subscription, Translator};
+pub use openecraft_core::ext::{title, PlcBackend, PlcKind, Check, CheckRun, Command, Effect, EventHandler, EventStep, Export, Exported, Exporter, Imported, Importer, LetterScheme, Merge, Merger, NumberingScheme, OperationKind, PluginPane, ProjectEvent, Prompt, PropertyAsk, PropertyChoice, PropertyEditor, PropertyEditorKind, PropertyForm, Reads, Registry, RemovalCheck, Report, ReportStep, ReportSteps, RibbonButton, RunScope, Scope, StepReads, Subscription, Translator};
 pub use openecraft_core::charset::{Changed, Charset};
 pub use openecraft_core::engine::Ctx;
 pub use openecraft_core::ext::CtxFn;

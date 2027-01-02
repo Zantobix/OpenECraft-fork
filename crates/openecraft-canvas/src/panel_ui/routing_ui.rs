@@ -16,6 +16,8 @@ use openecraft_core::routing3d::{self, Class, Laying, PathKind, ReserveMode, Res
 use egui::{Color32, Pos2, Rect, RichText, Shape, Stroke};
 use openecraft_i18n::{tr, tr_fmt};
 use openecraft_ui::icons::{self, Icon};
+use openecraft_ui::table::{Column, Table, wrapped_cell_height};
+use std::collections::HashSet;
 
 /// Colour of a class in the drawings.
 pub(super) fn class_color(c: Class) -> Color32 {
@@ -32,6 +34,8 @@ pub(super) fn class_color(c: Class) -> Color32 {
 pub(super) enum RouteRef {
     Item(String),
     Wire(usize),
+    /// A segment of a harness.
+    Segment(super::SegmentRef),
     None,
 }
 
@@ -561,10 +565,25 @@ pub(super) fn nearest_on<K: Copy>(segments: impl Iterator<Item = (K, [f32; 3], [
         let t = if l2 > 1e-9 { ((aq.x * ab.x + aq.y * ab.y) / l2).clamp(0.0, 1.0) } else { 0.0 };
         let d = openecraft_core::geom::dist_to_segment(q, fa, fb);
         if best.is_none_or(|(n, _)| d < n) {
-            best = Some((d, add(a, openecraft_core::parts::vec3::scale(sub(b, a), t))));
+            let on = |u: f32| add(a, openecraft_core::parts::vec3::scale(sub(b, a), u));
+            best = Some((d, on(share_drawn_at(t, |u| flat(k, on(u)).map(|f| ((f.x - fa.x) * ab.x + (f.y - fa.y) * ab.y) / l2)))));
         }
     }
     best.map(|(d, at)| (at, d))
+}
+
+/// The share of a stretch that is drawn at the share `t` of its picture (`drawn`: where a share is drawn): in perspective
+/// its near part takes more of the picture.
+fn share_drawn_at(t: f32, drawn: impl Fn(f32) -> Option<f32>) -> f32 {
+    if t <= 0.0 || t >= 1.0 || drawn(t).is_none_or(|d| (d - t).abs() < 1e-4) {
+        return t;
+    }
+    let (mut from, mut to) = (0.0, 1.0);
+    for _ in 0..20 {
+        let mid = (from + to) / 2.0;
+        if drawn(mid).is_some_and(|d| d < t) { from = mid } else { to = mid }
+    }
+    (from + to) / 2.0
 }
 
 /// The control point of `handles` (each where it is on the screen) within [`PICK`]
@@ -989,6 +1008,7 @@ impl PanelUi {
         }
         self.status = an.routing.item(key).map(length_text).unwrap_or_default();
         self.selected_route = Some(key.to_string());
+        self.selected_segment = None;
         self.selected_wire = None;
         self.selection.clear();
     }
@@ -1126,6 +1146,8 @@ impl PanelUi {
         // before it, the next one behind it).
         let mut through: Vec<(usize, usize)> = Vec::new();
         let by_hand = laid_by_hand(prj, an);
+        // The cables that run in the bundle of a harness as a whole.
+        let in_bundles: HashSet<&str> = an.wiring.iter().filter(|w| !w.cable.is_empty() && w.bundled.is_some()).map(|w| w.cable.as_str()).collect();
         for it in an.routing.items.iter().filter(|i| i.routed() && i.enclosures.iter().any(|k| shown.contains(k))) {
             // Wires routed in 3D as wires; cables and tubes in the colour of their class,
             // as thick as they are.
@@ -1180,6 +1202,8 @@ impl PanelUi {
                 let turned = doors.iter().any(Option::is_some);
                 let open: Vec<Vec<[f32; 3]>> = by_hand.get(&it.key).map(|h| routing3d::manual::open_ways(it, h)).unwrap_or_default().iter().map(|w| w.iter().map(|q| to_view(leg, *q)).collect()).collect();
                 let by_hand = by_hand.contains_key(&it.key);
+                // In the bundle of a harness it runs where that is drawn.
+                let in_bundle = !self.hide_harnesses && (it.wire.is_some_and(|wi| an.wiring[wi].bundled.is_some()) || it.kind == RouteKind::Cable && in_bundles.contains(it.key.as_str()));
                 let (rest, below) = if turned && !by_hand { ([0.0; 3], f32::INFINITY) } else { (rest, below) };
                 let tied = !turned && tied_on(prj, it, leg, diameter);
                 // The way out of the ends of the route (not where the cores part there).
@@ -1281,7 +1305,7 @@ impl PanelUi {
                         index
                     }
                     _ => {
-                        out.push(RouteLine { points, color, stripe, width, diameter, bends, rest, below, on_top: false, target: target.clone(), looks, as_is: by_hand, open: open.clone(), tied, layer: routing3d::manual::layer(&prj.layout, &it.key), leave, into, ends: ends.clone(), turns });
+                        out.push(RouteLine { points, color, stripe, width, diameter, bends, rest, below, on_top: false, target: target.clone(), looks, as_is: by_hand || in_bundle, open: open.clone(), tied, layer: routing3d::manual::layer(&prj.layout, &it.key), leave, into, ends: ends.clone(), turns });
                         out.len() - 1
                     }
                 };
@@ -1327,6 +1351,7 @@ impl PanelUi {
             if let Some(key) = pick {
                 self.hand.marker = None;
                 self.selected_route = key;
+                self.selected_segment = None;
                 self.selected_wire = None;
             }
             ui.separator();
@@ -1465,7 +1490,7 @@ impl PanelUi {
                 if ui.link(RichText::new(&item.tag).monospace()).on_hover_text(tr("Select device")).clicked() {
                     select = Some((ei, id));
                 }
-                if ui.small_button(tr("Show in schematic")).clicked() {
+                if icons::text_button(ui, Icon::SchematicPage, tr("Show in schematic")).clicked() {
                     self.goto_schematic = Some(item.tag.clone());
                 }
             });
@@ -1487,43 +1512,104 @@ impl PanelUi {
         ui.label(RichText::new(tr("Cores")).strong());
         let mut wire = None;
         let mut device = None;
-        egui::Grid::new("rcores").striped(true).num_columns(4).spacing([10.0, 4.0]).show(ui, |ui| {
-            for title in [tr("Core"), tr("Cross-section"), tr("From"), tr("To")] {
-                ui.label(RichText::new(title).weak());
-            }
-            ui.end_row();
-            for c in cores {
+        let cols = [
+            Column::new("core", tr("Core")),
+            Column::new("cross_section", tr("Cross-section")),
+            Column::new("from", tr("From")),
+            Column::new("to", tr("To")),
+        ];
+        let mut table = Table::new(ui, ("rcores", cable), &cols).max_height(220.0);
+        let rows: Vec<_> = cores
+            .iter()
+            .map(|c| {
                 let (from, to) = (openecraft_core::netlist::pin_designation(prj, c.a), openecraft_core::netlist::pin_designation(prj, c.b));
                 let name = match (c.core.is_empty(), c.color.is_empty()) {
                     (false, false) => format!("{} ({})", c.core, c.color),
                     (false, true) => c.core.clone(),
                     _ => c.color.clone(),
                 };
-                match an.wiring.iter().find(|w| (w.from == from && w.to == to) || (w.from == to && w.to == from)) {
-                    Some(w) => {
-                        if ui.link(name).on_hover_text(tr("Select wire")).clicked() {
-                            wire = Some(w.key());
-                        }
-                    }
-                    None => {
-                        ui.label(name);
-                    }
+                let wire_key = an.wiring.iter().find(|w| (w.from == from && w.to == to) || (w.from == to && w.to == from)).map(|w| w.key());
+                let from_dev = panel::locate(prj, &prj.pages[c.a.page].symbols[c.a.sym].tag).map(|(ei, item)| (ei, item.id));
+                let to_dev = panel::locate(prj, &prj.pages[c.b.page].symbols[c.b.sym].tag).map(|(ei, item)| (ei, item.id));
+                (name, c.cross_section.clone(), from, to, wire_key, from_dev, to_dev)
+            })
+            .collect();
+        if table.fit_all_requested() {
+            table.fit_all_content(ui, |col| -> Vec<&str> {
+                match col {
+                    0 => rows.iter().take(500).map(|r| r.0.as_str()).collect(),
+                    1 => rows.iter().take(500).map(|r| r.1.as_str()).collect(),
+                    2 => rows.iter().take(500).map(|r| r.2.as_str()).collect(),
+                    _ => rows.iter().take(500).map(|r| r.3.as_str()).collect(),
                 }
-                ui.label(&c.cross_section);
-                for (pin, label) in [(c.a, from), (c.b, to)] {
-                    let tag = &prj.pages[pin.page].symbols[pin.sym].tag;
-                    match panel::locate(prj, tag) {
-                        Some((ei, item)) => {
-                            if ui.link(RichText::new(label).monospace()).on_hover_text(tr("Select device")).clicked() {
-                                device = Some((ei, item.id));
+            });
+        } else if let Some(col) = table.auto_size_column() {
+            match col {
+                0 => table.fit_content(ui, col, rows.iter().map(|r| r.0.as_str())),
+                1 => table.fit_content(ui, col, rows.iter().map(|r| r.1.as_str())),
+                2 => table.fit_content(ui, col, rows.iter().map(|r| r.2.as_str())),
+                _ => table.fit_content(ui, col, rows.iter().map(|r| r.3.as_str())),
+            }
+        }
+        let mut order: Vec<usize> = (0..rows.len()).collect();
+        if let Some(sort) = table.sort() {
+            order.sort_by(|&a, &b| {
+                let cell = |i: usize| match sort.column {
+                    0 => rows[i].0.as_str(),
+                    1 => rows[i].1.as_str(),
+                    2 => rows[i].2.as_str(),
+                    _ => rows[i].3.as_str(),
+                };
+                sort.compare(cell(a), cell(b))
+            });
+        }
+        let wrap = table.wrap();
+        table.hold_order(ui, &mut order);
+        table.show_wrapped(ui, order.len(), |ui, widths, base_height| {
+            let font = egui::TextStyle::Body.resolve(ui.style());
+            order.iter().map(|&i| {
+                let r = &rows[i];
+                [r.0.as_str(), r.1.as_str(), r.2.as_str(), r.3.as_str()].iter().enumerate().fold(base_height, |h, (col, txt)| {
+                    let Some(&w) = widths.get(col) else { return h };
+                    h.max(wrapped_cell_height(ui, txt, &font, w))
+                })
+            }).collect()
+        }, |_, _| {}, |_, mut row| {
+            let r = &rows[order[row.index()]];
+            row.col(|ui| {
+                if wrap {
+                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+                }
+                if let Some(key) = &r.4 {
+                    if ui.link(&r.0).on_hover_text(tr("Select wire")).clicked() {
+                        wire = Some(key.clone());
+                    }
+                } else {
+                    let label = if wrap { egui::Label::new(&r.0).wrap() } else { egui::Label::new(&r.0).truncate() };
+                    ui.add(label).on_hover_text(&r.0);
+                }
+            });
+            row.col(|ui| {
+                let label = if wrap { egui::Label::new(&r.1).wrap() } else { egui::Label::new(&r.1).truncate() };
+                ui.add(label).on_hover_text(&r.1);
+            });
+            for (label_text, dev) in [(&r.2, r.5), (&r.3, r.6)] {
+                row.col(|ui| {
+                    if wrap {
+                        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+                    }
+                    match dev {
+                        Some((ei, id)) => {
+                            if ui.link(RichText::new(label_text).monospace()).on_hover_text(tr("Select device")).clicked() {
+                                device = Some((ei, id));
                             }
                         }
                         None => {
-                            ui.label(RichText::new(label).monospace());
+                            let label = if wrap { egui::Label::new(RichText::new(label_text).monospace()).wrap() } else { egui::Label::new(RichText::new(label_text).monospace()).truncate() };
+                            ui.add(label).on_hover_text(label_text);
                         }
                     }
-                }
-                ui.end_row();
+                });
             }
         });
         if let Some(key) = wire {
@@ -1693,28 +1779,80 @@ impl PanelUi {
 fn installation_zones(ui: &mut egui::Ui, r: &mut routing3d::RoutingRules) {
     egui::CollapsingHeader::new(tr("Installation zones")).id_salt("rzones").show(ui, |ui| {
         let mut remove = None;
-        egui::Grid::new("rzonesgrid").num_columns(5).striped(true).spacing([8.0, 4.0]).show(ui, |ui| {
-            for t in [tr("Name"), tr("Where"), tr("From – to"), "", ""] {
-                ui.label(RichText::new(t).weak());
+        let cols = [
+            Column::new("name", tr("Name")),
+            Column::new("where", tr("Where")),
+            Column::new("range", tr("From – to")),
+            Column::new("on", "").fixed(28.0),
+            Column::new("actions", "").fixed(32.0),
+        ];
+        let mut table = Table::new(ui, "rzonesgrid", &cols).max_height(240.0);
+        let ranges: Vec<String> = r.zones.iter().map(|z| format!("{:.0} – {:.0} mm", z.from, z.to)).collect();
+        if table.fit_all_requested() {
+            table.fit_all_content(ui, |col| -> Vec<&str> {
+                match col {
+                    0 => r.zones.iter().take(500).map(|z| z.name.as_str()).collect(),
+                    1 => r.zones.iter().take(500).map(|z| tr(z.kind.title())).collect(),
+                    2 => ranges.iter().take(500).map(String::as_str).collect(),
+                    _ => Vec::new(),
+                }
+            });
+        } else if let Some(col) = table.auto_size_column() {
+            match col {
+                0 => table.fit_content(ui, col, r.zones.iter().map(|z| z.name.as_str())),
+                1 => table.fit_content(ui, col, r.zones.iter().map(|z| tr(z.kind.title()))),
+                2 => table.fit_content(ui, col, ranges.iter().map(String::as_str)),
+                _ => {}
             }
-            ui.end_row();
-            for (k, z) in r.zones.iter_mut().enumerate() {
-                ui.add(egui::TextEdit::singleline(&mut z.name).desired_width(50.0));
-                egui::ComboBox::from_id_salt(("rzonekind", k)).selected_text(tr(z.kind.title())).width(190.0).show_ui(ui, |ui| {
+        }
+        let mut order: Vec<usize> = (0..r.zones.len()).collect();
+        if let Some(sort) = table.sort() {
+            order.sort_by(|&a, &b| {
+                let cell = |i: usize| match sort.column {
+                    0 => r.zones[i].name.as_str(),
+                    1 => tr(r.zones[i].kind.title()),
+                    2 => ranges[i].as_str(),
+                    _ => "",
+                };
+                sort.compare(cell(a), cell(b))
+            });
+        }
+        table.hold_order(ui, &mut order);
+        table.show(ui, order.len(), |_, _| {}, |_, mut row| {
+            let k = order[row.index()];
+            let z = &mut r.zones[k];
+            row.col(|ui| {
+                ui.push_id(k, |ui| {
+                    let w = ui.available_width().max(40.0);
+                    ui.add(egui::TextEdit::singleline(&mut z.name).desired_width(w));
+                });
+            });
+            row.col(|ui| {
+                let w = ui.available_width().max(40.0);
+                egui::ComboBox::from_id_salt(("rzonekind", k)).selected_text(tr(z.kind.title())).width(w).show_ui(ui, |ui| {
                     for kind in ZoneKind::ALL {
                         ui.selectable_value(&mut z.kind, kind, tr(kind.title()));
                     }
                 });
-                ui.horizontal(|ui| {
-                    ui.add(egui::DragValue::new(&mut z.from).speed(5.0).range(0.0..=10_000.0).clamp_existing_to_range(false));
-                    ui.add(egui::DragValue::new(&mut z.to).speed(5.0).range(0.0..=10_000.0).clamp_existing_to_range(false).suffix(" mm"));
+            });
+            row.col(|ui| {
+                ui.push_id(k, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.add(egui::DragValue::new(&mut z.from).speed(5.0).range(0.0..=10_000.0).clamp_existing_to_range(false));
+                        ui.add(egui::DragValue::new(&mut z.to).speed(5.0).range(0.0..=10_000.0).clamp_existing_to_range(false).suffix(" mm"));
+                    });
                 });
-                ui.checkbox(&mut z.on, "").on_hover_text(tr("Lines run in the zone"));
+            });
+            row.col(|ui| {
+                ui.push_id(k, |ui| {
+                    ui.checkbox(&mut z.on, "").on_hover_text(tr("Lines run in the zone"));
+                });
+            });
+            row.col(|ui| {
                 if icons::button(ui, Icon::Delete, tr("Delete zone")).clicked() {
                     remove = Some(k);
                 }
-                ui.end_row();
-            }
+            });
         });
         if let Some(k) = remove {
             r.zones.remove(k);

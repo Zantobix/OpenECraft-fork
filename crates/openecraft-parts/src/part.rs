@@ -370,6 +370,14 @@ pub struct FunctionTemplate {
     /// Data type of a PLC point, which sets its data length (BOOL, WORD, ...).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub data_type: String,
+    /// Designation of a terminal (`U1`, `PE`), given to the one that fills the template (F08.13). A pin of a plug has it
+    /// in `pins`.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub designation: String,
+    /// Sizes of the ports of a fluid function (`G1/4`, `8 mm`, [`crate::port_size`]): one for all of `pins`, or one
+    /// for each in their order, separated by `;`.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub sizes: String,
     /// Key of the symbol the function is placed with: a built-in one, one of the project or a symbol
     /// variant of the part ([`Part::eplan_variants`]); empty: the built-in one of its kind.
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -397,6 +405,14 @@ impl FunctionTemplate {
     pub fn pin_list(&self) -> Vec<String> {
         self.pins.split_whitespace().map(String::from).collect()
     }
+
+    /// The size of the connection point `pin`; none where the function does not have or state it.
+    pub fn size_of(&self, pin: &str) -> Option<&str> {
+        let at = self.pins.split_whitespace().position(|p| p == pin)?;
+        let mut sizes = self.sizes.split(';').map(str::trim);
+        let size = if self.sizes.contains(';') { sizes.nth(at) } else { sizes.next() };
+        size.filter(|s| !s.is_empty())
+    }
 }
 
 /// A [`FunctionTemplate`] as it is written ([`FnKind::for_points`]).
@@ -410,14 +426,16 @@ struct StoredTemplate {
     signal_type: String,
     signal_range: String,
     data_type: String,
+    designation: String,
+    sizes: String,
     symbol: String,
     default: bool,
 }
 
 impl From<StoredTemplate> for FunctionTemplate {
     fn from(t: StoredTemplate) -> FunctionTemplate {
-        let StoredTemplate { kind, pins, description, channel, signal_type, signal_range, data_type, symbol, default } = t;
-        FunctionTemplate { description, channel, signal_type, signal_range, data_type, symbol, default, ..FunctionTemplate::new(kind, &pins) }
+        let StoredTemplate { kind, pins, description, channel, signal_type, signal_range, data_type, designation, sizes, symbol, default } = t;
+        FunctionTemplate { description, channel, signal_type, signal_range, data_type, designation, sizes, symbol, default, ..FunctionTemplate::new(kind, &pins) }
     }
 }
 
@@ -858,6 +876,19 @@ impl Part {
     /// other way (`Siemens` for `SIE`, `SIE` for `Siemens`).
     pub fn searched_texts(&self) -> impl Iterator<Item = &str> {
         self.text_fields().into_iter().chain(crate::tidy::other_manufacturer(&self.manufacturer))
+    }
+
+    /// Whether a search finds the part: a word or quoted text as [`Part::matches_text_with`] looks for it, `*` and
+    /// `?` in a word as placeholders within one field.
+    pub fn matches_query(&self, q: &crate::search::Query, makers: &crate::Manufacturers) -> bool {
+        q.matches(|t| {
+            if t.quoted || !t.text.contains(['*', '?']) {
+                return self.matches_text_with(&t.text, makers);
+            }
+            let pattern = format!("*{}*", t.text.to_lowercase());
+            let maker = makers.shown(&self.manufacturer);
+            self.text_fields().into_iter().chain([maker]).chain(makers.other(maker)).any(|s| crate::text::wildcard(&pattern, &s.to_lowercase()))
+        })
     }
 
     /// The fields [`Part::matches_text`] looks in (and the search index of the parts), named

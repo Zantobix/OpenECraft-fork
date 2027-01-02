@@ -56,7 +56,6 @@ Better kept in an environment variable of the server	서버의 환경 변수에 
 Bind name of a user without service account; {user} is replaced	서비스 계정이 없을 때 사용자의 바인딩 이름. {user}가 대체됩니다
 Block ball valves	블록 볼 밸브
 Brake motor	브레이크 모터
-Built-in	기본 제공
 Bundled catalogs	포함된 카탈로그
 Bunker	벙커
 Busbar cover	부스바 커버
@@ -409,6 +408,7 @@ Rail standoff	레일 스페이서
 Rails	레일
 Reactor	반응기
 Read only: sign in with a user who may change parts of this manufacturer	읽기 전용: 이 제조업체의 부품을 변경할 수 있는 사용자로 로그인하십시오
+Read only: sign in with a user who may change the catalogs of every manufacturer	읽기 전용: 모든 제조사의 카탈로그를 변경할 수 있는 사용자로 로그인하세요
 Read parts	부품 읽기
 Reader	읽기 사용자
 Readers keep favorites, manufacturers maintain the parts and catalogs of their manufacturer, editors all parts, administrators also the users.	읽기 사용자는 즐겨찾기를 유지하고, 제조업체는 자사의 부품과 카탈로그를, 편집자는 모든 부품을, 관리자는 사용자까지 관리합니다.
@@ -472,7 +472,6 @@ Show the dashboard with graphs of the parts	부품 그래프가 있는 대시보
 Shut-off accumulators	차단 어큐뮬레이터
 Shut-off control valve	차단 제어 밸브
 Shut-off flap	차단 플랩
-Side panel	측면 패널
 Sifter	분급기
 Sight glass	사이트 글라스
 Sign in as an administrator to manage the server	서버를 관리하려면 관리자로 로그인하십시오
@@ -578,6 +577,7 @@ The upload is finished	업로드가 완료되었습니다
 The users with their role, manufacturer, groups and last sign-in, without passwords.	역할, 제조업체, 그룹 및 마지막 로그인이 포함된 사용자입니다(암호 제외).
 Thermometers	온도계
 Thermostat valves	서모스탯 밸브
+This server is of an older version and uses the built-in manufacturers.	이 서버는 이전 버전이며 기본 제조사를 사용합니다.
 This user name cannot be used	이 사용자 이름은 사용할 수 없습니다
 This user name is taken	이 사용자 이름은 이미 사용 중입니다
 Three-phase motor	3상 모터

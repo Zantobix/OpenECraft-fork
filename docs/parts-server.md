@@ -128,6 +128,14 @@ ghcr.io/nilres/openecraft-parts-server` (see [installation](installation.md)).
   editor (*Forms › Title blocks › Company library*) and the command line publish and
   load. Everybody who may read parts reads them; changing them needs the right to edit
   catalogs for the whole server (editors, administrators).
+- Manufacturers: the short and long names of the
+  [list of manufacturers](features/parts.md) (`GET` / `PUT /api/v1/manufacturers`), edited in the
+  Parts Manager. Search, filters, dashboard, imports and the part check of the server follow
+  it. Everybody who may read parts reads it; changing it needs the right to edit catalogs for
+  the whole server (editors, administrators). `PUT` sends the changed entries as they were and
+  as they are to be (`{"before": {}, "after": {"ACME": "Acme Controls"}}`), so two users keep
+  the entries of both; the server keeps at most 1000 changed entries with names of at most 200
+  bytes. The rights never follow the list: they go by the built-in names.
 - EDZ uploads: who may edit parts uploads EPLAN Data Portal archives of up to 10 GB each
   in *Administration › Import parts › Upload EDZ files* (`POST /api/v1/uploads?name=`,
   `GET` lists the uploads with their state). The server writes each file to the folder
@@ -554,3 +562,8 @@ ZIP…* saves a catalog as a ZIP archive of its parts folder, *Import ZIP…* im
 lists the parts that failed) and *Users*
 (administrators) the accounts and roles. *Logos* beside the language menu shows or hides
 the logos in the list of catalogs (remembered).
+
+*Check parts* checks all parts of the server as `check_parts --library true` of the
+[command line](command-line.md) does and lists what it finds; a click on a line opens the
+part. The parts found are marked in the tree as well, and the list follows each saved
+change while it is open. *Checks* switches single checks off (remembered).

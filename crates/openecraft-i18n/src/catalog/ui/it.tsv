@@ -20,7 +20,7 @@ Add language	Aggiungi lingua
 Add marked parts to the parts database ({})	Aggiungi gli articoli contrassegnati al database articoli ({})
 Add restricted area	Aggiungi area interdetta
 Add to the parts database	Aggiungi al database articoli
-Added or changed by you	Aggiunto o modificato da te
+Added or changed	Aggiunto o modificato
 Adds the macros of the file to the macro library	Aggiunge le macro del file alla libreria delle macro
 All parts are up to date	Tutti gli articoli sono aggiornati
 Already in the parts database	Già nel database articoli
@@ -40,10 +40,10 @@ Compares the local parts with the parts server: newer versions, phase-out, disco
 Connect to a parts server and search.	Connettiti a un server articoli e avvia la ricerca.
 Connected: {} {} – {} parts, revision {}, {}	Connesso: {} {} – {} articoli, revisione {}, {}
 Connection designations	Designazioni delle connessioni
+Connection sizes	Dimensioni degli attacchi
 Copy report	Copia la segnalazione
 Copy screenshot	Copia lo screenshot
 Copy symbols into the part	Copia i simboli nell'articolo
-Corner radius	Raggio dell'angolo
 Could not save the screenshot: {}	Impossibile salvare lo screenshot: {}
 Create from the 3D model	Crea dal modello 3D
 Cut-out	Foratura
@@ -55,6 +55,7 @@ Deleted user {}	Utente {} eliminato
 Deleting {}…	Eliminazione di {}…
 Describe the problem you saw	Descrivi il problema che hai visto
 Describe what happened before continuing.	Descrivi che cosa è successo prima di continuare.
+Designation of the terminal, which the numbering of the strip can give	Designazione del morsetto, che la numerazione della morsettiera può assegnare
 Disclaimer	Esclusione di responsabilità
 Door cutouts	Forature della porta
 Downloaded {} ({} bytes)	{} scaricato ({} byte)
@@ -77,8 +78,8 @@ Function type {}	Tipo di funzione {}
 Functions the part provides. Used for device selection, the contact image (reserve contacts), the project check and to assign connection designations. Designations are listed in symbol connection order, separated by blanks.	Funzioni fornite dall'articolo. Utilizzate per la selezione dei dispositivi, l'immagine contatti (contatti di riserva), la verifica del progetto e l'assegnazione delle designazioni delle connessioni. Le designazioni sono elencate nell'ordine delle connessioni del simbolo, separate da spazi.
 Further prices	Altri prezzi
 Generate from function template	Genera dal modello di funzione
-Group by	Raggruppa per
 Hides this form and takes a screenshot of the window as it is now	Nasconde questo modulo e fa uno screenshot della finestra com'è ora
+How far a conductor is stripped for the clamp (0: not known)	Di quanto viene spelato un conduttore per il serraggio (0: non noto)
 Identifying letter of devices using this part (K, Q, S …)	Lettera identificativa dei dispositivi che usano questo articolo (K, Q, S …)
 Import LDT / IES…	Importa LDT / IES…
 Import PNG / JPG…	Importa PNG / JPG…
@@ -94,6 +95,7 @@ Isometric view, everything shown	Vista isometrica, tutto visibile
 It connects only to the parts server you name, which receives your requests, your sign-in and the parts you save. Its operator has a privacy notice of their own.	Si collega solo al server articoli che Lei indica, il quale riceve le Sue richieste, il Suo accesso e gli articoli che Lei salva. Il suo gestore ha una propria informativa sulla privacy.
 It only works attached to one of the parts it fits; the project check reports it on a device without such a part	Funziona solo montato su uno degli articoli con cui è compatibile; la verifica del progetto lo segnala su un dispositivo senza tale articolo
 Largest conductor the clamp takes (0: not known)	Conduttore più grande accettato dal morsetto (0: sconosciuto)
+Least and greatest tightening torque of the screw of the clamp (0: not known)	Coppia di serraggio minima e massima della vite del serraggio (0: non nota)
 Light distribution (LDT, IES)	Distribuzione luminosa (LDT, IES)
 Links of the catalog {}	Link del catalogo {}
 Loaded the library {}	Libreria {} caricata
@@ -161,8 +163,10 @@ Save screenshot…	Salva lo screenshot…
 Save the file	Salva il file
 Saved part {}	Articolo {} salvato
 Saved the library {}	Libreria {} salvata
+Saved the manufacturers	Produttori salvati
 Saves the sign-in securely for this user of the computer; OpenECraft, the command line and MCP use it. Signing out removes it.	Salva l'accesso in modo sicuro per questo utente del computer; OpenECraft, la riga di comando e MCP lo usano. La disconnessione lo rimuove.
 Saving favorites…	Salvataggio dei preferiti…
+Saving the manufacturers…	Salvataggio dei produttori…
 Saving {}…	Salvataggio di {}…
 Scale to the width of the part	Scala alla larghezza dell'articolo
 Scale ×	Scala ×
@@ -182,6 +186,7 @@ Smallest conductor the clamp takes (0: not known)	Conduttore più piccolo accett
 Stands on the floor of a room	Poggia sul pavimento di un locale
 Stands on the floor of a room, like pumps, tanks and compressors	Poggia sul pavimento di un locale, come pompe, serbatoi e compressori
 Steps to reproduce (optional)	Passi per riprodurlo (facoltativo)
+Stripping length	Lunghezza di spelatura
 Successor {}	Successore {}
 Symbol variants	Varianti di simbolo
 Symbols already placed stay as they are; another import of the part does not bring the variant back	I simboli già piazzati restano come sono; un'altra importazione dell'articolo non riporta la variante

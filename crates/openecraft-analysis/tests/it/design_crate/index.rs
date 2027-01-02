@@ -162,6 +162,41 @@ fn the_direction_property_makes_a_point_incoming_or_outgoing_whatever_its_arrow(
     assert_eq!(targets(&prj, out1), [in2, out2]);
 }
 
+/// The acceptance of F07.3: two stars and a chain in one project.
+#[test]
+fn a_name_with_a_star_source_is_a_star_in_a_project_of_chains() {
+    use openecraft_core::references::STAR_PROPERTY;
+    let mut prj = Project::default();
+    for name in ["2", "3"] {
+        let id = prj.new_id();
+        prj.pages.push(Page::new(id, name, "", PageKind::Schematic));
+    }
+    let mut put = |page: usize, label: &str, y: f32, source: bool| {
+        let id = prj.new_id();
+        let mut s = SymbolInst { id, sym: "intr".into(), pos: p(100.0, y), rot: 3, label: label.into(), ..Default::default() };
+        if source {
+            s.values.insert(STAR_PROPERTY.into(), "true".into());
+        }
+        prj.pages[page].symbols.push(s);
+        id
+    };
+    let (a1, a2, a3) = (put(0, "A", 40.0, false), put(1, "A", 40.0, true), put(2, "A", 40.0, false));
+    let (b1, b2, b3, b4) = (put(0, "B", 80.0, true), put(1, "B", 80.0, false), put(2, "B", 90.0, false), put(2, "B", 80.0, true));
+    let (c1, c2, c3) = (put(0, "C", 120.0, false), put(1, "C", 120.0, false), put(2, "C", 120.0, false));
+    prj.xref.interruptions = InterruptionMode::Chain;
+    let targets = |prj: &Project, name: &str, me: u64| Index::build(prj).interruption_targets(prj, name, me).iter().map(|l| l.sym_id).collect::<Vec<_>>();
+    assert_eq!(targets(&prj, "A", a2), [a1, a3], "the source is not the first point");
+    assert_eq!((targets(&prj, "A", a1), targets(&prj, "A", a3)), (vec![a2], vec![a2]));
+    assert_eq!((targets(&prj, "B", b1), targets(&prj, "B", b4)), (vec![b2, b3], vec![b2, b3]), "two sources do not refer to each other");
+    assert_eq!((targets(&prj, "B", b2), targets(&prj, "B", b3)), (vec![b1, b4], vec![b1, b4]));
+    assert_eq!((targets(&prj, "C", c1), targets(&prj, "C", c3)), (vec![c2], vec![c2]), "the chain goes on as before");
+    // The value goes through the property as any other; without it the name is a chain again.
+    openecraft_core::tables::set_property(&mut prj, &openecraft_core::properties::Object::Function(a2), STAR_PROPERTY, "no").unwrap();
+    assert_eq!(targets(&prj, "A", a1), [a2]);
+    assert_eq!(targets(&prj, "A", a3), [a2]);
+    assert_ne!(targets(&prj, "A", a2), [a1, a3]);
+}
+
 #[test]
 fn a_chain_runs_on_from_the_first_page_and_back_from_the_last_whatever_the_arrows() {
     let mut prj = Project::default();
@@ -291,4 +326,47 @@ fn the_place_of_a_device_goes_by_the_types_of_its_pages() {
     coil.tag = "-K6".into();
     prj.pages[1].symbols.push(coil);
     assert_eq!(device_place(&prj, "-K6").map(|(page, _)| page), Some(2));
+}
+
+/// Roadmap F07.4: each switch of the reference format changes every reference at once.
+#[test]
+fn the_format_of_cross_references_is_a_project_setting() {
+    let mut prj = Project::new_default();
+    (prj.pages[0].name, prj.pages[0].function, prj.pages[0].location) = ("3".into(), "A1".into(), "CAB1".into());
+    openecraft_core::ops::add_page(&mut prj, PageKind::Schematic, 1);
+    (prj.pages[1].name, prj.pages[1].function, prj.pages[1].location) = ("7".into(), "A1".into(), "CAB2".into());
+    prj.xref.row = true;
+    let middle = openecraft_core::frame::page_frame(&prj, 0).area().center();
+    let to = |prj: &Project, page: usize, from: usize| openecraft_core::index::Loc { page, sym_id: 1, pos: middle }.reference_from(prj, from);
+    let plain = to(&prj, 0, 0);
+    let place = plain.strip_prefix("/3.").expect("page, then column and row").to_string();
+    let (column, row) = place.split_once('.').unwrap();
+    assert_eq!(to(&prj, 1, 0), format!("=A1+CAB2/7.{place}"));
+    let with = |set: &dyn Fn(&mut openecraft_core::model::CrossRefs)| {
+        let mut p = prj.clone();
+        set(&mut p.xref);
+        p
+    };
+    assert_eq!(to(&with(&|x| x.format.parentheses = true), 0, 0), format!("({plain})"));
+    assert_eq!(to(&with(&|x| x.format.row_first = true), 0, 0), format!("/3.{row}.{column}"));
+    let omit = with(&|x| x.format.omit_same_page = true);
+    assert_eq!((to(&omit, 0, 0), to(&omit, 1, 0)), (format!(".{place}"), format!("=A1+CAB2/7.{place}")));
+    let differing = with(&|x| x.format.differing_aspects = true);
+    assert_eq!(to(&differing, 1, 0), format!("+CAB2/7.{place}"));
+    // Without an aspect the page of the reference has, the rest would name another page.
+    let mut less = differing.clone();
+    less.pages[1].function.clear();
+    assert_eq!(to(&less, 1, 0), format!("+CAB2/7.{place}"));
+    less.pages[1].location = "CAB1".into();
+    assert_eq!(to(&less, 1, 0), format!("+CAB1/7.{place}"));
+    // A structure always shown is shown in full.
+    less.xref.structure = XrefStructure::Always;
+    assert_eq!(to(&less, 1, 0), format!("+CAB1/7.{place}"));
+    assert_eq!(to(&less, 0, 0), format!("=A1+CAB1{plain}"));
+    let mut prefixed = with(&|x| drop(x.format.prefixes.insert("overview".into(), "OV".into())));
+    assert_eq!(to(&prefixed, 0, 0), plain);
+    prefixed.pages[1].kind = PageKind::Overview;
+    assert_eq!(to(&prefixed, 1, 1), format!("OV7.{place}"));
+    // Lists keep the form that names the place without a page to stand on.
+    assert!(openecraft_core::index::Loc { page: 0, sym_id: 1, pos: middle }.reference(&with(&|x| x.format.omit_same_page = true)).starts_with("=A1+CAB1/3."));
 }

@@ -20,7 +20,7 @@ Add language	Додати мову
 Add marked parts to the parts database ({})	Додати позначені вироби до бази даних виробів ({})
 Add restricted area	Додати заборонену зону
 Add to the parts database	Додати до бази даних виробів
-Added or changed by you	Додано або змінено вами
+Added or changed	Додано або змінено
 Adds the macros of the file to the macro library	Додає макроси з файлу до бібліотеки макросів
 All parts are up to date	Усі вироби актуальні
 Already in the parts database	Уже є в базі даних виробів
@@ -40,10 +40,10 @@ Compares the local parts with the parts server: newer versions, phase-out, disco
 Connect to a parts server and search.	Підключіться до сервера виробів і виконайте пошук.
 Connected: {} {} – {} parts, revision {}, {}	Підключено: {} {} – виробів: {}, ревізія {}, {}
 Connection designations	Позначення підключень
+Connection sizes	Розміри приєднань
 Copy report	Копіювати звіт
 Copy screenshot	Копіювати знімок екрана
 Copy symbols into the part	Копіювати символи у виріб
-Corner radius	Радіус кута
 Could not save the screenshot: {}	Не вдалося зберегти знімок екрана: {}
 Create from the 3D model	Створити з 3D-моделі
 Cut-out	Виріз
@@ -55,6 +55,7 @@ Deleted user {}	Користувача {} видалено
 Deleting {}…	Видалення {}…
 Describe the problem you saw	Опишіть проблему, яку ви побачили
 Describe what happened before continuing.	Опишіть, що сталося, перш ніж продовжити.
+Designation of the terminal, which the numbering of the strip can give	Позначення клеми, яке може присвоїти нумерація колодки
 Disclaimer	Відмова від відповідальності
 Door cutouts	Вирізи у дверцятах
 Downloaded {} ({} bytes)	{} завантажено ({} байтів)
@@ -77,8 +78,8 @@ Function type {}	Тип функції {}
 Functions the part provides. Used for device selection, the contact image (reserve contacts), the project check and to assign connection designations. Designations are listed in symbol connection order, separated by blanks.	Функції, які надає виріб. Використовуються для вибору пристрою, зображення контактів (резервні контакти), перевірки проєкту та призначення позначень підключень. Позначення перелічуються в порядку підключень символу, розділені пробілами.
 Further prices	Інші ціни
 Generate from function template	Створити із шаблону функцій
-Group by	Групувати за
 Hides this form and takes a screenshot of the window as it is now	Ховає цю форму й робить знімок вікна в його теперішньому вигляді
+How far a conductor is stripped for the clamp (0: not known)	На яку довжину зачищається провідник для точки затискання (0: невідомо)
 Identifying letter of devices using this part (K, Q, S …)	Літерний код пристроїв із цим виробом (K, Q, S …)
 Import LDT / IES…	Імпорт LDT / IES…
 Import PNG / JPG…	Імпортувати PNG / JPG…
@@ -94,6 +95,7 @@ Isometric view, everything shown	Ізометричний вигляд, усе �
 It connects only to the parts server you name, which receives your requests, your sign-in and the parts you save. Its operator has a privacy notice of their own.	Підключення виконується лише до сервера виробів, який ви вказуєте; він отримує ваші запити, ваші дані для входу та вироби, які ви зберігаєте. Його оператор має власне повідомлення про конфіденційність.
 It only works attached to one of the parts it fits; the project check reports it on a device without such a part	Працює лише на одному з виробів, до яких підходить; перевірка проєкту повідомляє про нього в пристрої без такого виробу
 Largest conductor the clamp takes (0: not known)	Найбільший провідник, який приймає клема (0: невідомо)
+Least and greatest tightening torque of the screw of the clamp (0: not known)	Найменший і найбільший момент затягування гвинта точки затискання (0: невідомо)
 Light distribution (LDT, IES)	Світлорозподіл (LDT, IES)
 Links of the catalog {}	Посилання каталогу {}
 Loaded the library {}	Бібліотеку {} завантажено
@@ -161,8 +163,10 @@ Save screenshot…	Зберегти знімок екрана…
 Save the file	Зберегти файл
 Saved part {}	Виріб {} збережено
 Saved the library {}	Бібліотеку {} збережено
+Saved the manufacturers	Виробників збережено
 Saves the sign-in securely for this user of the computer; OpenECraft, the command line and MCP use it. Signing out removes it.	Надійно зберігає вхід для цього користувача комп'ютера; його використовують OpenECraft, командний рядок і MCP. Вихід видаляє його.
 Saving favorites…	Збереження вибраного…
+Saving the manufacturers…	Збереження виробників…
 Saving {}…	Збереження {}…
 Scale to the width of the part	Масштабувати за шириною виробу
 Scale ×	Масштаб ×
@@ -182,6 +186,7 @@ Smallest conductor the clamp takes (0: not known)	Найменший прові�
 Stands on the floor of a room	Стоїть на підлозі приміщення
 Stands on the floor of a room, like pumps, tanks and compressors	Стоїть на підлозі приміщення, як насоси, баки та компресори
 Steps to reproduce (optional)	Кроки для відтворення (необов'язково)
+Stripping length	Довжина зачищення
 Successor {}	Наступник {}
 Symbol variants	Варіанти символу
 Symbols already placed stay as they are; another import of the part does not bring the variant back	Уже розміщені символи лишаються як є; повторний імпорт виробу не повертає варіант

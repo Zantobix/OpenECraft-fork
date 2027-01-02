@@ -57,7 +57,6 @@ Bind name of a user without service account; {user} is replaced	Nome di bind di 
 Block ball valves	Valvole a sfera monoblocco
 Brake motor	Motore autofrenante
 Built into the part	Integrato nell'articolo
-Built-in	Predefinito
 Bundled catalogs	Cataloghi inclusi
 Bunker	Bunker
 Busbar cover	Copertura delle sbarre
@@ -411,6 +410,7 @@ Rail standoff	Distanziale per guida
 Rails	Guide
 Reactor	Reattore
 Read only: sign in with a user who may change parts of this manufacturer	Sola lettura: accedi con un utente che può modificare gli articoli di questo produttore
+Read only: sign in with a user who may change the catalogs of every manufacturer	Sola lettura: accedi con un utente che può modificare i cataloghi di tutti i produttori
 Read parts	Leggi articoli
 Reader	Lettore
 Readers keep favorites, manufacturers maintain the parts and catalogs of their manufacturer, editors all parts, administrators also the users.	I lettori salvano i preferiti, i produttori gestiscono gli articoli e i cataloghi del proprio produttore, gli editor tutti gli articoli, gli amministratori anche gli utenti.
@@ -474,7 +474,6 @@ Show the dashboard with graphs of the parts	Mostra la dashboard con i grafici de
 Shut-off accumulators	Accumulatori di intercettazione
 Shut-off control valve	Valvola di intercettazione
 Shut-off flap	Valvola a farfalla di intercettazione
-Side panel	Pannello laterale
 Sifter	Classificatore
 Sight glass	Spia di livello
 Sign in as an administrator to manage the server	Accedi come amministratore per gestire il server
@@ -582,6 +581,7 @@ The upload is finished	Il caricamento è completato
 The users with their role, manufacturer, groups and last sign-in, without passwords.	Gli utenti con ruolo, produttore, gruppi e ultimo accesso, senza password.
 Thermometers	Termometri
 Thermostat valves	Valvole termostatiche
+This server is of an older version and uses the built-in manufacturers.	Questo server è di una versione precedente e usa i produttori predefiniti.
 This user name cannot be used	Questo nome utente non può essere usato
 This user name is taken	Questo nome utente è già in uso
 Three-phase motor	Motore trifase

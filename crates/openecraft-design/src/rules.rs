@@ -203,7 +203,7 @@ pub fn items(prj: &Project, conns: &[Connection], scope: Scope) -> Vec<Item> {
             let mut seen = BTreeSet::new();
             for (pi, pg) in prj.pages.iter().enumerate().filter(|(_, p)| prj.analysed(p)) {
                 for s in &pg.symbols {
-                    if s.tag.is_empty() || !prj.symbol(&s.sym).is_some_and(|d| s.func(&d).has_tag()) || !seen.insert(s.tag.clone()) {
+                    if s.tag.is_empty() || s.is_shield_point() || !prj.symbol(&s.sym).is_some_and(|d| s.func(&d).has_tag()) || !seen.insert(s.tag.clone()) {
                         continue;
                     }
                     let d = prj.devices.get(&s.tag);
@@ -398,7 +398,7 @@ fn electronic(prj: &Project, nl: &Netlist) -> BTreeSet<usize> {
         let only = net.pins.iter().all(|p| {
             let s = symbol(p);
             let Some(def) = prj.symbol(&s.sym) else { return false };
-            if s.func(&def).is_feedthrough() || !s.func(&def).has_tag() || crate::sizing::is_protective(prj, s) {
+            if s.passes_on(&def) || !s.func(&def).has_tag() || crate::sizing::is_protective(prj, s) {
                 return true;
             }
             let signal = matches!(kind(p), Some(K::Sensor | K::SensorNc | K::Transmitter | K::No | K::Nc | K::PushbuttonNo | K::PushbuttonNc | K::SwitchNo | K::SwitchNc));

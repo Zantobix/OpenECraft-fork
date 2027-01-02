@@ -14,7 +14,7 @@ use openecraft_core::{
     symbols::SymbolRef,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// Storage key of the favorites and recently used entries.
@@ -53,6 +53,11 @@ impl CatalogNode {
         CatalogNode { prefix, title, children, items, initially_open, count }
     }
 
+    /// Whether it stands for the start of the numbers of shipped symbols: no library, symbol set or macro category.
+    pub fn is_symbol_group(&self) -> bool {
+        openecraft_core::item_schemes::is_symbol_node(&self.prefix)
+    }
+
     /// A node of the tree of a scheme.
     fn numbered(node: Node<Entry>) -> CatalogNode {
         let children = node.children.into_iter().map(CatalogNode::numbered).collect();
@@ -72,18 +77,20 @@ struct CatalogKey {
 /// The texts of the macros the macro tree is made of, the search and the language.
 struct MacroKey {
     macros: Vec<([String; 4], Vec<String>)>,
+    order: BTreeMap<String, String>,
     query: String,
     lang: openecraft_i18n::Lang,
 }
 
 impl MacroKey {
-    fn of(macros: &[&Macro], center: &InsertCenter) -> MacroKey {
-        MacroKey { macros: macros.iter().map(|m| ([&m.name, &m.category, &m.description, &m.number].map(Clone::clone), m.value_sets.iter().map(|v| v.name.clone()).collect())).collect(), query: center.query.clone(), lang: openecraft_i18n::lang() }
+    fn of(macros: &[&Macro], order: &BTreeMap<String, String>, center: &InsertCenter) -> MacroKey {
+        MacroKey { macros: macros.iter().map(|m| ([&m.name, &m.category, &m.description, &m.number].map(Clone::clone), m.value_sets.iter().map(|v| v.name.clone()).collect())).collect(), order: order.clone(), query: center.query.clone(), lang: openecraft_i18n::lang() }
     }
 
     /// Compared without copies, so a frame that changes nothing allocates nothing.
-    fn is_of(&self, macros: &[&Macro], center: &InsertCenter) -> bool {
+    fn is_of(&self, macros: &[&Macro], order: &BTreeMap<String, String>, center: &InsertCenter) -> bool {
         self.query == center.query
+            && self.order == *order
             && self.lang == openecraft_i18n::lang()
             && self.macros.len() == macros.len()
             && self.macros.iter().zip(macros).all(|((texts, presets), m)| texts.iter().eq([&m.name, &m.category, &m.description, &m.number]) && presets.iter().eq(m.value_sets.iter().map(|v| &v.name)))
@@ -112,15 +119,15 @@ impl CatalogCache {
     }
 
     /// The tree of `macros`, built again when a macro's name, category, description, number or presets,
-    /// the search or the language changes.
-    pub fn macros(&mut self, macros: &[&Macro], center: &InsertCenter) -> Arc<CatalogNode> {
+    /// their order, the search or the language changes.
+    pub fn macros(&mut self, macros: &[&Macro], order: &BTreeMap<String, String>, center: &InsertCenter) -> Arc<CatalogNode> {
         if let (Some(key), Some(tree)) = (&self.macro_key, &self.macros) {
-            if key.is_of(macros, center) {
+            if key.is_of(macros, order, center) {
                 return tree.clone();
             }
         }
-        let tree = Arc::new(macro_tree(macros, center));
-        self.macro_key = Some(MacroKey::of(macros, center));
+        let tree = Arc::new(macro_tree(macros, order, center));
+        self.macro_key = Some(MacroKey::of(macros, order, center));
         self.macros = Some(tree.clone());
         tree
     }
@@ -177,14 +184,16 @@ pub fn symbol_tree(prj: &Project, db: &PartsDb, center: &InsertCenter) -> Vec<Ca
     // The installation symbols of a device family are offered as the family.
     let mut hidden = retired;
     hidden.extend(in_families.iter().map(String::as_str).filter(|k| openecraft_core::symbols::builtin(k).is_some_and(|d| d.category == Category::Installation)));
-    out.extend(builtin_symbol_tree(center, &prj.symbols, &hidden));
+    let order = schemes.iter().find(|s| s.kind == "symbol").map(|s| s.order.clone()).unwrap_or_default();
+    out.extend(builtin_symbol_tree(center, &prj.symbols, &hidden, &order));
     out
 }
 
 /// The built-in symbols the search finds but the aliases, as the tree of their numbers of [`symbol_tree`], each followed by the
 /// symbols of `copies` that are copies of it ([`UserSymbol::based_on`](openecraft_core::symlib::UserSymbol::based_on)):
-/// the symbol editor offers the built-in ones to copy in the same places as the Insert center. The keys `retired` are left out.
-pub fn builtin_symbol_tree(center: &InsertCenter, copies: &[openecraft_core::symlib::UserSymbol], retired: &std::collections::HashSet<&str>) -> Vec<CatalogNode> {
+/// the symbol editor offers the built-in ones to copy in the same places as the Insert center. The keys `retired` are left out;
+/// `order` is the order the user gave the tree (`ItemScheme::order`).
+pub fn builtin_symbol_tree(center: &InsertCenter, copies: &[openecraft_core::symlib::UserSymbol], retired: &std::collections::HashSet<&str>, order: &BTreeMap<String, String>) -> Vec<CatalogNode> {
     use openecraft_core::item_schemes::{self, symbol_set, tree};
     use openecraft_core::symbols;
     use openecraft_i18n::tr;
@@ -219,15 +228,20 @@ pub fn builtin_symbol_tree(center: &InsertCenter, copies: &[openecraft_core::sym
         }
     }
     sets.sort_by_key(|(set, _)| item_schemes::SYMBOL_SETS.iter().position(|s| s == set));
+    let arranged = |items| {
+        let mut root = tree(scheme, items);
+        root.arrange(order);
+        CatalogNode::numbered(root)
+    };
     if let [(_, items)] = sets.as_mut_slice() {
-        let root = CatalogNode::numbered(tree(scheme, std::mem::take(items)));
+        let root = arranged(std::mem::take(items));
         out.extend(root.children);
         if !root.items.is_empty() {
             out.push(CatalogNode::new("symbols".into(), tr("Symbols").to_string(), Vec::new(), root.items, true));
         }
     } else {
         for (set, items) in sets {
-            let root = CatalogNode::numbered(tree(scheme, items));
+            let root = arranged(items);
             out.push(CatalogNode::new(format!("set:{set}"), set_title(set), root.children, root.items, set == "iec"));
         }
     }
@@ -238,7 +252,7 @@ pub fn builtin_symbol_tree(center: &InsertCenter, copies: &[openecraft_core::sym
 /// (`openecraft_core::item_numbers::macro_number`); a macro without a name has no number and
 /// stays at the top. The presets of a macro follow it: those the search finds, all of them when it finds the macro
 /// without them. They are not counted.
-pub fn macro_tree(macros: &[&Macro], center: &InsertCenter) -> CatalogNode {
+pub fn macro_tree(macros: &[&Macro], order: &BTreeMap<String, String>, center: &InsertCenter) -> CatalogNode {
     use openecraft_core::item_numbers::{macro_number, number_of_macro};
     let searching = !center.query.trim().is_empty();
     let mut numbered = Vec::new();
@@ -267,7 +281,11 @@ pub fn macro_tree(macros: &[&Macro], center: &InsertCenter) -> CatalogNode {
         }
     }
     let root = match openecraft_core::item_schemes::scheme("macro") {
-        Some(scheme) => CatalogNode::numbered(openecraft_core::item_schemes::tree(scheme, numbered)),
+        Some(scheme) => {
+            let mut root = openecraft_core::item_schemes::tree(scheme, numbered);
+            root.arrange(order);
+            CatalogNode::numbered(root)
+        }
         None => CatalogNode::new(String::new(), String::new(), Vec::new(), numbered.into_iter().map(|(n, e)| (Some(n), e)).collect(), true),
     };
     let mut items = root.items;
@@ -385,6 +403,11 @@ pub struct InsertCenter {
     pub problem: Option<String>,
 }
 
+/// Whether `all` holds the term of a search: a quoted one as it is written, `*` and `?` in another one are placeholders.
+pub fn text_has(term: &openecraft_parts::search::Term, all: &str) -> bool {
+    if term.quoted { all.to_lowercase().contains(&term.text.to_lowercase()) } else { crate::commands::wildcard_match(&term.text, all) }
+}
+
 impl InsertCenter {
     /// Whether the section with the key is shown while nothing is searched.
     pub fn shows(&self, section: &str) -> bool {
@@ -424,7 +447,8 @@ impl InsertCenter {
         openecraft_core::model::move_before_by(&mut self.favorites, key, before, |v, k| v.iter().position(|f| f == k).ok_or(())).unwrap_or(false)
     }
 
-    /// Whether the texts of an entry match the search (all words, `*` / `?` placeholders);
+    /// Whether the texts of an entry match the search (all words, `*` / `?` placeholders, `AND`, `OR`, `NOT`
+    /// and quotes: [`openecraft_parts::search`]);
     /// the abbreviations and synonyms of the texts count too ("RCD", "MCB", "FI").
     pub fn matches(&self, texts: &[&str]) -> bool {
         self.matches_entry(texts, None)
@@ -438,7 +462,7 @@ impl InsertCenter {
         all.push(' ');
         all.push_str(&keywords);
         let number = number.map(|n| n.to_string().to_lowercase());
-        self.query.split_whitespace().all(|w| crate::commands::wildcard_match(w, &all) || number.as_deref().is_some_and(|n| number_word(w, n)))
+        openecraft_parts::search::Query::parse(&self.query).matches(|t| text_has(t, &all) || (!t.quoted && number.as_deref().is_some_and(|n| number_word(&t.text, n))))
     }
 
     /// The favorites, then the recent entries, as entries (unknown keys skipped).

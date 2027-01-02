@@ -1,8 +1,8 @@
 //! Data of `crate::manufacturing` that the project file holds (see `docs/architecture.md`).
 
-use super::panel::Face;
+use super::panel::{CutoutShape, Enclosure, Face, PanelItem, PlaneKind};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use crate::geom::P;
 use openecraft_i18n::tr;
 
@@ -25,12 +25,61 @@ pub struct Manufacturing {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub bars: Vec<CopperBar>,
     pub bar_rules: BarRules,
+    /// How the sheets are written as DXF and DWG.
+    #[serde(skip_serializing_if = "NcDxf::is_default")]
+    pub nc_dxf: NcDxf,
     /// Jobs handed off to production.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub jobs: Vec<Job>,
     /// Feedback of the production, oldest first.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub feedback: Vec<Feedback>,
+    /// The ID of the project `wire_exports` is the record of: a copy of it, which has another ID, starts without one.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub wire_exports_of: String,
+    /// The wires given to the wire machines, as they were then.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub wire_exports: Vec<WireExport>,
+    /// Only the holes and cutouts of these items (their ids) are made. In memory only: of the copy of the project that
+    /// an export of a selection works on (`crate::manufacturing::nc_files::only`).
+    #[serde(skip)]
+    pub only: Option<BTreeSet<u64>>,
+}
+
+/// A wire as it was given to a wire machine: a snapshot, not changed when its devices are renamed, so that the
+/// workshop finds the wire it made.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WireExport {
+    /// Stable ID of the wire in the exchange files.
+    pub id: String,
+    /// Of a cable core the ID its connection has as a single wire; empty: `id`.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub connection: String,
+    pub date: String,
+    pub number: String,
+    pub color: String,
+    /// mm², as in the list.
+    pub cross_section: String,
+    /// mm, as in the list.
+    pub cut_length: String,
+    /// The harness it was in; empty: a single wire of the panel layout.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub was_in: String,
+    /// The cable it was a core of, and the core; empty: a single wire.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub was_cable: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub was_core: String,
+    /// What its ends were connected to.
+    pub was_from: String,
+    pub was_to: String,
+    /// Stripping length, terminal and seal of both ends.
+    pub from_end: [String; 3],
+    pub to_end: [String; 3],
+    /// Another state of the wire was given to a machine since: this one is scrap.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub replaced: bool,
 }
 
 /// A manufacturing job handed off to production.
@@ -152,6 +201,137 @@ pub struct Strategy {
     pub nibble_overlap: f32,
     /// Improves the path between the hits of a tool (2-opt) after the nearest neighbour.
     pub optimize: bool,
+    /// The tool of a hole that has none of its size; a tapped hole keeps its tap drill.
+    #[serde(skip_serializing_if = "super::is_zero")]
+    pub next_tool: NextTool,
+    /// Largest difference of the next tool from the diameter of the hole, mm.
+    #[serde(skip_serializing_if = "is_next_limit")]
+    pub next_limit: f32,
+    /// Width of the holding tabs that keep the piece of a milled cutout in the sheet, mm; 0: none.
+    #[serde(skip_serializing_if = "super::is_zero")]
+    pub tab_width: f32,
+    /// Lengths from which an edge of a cutout gets one, two and three tabs, mm.
+    #[serde(skip_serializing_if = "is_tabs_from")]
+    pub tabs_from: [f32; 3],
+    /// Each program that leaves holding tabs comes with a second one that cuts only them, once the pieces are broken out.
+    #[serde(skip_serializing_if = "super::is_zero")]
+    pub rework: bool,
+    /// What the name of that second program ends with.
+    #[serde(skip_serializing_if = "is_rework_suffix")]
+    pub rework_suffix: String,
+    /// The surfaces whose holes and cutouts the machine does not make, unless an item has a switch of its own
+    /// ([`PanelItem::not_machined`]).
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub by_hand: BTreeSet<Surface>,
+    /// From where the holes of the horizontal mounting rails and cable ducts are counted: the start is the left.
+    #[serde(skip_serializing_if = "super::is_zero")]
+    pub holes_from_x: HolesFrom,
+    /// The same of the vertical ones: the start is the top.
+    #[serde(skip_serializing_if = "super::is_zero")]
+    pub holes_from_y: HolesFrom,
+}
+
+/// What a sheet of a cabinet is, which says whether the machine makes its holes and cutouts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Surface {
+    /// The mounting plate, and the further plates on stand-offs.
+    MountingPlate,
+    Door,
+    /// The left and the right side.
+    SidePanel,
+    RearWall,
+    Roof,
+    /// The floor sheet (gland plate).
+    Bottom,
+    Partition,
+    SwingFrame,
+    Barrier,
+}
+
+/// Where the count of the holes along a mounting rail or a cable duct starts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HolesFrom {
+    /// At neither end: evenly spaced between both.
+    #[default]
+    Even,
+    /// At the left or the top end.
+    Start,
+    /// At the right or the bottom end.
+    End,
+}
+
+/// Which tool makes a hole that has none of its size.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NextTool {
+    /// None: it is milled or nibbled, or left to the hand.
+    #[default]
+    None,
+    Smaller,
+    Bigger,
+}
+
+/// The largest difference of the next tool in a new project, mm.
+const NEXT_LIMIT: f32 = 0.5;
+
+fn is_next_limit(v: &f32) -> bool {
+    *v == NEXT_LIMIT
+}
+
+/// The edge lengths for one, two and three tabs in a new project, mm.
+const TABS_FROM: [f32; 3] = [100.0, 250.0, 500.0];
+
+fn is_tabs_from(v: &[f32; 3]) -> bool {
+    *v == TABS_FROM
+}
+
+/// The end of the name of a program that cuts the holding tabs, in a new project.
+pub const REWORK_SUFFIX: &str = "_rework";
+
+fn is_rework_suffix(s: &str) -> bool {
+    s == REWORK_SUFFIX
+}
+
+/// How the holes and cutouts of a sheet are written as DXF and DWG (`crate::production::nc_dxf`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct NcDxf {
+    pub outline: NcLayer,
+    pub holes: NcLayer,
+    pub threads: NcLayer,
+    pub studs: NcLayer,
+    pub cutouts: NcLayer,
+    /// Round holes and cutouts up to this diameter are holes, larger ones cutouts, mm; 0: each as it is defined. A
+    /// tapped hole is always a hole.
+    pub limit_diameter: f32,
+    pub thread_circle: ThreadCircle,
+    /// Name of the files without extension, with the placeholders `{project}`, `{enclosure}` and `{face}`.
+    pub file_name: String,
+}
+
+/// A layer of the NC data.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct NcLayer {
+    /// With the placeholders `{face}`, `{diameter}` and `{thread}`.
+    pub name: String,
+    /// AutoCAD colour index, 1 to 255.
+    pub color: u8,
+}
+
+/// The circles a tapped hole gets.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ThreadCircle {
+    /// The tap drill on the layer of the holes, the nominal diameter on the layer of the threads.
+    #[default]
+    Both,
+    /// Only the tap drill, on the layer of the threads.
+    Core,
+    /// Only the nominal diameter, on the layer of the threads.
+    Nominal,
 }
 
 /// How openings without a matching single tool are made.
@@ -210,12 +390,22 @@ pub struct Program {
     pub leaf: Option<usize>,
     /// Key of the sheet: the face's, `door_left`, `bars`, ….
     pub sheet: String,
+    /// It cuts the holding tabs that the program of the same sheet before it leaves.
+    pub rework: bool,
     pub operations: usize,
+    /// Holding tabs it leaves, or cuts when it is a [`Program::rework`].
+    pub tabs: usize,
+    /// Of a sheet; 0 for the copper bars.
+    pub tool_changes: usize,
     /// Estimated machine time, s.
     pub time: f32,
     /// Time factor of the machine in the estimate.
     pub factor: f32,
     pub problems: Vec<String>,
+    /// Holes made with a tool of another size.
+    pub other_size: Vec<String>,
+    /// Items without drilling data: what is made for them is assumed.
+    pub assumed: Vec<String>,
     pub content: String,
 }
 
@@ -229,6 +419,10 @@ pub struct Operation {
     /// Face coordinates (origin top left, y down).
     pub pos: P,
     pub kind: OpKind,
+    /// Where the tool is lifted over a holding tab: from and to along its path, mm, in order.
+    pub tabs: Vec<[f32; 2]>,
+    /// Only the holding tabs are cut, the rest is already.
+    pub rework: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -256,6 +450,17 @@ pub enum ToolKind {
     PunchRect,
 }
 
+/// A move of a tool along a contour, which it follows counter-clockwise seen from the front.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ContourMove {
+    /// Where it ends (face coordinates).
+    pub to: P,
+    /// The centre of an arc; none: straight.
+    pub centre: Option<P>,
+    /// The arc runs clockwise: round a corner that points into the opening.
+    pub clockwise: bool,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum OpKind {
     Drill { diameter: f32 },
@@ -268,6 +473,9 @@ pub enum OpKind {
     MillCircle { diameter: f32 },
     /// Contour milling of a rectangular opening.
     MillRect { w: f32, h: f32 },
+    /// Milling of an opening that is no straight rectangle with sharp corners along its contour: `w` × `h`, turned by `angle` degrees
+    /// counter-clockwise. The path is that of the centre of the tool, its first move the start.
+    MillContour { shape: CutoutShape, w: f32, h: f32, angle: f32, radius: f32, path: Vec<ContourMove> },
     /// Weld stud: set by the stud welder, not on the machine.
     Stud { thread: String },
     /// The machine cannot make it.
@@ -311,6 +519,15 @@ pub struct Machine {
     /// Thickest sheet or bar in mm.
     pub max_thickness: f32,
     pub tools: Vec<Tool>,
+    /// Diameters made with a tool of another size.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub exceptions: Vec<Exception>,
+    /// How [`Dialect::Template`] writes a program (`crate::manufacturing::template`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub template: String,
+    /// How its programs are named (`crate::manufacturing::program_names`); empty: by the enclosure and the sheet.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub program_name: String,
     /// Rapid traverse, mm/min.
     pub rapid: f32,
     /// Milling feed, mm/min.
@@ -321,6 +538,15 @@ pub struct Machine {
     pub tool_change: f32,
     /// Correction of the time estimate, calibrated from the production feedback.
     pub time_factor: f32,
+}
+
+/// A diameter of round holes and cutouts a machine makes with this tool.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Exception {
+    pub diameter: f32,
+    /// Number of the drill or round punch.
+    pub tool: u32,
 }
 
 /// Program format of the machine's controller.
@@ -336,6 +562,8 @@ pub enum Dialect {
     Punch,
     /// Neutral operation list (CSV), also for busbar machines.
     Csv,
+    /// As the machine describes it itself ([`Machine::template`]).
+    Template,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -372,6 +600,9 @@ impl Default for Machine {
             area: (2000.0, 1500.0),
             max_thickness: 4.0,
             tools: Vec::new(),
+            exceptions: Vec::new(),
+            template: String::new(),
+            program_name: String::new(),
             rapid: 20000.0,
             feed: 600.0,
             hit_time: 2.0,
@@ -391,15 +622,143 @@ impl Default for Manufacturing {
             strategy: Strategy::default(),
             bars: Vec::new(),
             bar_rules: BarRules::default(),
+            nc_dxf: NcDxf::default(),
             jobs: Vec::new(),
             feedback: Vec::new(),
+            wire_exports_of: String::new(),
+            wire_exports: Vec::new(),
+            only: None,
         }
+    }
+}
+
+impl Default for NcDxf {
+    fn default() -> Self {
+        let layer = |name: &str, color| NcLayer { name: name.into(), color };
+        NcDxf {
+            outline: layer("{face}", 7),
+            holes: layer("HOLE_D{diameter}", 5),
+            threads: layer("THREAD", 3),
+            studs: layer("STUD_{thread}", 6),
+            cutouts: layer("CUTOUT", 1),
+            limit_diameter: 0.0,
+            thread_circle: ThreadCircle::Both,
+            file_name: "{face}{enclosure}".into(),
+        }
+    }
+}
+
+impl NcDxf {
+    pub fn is_default(&self) -> bool {
+        *self == NcDxf::default()
     }
 }
 
 impl Default for Strategy {
     fn default() -> Self {
-        Strategy { cutouts: Method::Auto, tap: true, drill_max: 13.0, tolerance: 0.1, nibble_overlap: 0.2, optimize: true }
+        Strategy { cutouts: Method::Auto, tap: true, drill_max: 13.0, tolerance: 0.1, nibble_overlap: 0.2, optimize: true, next_tool: NextTool::None, next_limit: NEXT_LIMIT, tab_width: 0.0, tabs_from: TABS_FROM, rework: false, rework_suffix: REWORK_SUFFIX.into(), by_hand: BTreeSet::new(), holes_from_x: HolesFrom::Even, holes_from_y: HolesFrom::Even }
+    }
+}
+
+impl Strategy {
+    /// The holes and cutouts of this surface are made by hand, where no item says otherwise.
+    pub fn is_by_hand(&self, e: &Enclosure, face: Face) -> bool {
+        Surface::of(e, face).is_some_and(|s| self.by_hand.contains(&s))
+    }
+
+    /// The machine makes the holes and cutouts of an item in the sheet of `face`: its own switch says so, else the surface.
+    pub fn machines(&self, e: &Enclosure, it: &PanelItem, face: Face) -> bool {
+        it.not_machined.map_or_else(|| !self.is_by_hand(e, face), |off| !off)
+    }
+}
+
+impl Surface {
+    pub const ALL: [Surface; 9] =
+        [Surface::MountingPlate, Surface::Door, Surface::SidePanel, Surface::RearWall, Surface::Roof, Surface::Bottom, Surface::Partition, Surface::SwingFrame, Surface::Barrier];
+
+    /// What the sheet of a face is; none in a room, which no machine makes.
+    pub fn of(e: &Enclosure, face: Face) -> Option<Surface> {
+        if e.is_room() {
+            return None;
+        }
+        Some(match face {
+            Face::Plate => Surface::MountingPlate,
+            Face::Door => Surface::Door,
+            Face::Left | Face::Right => Surface::SidePanel,
+            Face::Rear => Surface::RearWall,
+            Face::Roof => Surface::Roof,
+            Face::Bottom => Surface::Bottom,
+            Face::Plane(id, _) => match e.planes.iter().find(|pl| pl.id == id)?.kind {
+                PlaneKind::Plate => Surface::MountingPlate,
+                PlaneKind::Partition => Surface::Partition,
+                PlaneKind::SwingFrame => Surface::SwingFrame,
+                PlaneKind::Barrier => Surface::Barrier,
+            },
+            _ => return None,
+        })
+    }
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Surface::MountingPlate => tr("Mounting plate"),
+            Surface::Door => tr("Door"),
+            Surface::SidePanel => tr("Side panel"),
+            Surface::RearWall => tr("Rear wall"),
+            Surface::Roof => tr("Roof"),
+            Surface::Bottom => tr("Bottom"),
+            Surface::Partition => tr("Partition"),
+            Surface::SwingFrame => tr("Swing frame"),
+            Surface::Barrier => tr("Barrier"),
+        }
+    }
+
+    /// Key in files and on the command line.
+    pub fn key(self) -> &'static str {
+        match self {
+            Surface::MountingPlate => "mounting_plate",
+            Surface::Door => "door",
+            Surface::SidePanel => "side_panel",
+            Surface::RearWall => "rear_wall",
+            Surface::Roof => "roof",
+            Surface::Bottom => "bottom",
+            Surface::Partition => "partition",
+            Surface::SwingFrame => "swing_frame",
+            Surface::Barrier => "barrier",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<Surface> {
+        Surface::ALL.into_iter().find(|s| s.key() == key)
+    }
+}
+
+impl HolesFrom {
+    pub const ALL: [HolesFrom; 3] = [HolesFrom::Even, HolesFrom::Start, HolesFrom::End];
+
+    /// Its name for the horizontal or the vertical items.
+    pub fn title(self, vertical: bool) -> &'static str {
+        match (self, vertical) {
+            (HolesFrom::Even, _) => tr("Evenly spaced"),
+            (HolesFrom::Start, false) => tr("Left"),
+            (HolesFrom::End, false) => tr("Right"),
+            (HolesFrom::Start, true) => tr("Top"),
+            (HolesFrom::End, true) => tr("Bottom"),
+        }
+    }
+
+    /// Its key on the command line.
+    pub fn key(self, vertical: bool) -> &'static str {
+        match (self, vertical) {
+            (HolesFrom::Even, _) => "even",
+            (HolesFrom::Start, false) => "left",
+            (HolesFrom::End, false) => "right",
+            (HolesFrom::Start, true) => "top",
+            (HolesFrom::End, true) => "bottom",
+        }
+    }
+
+    pub fn from_key(key: &str, vertical: bool) -> Option<HolesFrom> {
+        HolesFrom::ALL.into_iter().find(|f| f.key(vertical) == key)
     }
 }
 
@@ -511,7 +870,7 @@ impl ToolKind {
 }
 
 impl Dialect {
-    pub const ALL: [Dialect; 4] = [Dialect::Iso, Dialect::Heidenhain, Dialect::Punch, Dialect::Csv];
+    pub const ALL: [Dialect; 5] = [Dialect::Iso, Dialect::Heidenhain, Dialect::Punch, Dialect::Csv, Dialect::Template];
 
     pub fn key(self) -> &'static str {
         match self {
@@ -519,6 +878,7 @@ impl Dialect {
             Dialect::Heidenhain => "heidenhain",
             Dialect::Punch => "punch",
             Dialect::Csv => "csv",
+            Dialect::Template => "template",
         }
     }
 
@@ -526,10 +886,10 @@ impl Dialect {
         Dialect::ALL.into_iter().find(|d| d.key() == s.trim())
     }
 
-    /// File extension of the programs.
+    /// File extension of the programs; a template may name its own.
     pub fn extension(self) -> &'static str {
         match self {
-            Dialect::Iso => "nc",
+            Dialect::Iso | Dialect::Template => "nc",
             Dialect::Heidenhain => "h",
             Dialect::Punch => "pun",
             Dialect::Csv => "csv",
@@ -556,6 +916,15 @@ impl MachineKind {
         }
     }
 
+    /// The tool that makes a round hole of a sheet in one stroke; none: the machine makes no sheets.
+    pub fn hole_tool(self) -> Option<ToolKind> {
+        match self {
+            MachineKind::Machining => Some(ToolKind::Drill),
+            MachineKind::Punching => Some(ToolKind::PunchRound),
+            MachineKind::Busbar => None,
+        }
+    }
+
     pub fn from_key(s: &str) -> Option<MachineKind> {
         MachineKind::ALL.into_iter().find(|k| k.key() == s.trim())
     }
@@ -571,6 +940,7 @@ impl OpKind {
             OpKind::Nibble { .. } => "nibble",
             OpKind::MillCircle { .. } => "mill_circle",
             OpKind::MillRect { .. } => "mill_rect",
+            OpKind::MillContour { .. } => "mill_contour",
             OpKind::Stud { .. } => "stud",
             OpKind::Manual { .. } => "manual",
         }
@@ -596,5 +966,35 @@ impl Method {
 
     pub fn from_key(s: &str) -> Option<Method> {
         [Method::Auto, Method::Contour].into_iter().find(|m| m.key() == s.trim())
+    }
+}
+
+impl ThreadCircle {
+    pub const ALL: [ThreadCircle; 3] = [ThreadCircle::Both, ThreadCircle::Core, ThreadCircle::Nominal];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            ThreadCircle::Both => "both",
+            ThreadCircle::Core => "core",
+            ThreadCircle::Nominal => "nominal",
+        }
+    }
+
+    pub fn from_key(s: &str) -> Option<ThreadCircle> {
+        ThreadCircle::ALL.into_iter().find(|t| t.key() == s.trim())
+    }
+}
+
+impl NextTool {
+    pub fn key(self) -> &'static str {
+        match self {
+            NextTool::None => "none",
+            NextTool::Smaller => "smaller",
+            NextTool::Bigger => "bigger",
+        }
+    }
+
+    pub fn from_key(s: &str) -> Option<NextTool> {
+        [NextTool::None, NextTool::Smaller, NextTool::Bigger].into_iter().find(|n| n.key() == s.trim())
     }
 }

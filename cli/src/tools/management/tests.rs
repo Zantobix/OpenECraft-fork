@@ -1026,7 +1026,7 @@ fn older_copy(dir: &std::path::Path, ext: &str) -> (Session, std::path::PathBuf,
 }
 
 fn as_the_person_left_it(file: &std::path::Path) {
-    let (prj, _, _) = crate::session::read_project(file).unwrap();
+    let (prj, _, _) = openecraft_core::projects::peek_path(file).unwrap();
     assert_eq!((prj.inspection.header.signed_by.as_str(), prj.check_settings.agents), ("", openecraft_core::model::checks::AgentPolicy::None));
 }
 
@@ -1100,7 +1100,7 @@ fn an_agent_saves_no_file_a_person_changed_since_it_was_opened() {
     use openecraft_core::model::checks::{Accepted, Suggestion};
     let mut decided = |change: &dyn Fn(&mut Project)| {
         run(&mut s, "open_project", json!({ "path": now, "discard": true })).unwrap();
-        let (mut theirs, _, _) = crate::session::read_project(&now).unwrap();
+        let (mut theirs, _, _) = openecraft_core::projects::peek_path(&now).unwrap();
         change(&mut theirs);
         std::fs::write(&now, theirs.to_json()).unwrap();
         refused(&mut s, theirs.to_json().as_bytes());
@@ -1110,7 +1110,7 @@ fn an_agent_saves_no_file_a_person_changed_since_it_was_opened() {
     decided(&|p| p.check_settings.suggestions.push(Suggestion { id: 7, command: "set_check".into(), by: "MCP".into(), ..Default::default() }));
     // A change of the content alone is written over, and kept.
     run(&mut s, "open_project", json!({ "path": now, "discard": true })).unwrap();
-    let (mut theirs, _, _) = crate::session::read_project(&now).unwrap();
+    let (mut theirs, _, _) = openecraft_core::projects::peek_path(&now).unwrap();
     theirs.info.description = "Theirs".into();
     std::fs::write(&now, theirs.to_json()).unwrap();
     run(&mut s, "save_project", overwrite.clone()).unwrap();
@@ -1173,6 +1173,140 @@ fn reorganize_project_refuses_a_folder_whose_journal_waits() {
     drop(s);
     run(&mut session(), "reorganize_project", json!({ "path": path })).unwrap();
     assert_eq!(ProjectFolder::open(&manifest).unwrap().load().unwrap().project.pages[0].name, "Waiting");
+}
+
+/// A project folder whose program ended before its fold: the first page was renamed twice, which only its journal holds.
+fn folder_with_waiting_steps(dir: &Path) -> (PathBuf, openecraft_core::store::journal::Journal) {
+    use openecraft_core::engine::{ClientId, Op, Origin, PropRef, Txn, TypedOp, Value, PROJECT};
+    let manifest = dir.join("plant").join("plant.oecproj");
+    let prj = openecraft_core::sample::demo_project();
+    ProjectFolderStore::create(&manifest, &prj).unwrap();
+    let page = projects::peek_path(&manifest).unwrap().0.pages[0].clone();
+    let mut journal = openecraft_core::store::journal::Journal::open(openecraft_core::fsys::native(), &dir.join("plant"), 0).unwrap();
+    for (before, after) in [(page.name.as_str(), "First"), ("First", "Waiting")] {
+        let op = TypedOp::SetProp { object: page.id, page: PROJECT, prop: PropRef::PageName, before: Value::Text(before.into()), after: Value::Text(after.into()) };
+        journal.record(&Txn::new(ClientId(0), Origin::Editor, "rename_page", 0, vec![Op::Typed(op)])).unwrap();
+    }
+    journal.flush().unwrap();
+    (manifest, journal)
+}
+
+/// Every file below `dir` with its content; one another program holds without.
+fn files_below(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+    let mut out = BTreeMap::new();
+    for entry in std::fs::read_dir(dir).unwrap().flatten() {
+        match entry.path() {
+            sub if sub.is_dir() => out.extend(files_below(&sub)),
+            file => _ = out.insert(file.clone(), std::fs::read(&file).unwrap_or_default()),
+        }
+    }
+    out
+}
+
+fn first_page(file: &Path) -> String {
+    projects::peek_path(file).unwrap().0.pages[0].name.clone()
+}
+
+#[test]
+fn what_only_the_journal_holds_is_in_conversions_and_copies() {
+    let dir = temp_dir("mgmt-journal-elsewhere");
+    let (manifest, journal) = folder_with_waiting_steps(&dir);
+    drop(journal);
+    let before = files_below(&dir.join("plant"));
+    let mut s = session();
+    for output in ["new.oec", "new.oecz", "split/new.oecp", "folder/new.oecproj"] {
+        let output = dir.join(output);
+        let done = run(&mut s, "convert_project", json!({ "path": manifest, "output": output })).unwrap();
+        assert_eq!(first_page(&output), "Waiting", "{}", output.display());
+        assert!(done["warning"].as_str().is_some_and(|w| w.contains("2 changes of the operation journal")), "{done}");
+    }
+    run(&mut s, "copy_project", json!({ "files": manifest, "folder": dir.join("copies") })).unwrap();
+    assert_eq!(first_page(&dir.join("copies").join("plant").join("plant.oecproj")), "Waiting");
+    // Pages, templates and the index are read the same way.
+    let mut s = demo_session();
+    let copied = run(&mut s, "copy_pages_from_project", json!({ "path": manifest, "pages": "Waiting" })).unwrap();
+    assert_eq!(copied["pages"].as_array().unwrap().len(), 1, "{copied}");
+    let mut s = session();
+    run(&mut s, "new_project", json!({ "template": manifest, "edit": true })).unwrap();
+    assert_eq!(s.project().unwrap().pages[0].name, "Waiting");
+    assert!(files_below(&dir.join("plant")) == before, "the folder is only read");
+}
+
+#[test]
+fn a_folder_converted_in_place_holds_its_journal_once() {
+    let dir = temp_dir("mgmt-journal-in-place");
+    let (manifest, journal) = folder_with_waiting_steps(&dir);
+    drop(journal);
+    let path = manifest.display().to_string();
+    run(&mut session(), "convert_project", json!({ "path": path })).unwrap();
+    assert_eq!(first_page(&manifest), "Waiting");
+    let pending = openecraft_core::store::replay::pending(&openecraft_core::fsys::Native, manifest.parent().unwrap()).unwrap();
+    assert!(pending.is_empty() && pending.segments().is_empty(), "{pending:?}");
+    // The steps are in the history of the folder, as after every other write of them.
+    let history = openecraft_core::store::journal_history::read(&openecraft_core::fsys::Native, manifest.parent().unwrap());
+    assert!(format!("{history:?}").contains("rename_page"));
+    // Nothing is made a second time over what is changed after it.
+    let mut s = session();
+    s.open(&path).unwrap();
+    let id = s.project().unwrap().pages[0].id;
+    s.edit_typed("rename_page", |prj| {
+        let mut prj = prj.clone();
+        prj.pages.iter_mut().find(|p| p.id == id).unwrap().name = "Later".into();
+        Ok((prj, ()))
+    })
+    .unwrap();
+    s.write_back().unwrap();
+    drop(s);
+    let mut s = session();
+    s.open(&path).unwrap();
+    assert_eq!(s.take_warnings(), Vec::<String>::new());
+    assert_eq!(s.project().unwrap().pages[0].name, "Later");
+}
+
+#[test]
+fn a_waiting_step_the_files_contradict_waits_for_a_decision_after_a_conversion_in_place() {
+    let dir = temp_dir("mgmt-journal-conflict");
+    let (manifest, journal) = folder_with_waiting_steps(&dir);
+    drop(journal);
+    let mut theirs = projects::read_path(&manifest).unwrap().0;
+    theirs.pages[0].name = "Theirs".into();
+    ProjectFolderStore::save_to(&manifest, &theirs, None).unwrap();
+    let mut s = session();
+    for args in [json!({ "path": manifest, "output": dir.join("new.oec") }), json!({ "path": manifest })] {
+        let done = run(&mut s, "convert_project", args).unwrap();
+        assert!(done["warning"].as_str().is_some_and(|w| w.contains("the files keep their values")), "{done}");
+    }
+    assert_eq!((first_page(&dir.join("new.oec")), first_page(&manifest)), ("Theirs".into(), "Theirs".into()));
+    let (fs, plant) = (openecraft_core::fsys::Native, manifest.parent().unwrap());
+    assert!(openecraft_core::store::replay::pending(&fs, plant).unwrap().is_empty());
+    assert!(!undecided::read(&fs, plant).unwrap().is_empty(), "the user decides later");
+}
+
+#[test]
+fn what_of_a_journal_cannot_be_read_is_told_and_never_converted_in_place() {
+    let dir = temp_dir("mgmt-journal-unread");
+    let (manifest, journal) = folder_with_waiting_steps(&dir);
+    let mut s = session();
+    let mut check = |output: &str, page: &str, told: &str| {
+        let output = dir.join(output);
+        let before = files_below(&dir.join("plant"));
+        let done = run(&mut s, "convert_project", json!({ "path": manifest, "output": output })).unwrap();
+        assert!(done["warning"].as_str().is_some_and(|w| w.contains(told)), "{done}");
+        assert_eq!(first_page(&output), page);
+        assert!(run(&mut s, "convert_project", json!({ "path": manifest })).is_err());
+        assert!(files_below(&dir.join("plant")) == before, "a refused conversion writes nothing");
+        assert!(projects::Entry::load(&manifest.display().to_string(), None).error.is_empty());
+    };
+    // The program still runs: its steps are its own to write.
+    let page = first_page(&manifest);
+    check("live.oec", &page, "Another program that has the project open");
+    drop(journal);
+    // A line of a newer version between two of this one.
+    let segment = files_below(&dir.join("plant").join("journal")).into_keys().find(|f| f.extension().is_some_and(|e| e == "jsonl")).unwrap();
+    let text = std::fs::read_to_string(&segment).unwrap();
+    let (first, second) = text.split_once('\n').unwrap();
+    std::fs::write(&segment, format!("{first}\n{{\"v\":999,\"seq\":2}}\n{second}")).unwrap();
+    check("damaged.oec", "Waiting", "cannot be read and stays");
 }
 
 #[test]
@@ -1408,4 +1542,92 @@ fn a_batch_makes_no_project_with_a_number_too_large_unreadable() {
             assert!(done["written"] == true || done["error"].as_str().unwrap().contains("model_2d.prims[0].b[1]"), "{done}");
         }
     }
+}
+
+#[test]
+fn an_archive_is_looked_at_and_restored_over_a_project_only_when_asked() {
+    let dir = temp_dir("mgmt-restore");
+    let mut s = demo_session();
+    let archive = dir.join("demo.oecz").display().to_string();
+    let made = run(&mut s, "archive_project", json!({ "path": archive, "scope": "without_reports" })).unwrap();
+    assert_eq!(made["scope"], "without_reports");
+    assert!(run(&mut s, "archive_project", json!({ "path": archive, "scope": "half" })).is_err());
+    let folder = dir.join("back").display().to_string();
+    let look = run(&mut s, "archive_info", json!({ "path": archive, "folder": folder })).unwrap();
+    assert_eq!((&look["scope"], &look["restore"]["project_there"]), (&json!("without_reports"), &Value::Null));
+    assert_eq!(look["restore"]["counts"]["new"].as_u64(), Some(look["restore"]["files"].as_array().unwrap().len() as u64));
+    let first = run(&mut s, "restore_archive", json!({ "path": archive, "folder": folder })).unwrap();
+    assert!(Path::new(first["path"].as_str().unwrap()).is_file() && first["kept"].is_null(), "{first}");
+    assert!(run(&mut s, "restore_archive", json!({ "path": archive, "folder": folder })).is_err());
+    let again = run(&mut s, "restore_archive", json!({ "path": archive, "folder": folder, "replace": true })).unwrap();
+    assert!(Path::new(again["kept"].as_str().unwrap()).is_dir(), "{again}");
+    // An agent replaces no project.
+    s.origin = openecraft_core::engine::Origin::Mcp;
+    assert!(run(&mut s, "restore_archive", json!({ "path": archive, "folder": folder, "replace": true })).is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F02.4: pages of a project with other structure settings come without the aspects this one lacks,
+/// and a second copy replaces the first.
+#[test]
+fn copy_pages_from_project_fits_the_structure_and_replaces_pages() {
+    let mut from = openecraft_core::sample::demo_project();
+    let i = from.pages.iter().position(|p| !p.symbols.is_empty() && transfer::copies(p.kind)).unwrap();
+    from.pages[i].installation = "SITE".into();
+    from.pages[i].description = "First".into();
+    let name = openecraft_core::structure::page_full_name(&from.pages[i]);
+    let dir = temp_dir("mgmt-adapt-pages");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("demo.oec");
+    std::fs::write(&path, from.to_json()).unwrap();
+    let mut s = session();
+    run(&mut s, "new_project", json!({})).unwrap();
+    let mut args = json!({ "path": path.display().to_string(), "pages": name, "fit_structure": true, "function": "PLANT", "adapt": [{ "page": name, "name": "50" }] });
+    run(&mut s, "copy_pages_from_project", args.clone()).unwrap();
+    let count = s.project().unwrap().pages.len();
+    let made = &s.project().unwrap().pages[count - 1];
+    assert_eq!((made.function.as_str(), made.installation.as_str()), ("PLANT", ""));
+    from.pages[i].description = "Second".into();
+    std::fs::write(&path, from.to_json()).unwrap();
+    assert!(run(&mut s, "copy_pages_from_project", args.clone()).is_err(), "page 50 exists");
+    args["overwrite"] = true.into();
+    run(&mut s, "copy_pages_from_project", args).unwrap();
+    let pages = &s.project().unwrap().pages;
+    assert_eq!((pages.len(), pages[count - 1].description.as_str(), pages[count - 1].name.as_str()), (count, "Second", "50"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F02.4: a working section of the source file limits the pages, those chosen by structure too.
+#[test]
+fn copy_pages_from_project_takes_the_pages_of_a_working_section() {
+    use openecraft_core::forms::{ReportRoot, ViewDef};
+    let mut from = openecraft_core::sample::demo_project();
+    let found: Vec<usize> = (0..from.pages.len()).filter(|&i| !from.pages[i].symbols.is_empty() && transfer::copies(from.pages[i].kind)).take(2).collect();
+    for (&i, location) in found.iter().zip(["KEPT1", "KEPT2"]) {
+        from.pages[i].description = "kept".into();
+        from.pages[i].location = location.into();
+    }
+    from.forms.view_defs.push(ViewDef { name: "some".into(), root: ReportRoot::Page, filter: "page.description = \"kept\"".into(), working_section: true, ..Default::default() });
+    let structure = openecraft_core::structure::page_structure(&from.pages[found[0]]);
+    let dir = temp_dir("mgmt-section-pages");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("demo.oec");
+    std::fs::write(&path, from.to_json()).unwrap();
+    let copied = |args: Value| {
+        let mut s = session();
+        run(&mut s, "new_project", json!({})).unwrap();
+        let mut all = json!({ "path": path.display().to_string() });
+        all.as_object_mut().unwrap().extend(args.as_object().unwrap().clone());
+        run(&mut s, "copy_pages_from_project", all).map(|out| out["pages"].as_array().unwrap().len())
+    };
+    assert_eq!(copied(json!({ "working_section": "some" })), Ok(2));
+    assert_eq!(copied(json!({ "working_section": "some", "structure": structure })), Ok(1));
+    assert!(copied(json!({ "working_section": "missing" })).is_err());
+    let other = from.pages.iter().find(|p| p.description != "kept" && transfer::copies(p.kind)).map(|p| from.page_full_name(p)).unwrap();
+    let mut s = session();
+    run(&mut s, "new_project", json!({})).unwrap();
+    let names = format!("{},{other}", from.page_full_name(&from.pages[found[0]]));
+    let out = run(&mut s, "copy_pages_from_project", json!({ "path": path.display().to_string(), "working_section": "some", "pages": names })).unwrap();
+    assert_eq!((out["pages"].as_array().unwrap().len(), out["skipped"].as_array().unwrap().len()), (1, 1), "a page named outside the section is told of");
+    let _ = std::fs::remove_dir_all(&dir);
 }

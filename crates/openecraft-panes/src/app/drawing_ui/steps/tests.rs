@@ -68,6 +68,24 @@ fn cable_definition(session: &mut Session) -> (usize, u64, String) {
     (page, answer["id"].as_u64().unwrap(), tag)
 }
 
+/// F06.7: the values typed in the Connections pane are one step for all connections chosen.
+#[test]
+fn the_values_of_several_connections_are_one_step() {
+    use openecraft_core::geom::p;
+    let mut prj = Project::new_default();
+    for (i, y) in [40.0, 60.0].into_iter().enumerate() {
+        prj.pages[0].wires.push(Wire { id: 900 + i as u64, a: p(40.0, y), b: p(80.0, y), ..Default::default() });
+    }
+    prj.next_id = prj.next_id.max(1000);
+    let mut session = Session::new(prj, None);
+    let change = conndef::Change { color: Some("RD".into()), ..Default::default() };
+    drawing_step(&mut session, &Plugins::new(Vec::<String>::new()), Step::Connections(vec![900, 901], change)).unwrap();
+    let colors = |s: &Session| s.prj.pages[0].wires.iter().map(|w| w.color.clone()).collect::<Vec<_>>();
+    assert_eq!((colors(&session), session.prj.pages[0].conn_defs.len()), (vec!["RD".to_string(); 2], 2));
+    session.undo();
+    assert_eq!((colors(&session), session.prj.pages[0].conn_defs.len()), (vec![String::new(); 2], 0));
+}
+
 #[test]
 fn a_click_replaces_an_object_as_one_step_of_its_name() {
     let mut session = session();
@@ -370,6 +388,20 @@ fn interruption_points_are_made_incoming_or_outgoing_in_one_step() {
 }
 
 #[test]
+fn interruption_points_are_made_the_source_of_a_star_in_one_step() {
+    let (mut session, page, rows) = interruption_points();
+    let sources = |s: &Session| rows.iter().filter(|&&(i, _)| references::star_source(&s.prj.pages[page].symbols[i])).count();
+    one_step(&mut session, "set_star_source", |s| run(s, Step::StarSource(page, rows.clone(), true)));
+    assert_eq!(sources(&session), rows.len());
+    let rev = session.history.rev;
+    run(&mut session, Step::StarSource(page, rows.clone(), true));
+    assert_eq!(session.history.rev, rev, "the same again writes nothing");
+    one_step(&mut session, "set_star_source", |s| run(s, Step::StarSource(page, rows.clone(), false)));
+    assert_eq!(sources(&session), 0);
+    refused(&mut session, Step::StarSource(page, vec![(rows[0].0, rows[0].1 + 1)], true));
+}
+
+#[test]
 fn interruption_points_get_one_name_in_one_step() {
     let (mut session, page, rows) = interruption_points();
     one_step(&mut session, "rename_interruption_points", |s| run(s, Step::InterruptionName(page, rows.clone(), "L1".into())));
@@ -580,4 +612,15 @@ fn a_suggestion_chosen_for_a_free_text_sets_it_and_takes_its_translations_in_one
     assert_eq!(session.prj.languages.lookup("Main switch", "de").as_deref(), Some("Hauptschalter"));
     assert_eq!(session.prj.pages[page].texts.iter().find(|t| t.id == 777_002).unwrap().text, "Main switch");
     refused(&mut session, Step::Suggestion { page, before: Object::Text(Box::new(before)), after: Object::Text(Box::new(after)), chosen });
+}
+
+/// F09.2: the name typed beside the shield of a cable definition line is one step of the command.
+#[test]
+fn the_name_of_a_drawn_shield_is_one_step() {
+    let mut session = session();
+    let (page, id, tag) = cable_definition(&mut session);
+    one_step(&mut session, "show_shield", |s| run(s, Step::NameShield(page, id, "S1".into())));
+    let def = session.prj.pages[page].cable_defs.iter().find(|c| c.id == id).unwrap();
+    assert_eq!((def.shield, def.shield_name.as_str()), (true, "S1"));
+    assert_eq!(session.prj.cable(&tag).unwrap().shields.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["S1"]);
 }

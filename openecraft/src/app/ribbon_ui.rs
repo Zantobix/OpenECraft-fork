@@ -53,6 +53,7 @@ impl App {
         let rect = egui::Rect::from_x_y_ranges(ui.max_rect().x_range(), top..=ui.min_rect().bottom()).expand2(egui::vec2(8.0, 0.0)).with_min_y(top - 2.0);
         ui.painter().set(band, egui::Shape::rect_filled(rect, 0.0, crate::style::tones(ui.visuals()).header));
         let peek = matches!(self.ribbon.tips, Some(Tips::Commands(_)));
+        self.ribbon.peek = None;
         if (!self.shell.ribbon_minimized || peek) && self.backstage.is_none() {
             ui.add_space(2.0);
             // Every tab is as high as three small buttons and the group titles; groups
@@ -62,6 +63,7 @@ impl App {
             let mut groups = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::left_to_right(egui::Align::Min)));
             groups.set_clip_rect(rect.intersect(ui.clip_rect()));
             self.ribbon_groups(&mut groups, rect.width());
+            self.ribbon.peek = Some(rect);
         }
         ui.add_space(2.0);
     }
@@ -92,13 +94,13 @@ impl App {
                     });
                 }
                 if cmd == Cmd::PreviousPage && !self.closed {
-                    let name = self.session.prj.pages.get(self.session.page).map(structure::page_full_name).unwrap_or_default();
+                    let name = self.session.prj.pages.get(self.session.page).map(|pg| self.session.prj.page_full_name(pg)).unwrap_or_default();
                     let r = ui.add(egui::Button::new(RichText::new(name).monospace()).frame(false)).on_hover_text(tr("Pages"));
                     egui::Popup::menu(&r).show(|ui| {
                         egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
                             for i in 0..self.session.prj.pages.len() {
                                 let pg = &self.session.prj.pages[i];
-                                let label = format!("{}  {}", structure::page_full_name(pg), pg.description);
+                                let label = format!("{}  {}", self.session.prj.page_full_name(pg), pg.description);
                                 if ui.selectable_label(i == self.session.page, label).clicked() {
                                     self.goto_page(i, 0);
                                     ui.close();
@@ -206,6 +208,27 @@ impl App {
                 }
                 if icons::button(ui, Icon::Help, tr("Help")).clicked() {
                     self.run(&ui.ctx().clone(), Cmd::Help);
+                }
+                // Without the room they would cover the last tabs; View › Panes has them too.
+                let toggles = 3.0 * (ui.spacing().interact_size.y + ui.spacing().item_spacing.x) + 6.0 + ui.spacing().item_spacing.x;
+                if !self.ribbon_window && ui.available_width() >= toggles {
+                    ui.separator();
+                    for (cmd, on_icon, off_icon) in [
+                        (Cmd::ToggleRightPanel, Icon::PanelRight, Icon::PanelRightOff),
+                        (Cmd::ToggleBottomPanel, Icon::PanelBottom, Icon::PanelBottomOff),
+                        (Cmd::ToggleLeftPanel, Icon::PanelLeft, Icon::PanelLeftOff),
+                    ] {
+                        let def = commands::def(cmd);
+                        let on = self.cmd_checked(cmd).unwrap_or(false);
+                        let enabled = self.cmd_enabled(cmd);
+                        let keys = self.editor.shortcuts.cmd_text(cmd);
+                        let tip = if keys.is_empty() { tr(def.title).to_string() } else { format!("{} ({keys})", tr(def.title)) };
+                        let r = ui.add_enabled_ui(enabled, |ui| icons::button(ui, if on { on_icon } else { off_icon }, &tip)).inner;
+                        if r.clicked() {
+                            r.surrender_focus();
+                            self.run(&ui.ctx().clone(), cmd);
+                        }
+                    }
                 }
             });
         });
@@ -576,8 +599,23 @@ impl App {
         }
         let toggle = (!alt && self.ribbon.alt_down && !self.ribbon.alt_used) || f10;
         self.ribbon.alt_down = alt;
-        if clicked && !alt {
+        let menu_open = egui::Popup::is_any_open(ctx);
+        // A press on the commands shown, or on a menu of them, has to reach them: the ribbon goes with a press elsewhere
+        // and after a command.
+        let on_ribbon = matches!(self.ribbon.tips, Some(Tips::Commands(_)))
+            && ctx.input(|i| i.pointer.interact_pos()).is_some_and(|pos| match ctx.layer_id_at(pos) {
+                Some(layer) if layer.order == egui::Order::Foreground => menu_open,
+                Some(layer) if layer.order != egui::Order::Background => false,
+                _ => self.ribbon.peek.is_some_and(|rect| rect.contains(pos)),
+            });
+        if clicked && !alt && !on_ribbon {
             self.ribbon.tips = None;
+        }
+        if self.ribbon.ran && !menu_open {
+            self.ribbon.ran = false;
+            if matches!(self.ribbon.tips, Some(Tips::Commands(_))) {
+                self.ribbon.tips = None;
+            }
         }
         if toggle && !ctx.egui_wants_keyboard_input() {
             self.ribbon.tips = if self.ribbon.tips.is_some() { None } else { Some(Tips::Tabs) };

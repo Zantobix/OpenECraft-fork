@@ -49,7 +49,7 @@ fn rich_project(nan: bool) -> Project {
     prj.info.properties.insert("Drawing number".into(), "12345".into());
     prj.grid.country = "DE".into();
     prj.configuration.rules.push(openecraft_core::config::Rule { macro_name: "Motor".into(), ..Default::default() });
-    let lib = openecraft_core::macros::MacroLibrary { macros: vec![openecraft_core::macros::from_page(&prj.pages[1], "Motor")] };
+    let lib = openecraft_core::macros::MacroLibrary { macros: vec![openecraft_core::macros::from_page(&prj.pages[1], "Motor")], ..Default::default() };
     openecraft_core::config::generate(&mut prj, &lib).unwrap();
     let enclosure = prj.layout.enclosures.first().map_or(1, |e| e.id);
     for kind in [PageKind::Model(enclosure), PageKind::InstallationPlan(77), PageKind::Graphic] {
@@ -529,6 +529,26 @@ fn the_accessories_chosen_with_a_part_come_in_its_step() {
     one_step(&mut session, "assign_part", |s| assign_part(s, &db, &tag, "T.M", &numbers(&["LIST.1", "T.A", "T.C"])));
     let added: Vec<&str> = session.prj.devices[&tag].parts[had..].iter().map(|r| r.number.as_str()).collect();
     assert_eq!(added, ["T.M", "T.A", "T.B", "T.C"]);
+}
+
+/// Roadmap F08.5: the part chosen for an area comes from the parts database with the points of its templates.
+#[test]
+fn a_part_chosen_for_an_area_is_the_step_set_area_part() {
+    use openecraft_core::parts::{FnKind, FunctionTemplate, Part, PartsDb};
+    use openecraft_core::strips;
+    let mut session = Session::new(openecraft_core::sample::demo_project(), None);
+    let mut db = PartsDb::default();
+    db.upsert(Part { number: "OWN.TB".into(), functions: vec![FunctionTemplate::new(FnKind::Terminal, "7 8")], ..Default::default() });
+    let id = strips::terminals(&session.prj, "-X1")[1].id;
+    one_step(&mut session, "set_area_part", |s| set_area_part(s, &db, "-X1", id, "OWN.TB", true));
+    let area = strips::areas::areas(&session.prj, "-X1").into_iter().find(|a| a.main == Some(id)).unwrap();
+    assert_eq!((area.part.as_str(), {
+        let t = &area.terminals[0];
+        session.prj.pages[t.page].symbols[t.sym].pins.join(" ")
+    }), ("OWN.TB", "7 8".to_string()));
+    assert!(session.prj.parts.iter().any(|p| p.number == "OWN.TB"));
+    // The terminal is gone by the time of the choice: nothing changes.
+    refused(&mut session, |s| set_area_part(s, &db, "-X1", 999_999, "OWN.TB", true));
 }
 
 #[test]

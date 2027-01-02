@@ -4,7 +4,7 @@
 
 use super::plugins_ui::{move_args, run_named};
 use super::properties_panel::PropertiesState;
-use super::Message;
+use super::{edit_step, Message};
 use crate::editor::Editor;
 use crate::session::Session;
 use crate::style::Level;
@@ -17,9 +17,12 @@ use openecraft_core::model::*;
 use openecraft_core::symbols::Anchor;
 use openecraft_core::render::{self, Draw, Ink};
 use openecraft_core::netlist::{junctions, pin_designation, PinRef};
-use openecraft_core::{conndef, forms, properties, props, references, structure, translation};
+use openecraft_core::parts::PartsDb;
+use openecraft_core::unplaced::{self, NewDevices};
+use openecraft_core::{conndef, forms, potentials, properties, props, references, structure, translation};
 use openecraft_ui::icons::{self, Icon};
 use openecraft_ui::row_menu::{self, Offered};
+use openecraft_ui::table::{Column, Table};
 use super::attrs::{Attr, PlaceRows};
 use super::xref_ui::interruption_title;
 use egui::RichText;
@@ -91,9 +94,15 @@ pub fn interruption_direction(ui: &mut egui::Ui, prj: &Project, plugins: &Plugin
         chosen.map(|outgoing| if outgoing { "Outgoing" } else { "Incoming" })
     });
     row.response.on_hover_text(tr("In a chain an incoming point refers to the previous page, an outgoing one to the next. From the arrow: to the right or down is outgoing."));
-    let rows = syms.iter().map(|&i| (i, page.symbols[i].id)).collect();
+    let rows: Vec<(usize, u64)> = syms.iter().map(|&i| (i, page.symbols[i].id)).collect();
+    let sources = syms.iter().filter(|&&i| references::star_source(&page.symbols[i])).count();
+    let some = sources > 0 && sources < syms.len();
+    let mut source = sources == syms.len();
+    let star = ui.add_enabled(plugins.command("set_star_source").is_some(), egui::Checkbox::new(&mut source, tr("Star source")).indeterminate(some));
+    let star = star.on_hover_text(tr("All other points of this name refer to the source and the source to them, whatever the project sets below.")).changed();
     let mode = interruption_mode(ui, prj, plugins);
-    row.inner.map(|value| Step::InterruptionDirection(pi, rows, value.into())).or(mode)
+    let direction = row.inner.map(|value| Step::InterruptionDirection(pi, rows.clone(), value.into()));
+    direction.or_else(|| star.then_some(Step::StarSource(pi, rows, source))).or(mode)
 }
 
 /// What the interruption points of the project refer to, as in the cross reference settings, below their type, which only
@@ -272,6 +281,7 @@ pub fn shape_size_rows(ui: &mut egui::Ui, s: &Shape, scale: f32) {
 /// `origin` (the base point of the page), the straight segments between them with their
 /// length at the drawing scale `scale` and their angle, all typed; points of polylines,
 /// polygons and splines are inserted and removed. Nothing for a shape without points.
+#[allow(clippy::too_many_lines)]
 pub fn segment_table(ui: &mut egui::Ui, s: &mut Shape, origin: openecraft_core::geom::P, scale: f32) {
     use graphics::segments;
     let points = segments::points(s);
@@ -291,54 +301,155 @@ pub fn segment_table(ui: &mut egui::Ui, s: &mut Shape, origin: openecraft_core::
         if origin != openecraft_core::geom::P::default() {
             ui.weak(tr("Coordinates from the base point of the page"));
         }
-        egui::Grid::new("segment_points").num_columns(4).striped(true).show(ui, |ui| {
-            for h in [tr("Point"), tr("X (mm)"), tr("Y (mm)"), ""] {
-                ui.label(RichText::new(h).strong());
-            }
-            ui.end_row();
-            for (i, (role, q)) in points.iter().enumerate() {
-                ui.label(point_title(s, *role));
-                let (mut x, mut y) = (q.x - origin.x, q.y - origin.y);
-                let cx = ui.add(egui::DragValue::new(&mut x).speed(0.5).max_decimals(3)).changed();
-                let cy = ui.add(egui::DragValue::new(&mut y).speed(0.5).max_decimals(3)).changed();
-                if cx || cy {
-                    act = Some(Act::Point(i, openecraft_core::geom::p(x + origin.x, y + origin.y)));
+        let pt_cols = [
+            Column::new("point", tr("Point")),
+            Column::new("x", tr("X (mm)")),
+            Column::new("y", tr("Y (mm)")),
+            Column::new("actions", "").fixed(32.0),
+        ];
+        let mut pt_table = Table::new(ui, "segment_points", &pt_cols).max_height(200.0);
+        let pt_titles: Vec<String> = points.iter().map(|(role, _)| point_title(s, *role)).collect();
+        let pt_xs: Vec<String> = points.iter().map(|(_, q)| format!("{:.3}", q.x - origin.x)).collect();
+        let pt_ys: Vec<String> = points.iter().map(|(_, q)| format!("{:.3}", q.y - origin.y)).collect();
+        if pt_table.fit_all_requested() {
+            pt_table.fit_all_content(ui, |col| -> Vec<&str> {
+                match col {
+                    0 => pt_titles.iter().take(500).map(String::as_str).collect(),
+                    1 => pt_xs.iter().take(500).map(String::as_str).collect(),
+                    2 => pt_ys.iter().take(500).map(String::as_str).collect(),
+                    _ => Vec::new(),
                 }
+            });
+        } else if let Some(col) = pt_table.auto_size_column() {
+            match col {
+                0 => pt_table.fit_content(ui, col, pt_titles.iter().map(String::as_str)),
+                1 => pt_table.fit_content(ui, col, pt_xs.iter().map(String::as_str)),
+                2 => pt_table.fit_content(ui, col, pt_ys.iter().map(String::as_str)),
+                _ => {}
+            }
+        }
+        let mut pt_order: Vec<usize> = (0..points.len()).collect();
+        if let Some(sort) = pt_table.sort() {
+            pt_order.sort_by(|&a, &b| {
+                let cell = |i: usize| match sort.column {
+                    0 => pt_titles[i].as_str(),
+                    1 => pt_xs[i].as_str(),
+                    2 => pt_ys[i].as_str(),
+                    _ => "",
+                };
+                sort.compare(cell(a), cell(b))
+            });
+        }
+        pt_table.hold_order(ui, &mut pt_order);
+        pt_table.show(ui, pt_order.len(), |_, _| {}, |_, mut row| {
+            let i = pt_order[row.index()];
+            let (_, q) = points[i];
+            row.col(|ui| {
+                ui.add(egui::Label::new(&pt_titles[i]).truncate()).on_hover_text(&pt_titles[i]);
+            });
+            let (mut x, mut y) = (q.x - origin.x, q.y - origin.y);
+            let mut changed = false;
+            row.col(|ui| {
+                ui.push_id(i, |ui| {
+                    changed |= ui.add(egui::DragValue::new(&mut x).speed(0.5).max_decimals(3)).changed();
+                });
+            });
+            row.col(|ui| {
+                ui.push_id(i, |ui| {
+                    changed |= ui.add(egui::DragValue::new(&mut y).speed(0.5).max_decimals(3)).changed();
+                });
+            });
+            if changed {
+                act = Some(Act::Point(i, openecraft_core::geom::p(x + origin.x, y + origin.y)));
+            }
+            row.col(|ui| {
                 if free && ui.add_enabled_ui(segments::removable(s, i), |ui| icons::button(ui, Icon::Delete, tr("Removes the point"))).inner.clicked() {
                     act = Some(Act::Remove(i));
                 }
-                ui.end_row();
-            }
+            });
         });
         if segs.is_empty() {
             return;
         }
         ui.add_space(4.0);
-        egui::Grid::new("segment_lengths").num_columns(4).striped(true).show(ui, |ui| {
-            for h in [tr("Segment"), tr("Length"), tr("Angle"), ""] {
-                ui.label(RichText::new(h).strong());
-            }
-            ui.end_row();
-            for (i, g) in segs.iter().enumerate() {
-                let (from, to) = if s.kind == ShapeKind::Rect { (g.from, g.to) } else { (g.from + 1, g.to + 1) };
-                ui.label(format!("{from} – {to}"));
-                if g.editable {
-                    let (mut l, mut a) = (g.length * scale, g.angle);
-                    if ui.add(egui::DragValue::new(&mut l).range(0.0..=1_000_000.0).clamp_existing_to_range(false).speed(0.5 * scale).max_decimals(3).suffix(" mm")).changed() {
-                        act = Some(Act::Segment(i, Some(l / scale), None));
-                    }
-                    if ui.add(egui::DragValue::new(&mut a).range(0.0..=360.0).clamp_existing_to_range(false).speed(1.0).max_decimals(3).suffix(" °")).changed() {
-                        act = Some(Act::Segment(i, None, Some(a)));
-                    }
-                } else {
-                    ui.label(format!("{:.2} mm", g.length * scale));
-                    ui.label(format!("{:.2} °", g.angle));
+        let seg_cols = [
+            Column::new("segment", tr("Segment")),
+            Column::new("length", tr("Length")),
+            Column::new("angle", tr("Angle")),
+            Column::new("actions", "").fixed(32.0),
+        ];
+        let mut seg_table = Table::new(ui, "segment_lengths", &seg_cols).max_height(200.0);
+        let seg_names: Vec<String> = segs.iter().map(|g| {
+            let (from, to) = if s.kind == ShapeKind::Rect { (g.from, g.to) } else { (g.from + 1, g.to + 1) };
+            format!("{from} – {to}")
+        }).collect();
+        let seg_lens: Vec<String> = segs.iter().map(|g| format!("{:.2} mm", g.length * scale)).collect();
+        let seg_angs: Vec<String> = segs.iter().map(|g| format!("{:.2} °", g.angle)).collect();
+        if seg_table.fit_all_requested() {
+            seg_table.fit_all_content(ui, |col| -> Vec<&str> {
+                match col {
+                    0 => seg_names.iter().take(500).map(String::as_str).collect(),
+                    1 => seg_lens.iter().take(500).map(String::as_str).collect(),
+                    2 => seg_angs.iter().take(500).map(String::as_str).collect(),
+                    _ => Vec::new(),
                 }
+            });
+        } else if let Some(col) = seg_table.auto_size_column() {
+            match col {
+                0 => seg_table.fit_content(ui, col, seg_names.iter().map(String::as_str)),
+                1 => seg_table.fit_content(ui, col, seg_lens.iter().map(String::as_str)),
+                2 => seg_table.fit_content(ui, col, seg_angs.iter().map(String::as_str)),
+                _ => {}
+            }
+        }
+        let mut seg_order: Vec<usize> = (0..segs.len()).collect();
+        if let Some(sort) = seg_table.sort() {
+            seg_order.sort_by(|&a, &b| {
+                let cell = |i: usize| match sort.column {
+                    0 => seg_names[i].as_str(),
+                    1 => seg_lens[i].as_str(),
+                    2 => seg_angs[i].as_str(),
+                    _ => "",
+                };
+                sort.compare(cell(a), cell(b))
+            });
+        }
+        seg_table.hold_order(ui, &mut seg_order);
+        seg_table.show(ui, seg_order.len(), |_, _| {}, |_, mut row| {
+            let i = seg_order[row.index()];
+            let g = &segs[i];
+            row.col(|ui| {
+                ui.label(&seg_names[i]);
+            });
+            if g.editable {
+                let (mut l, mut a) = (g.length * scale, g.angle);
+                row.col(|ui| {
+                    ui.push_id(i, |ui| {
+                        if ui.add(egui::DragValue::new(&mut l).range(0.0..=1_000_000.0).clamp_existing_to_range(false).speed(0.5 * scale).max_decimals(3).suffix(" mm")).changed() {
+                            act = Some(Act::Segment(i, Some(l / scale), None));
+                        }
+                    });
+                });
+                row.col(|ui| {
+                    ui.push_id(i, |ui| {
+                        if ui.add(egui::DragValue::new(&mut a).range(0.0..=360.0).clamp_existing_to_range(false).speed(1.0).max_decimals(3).suffix(" °")).changed() {
+                            act = Some(Act::Segment(i, None, Some(a)));
+                        }
+                    });
+                });
+            } else {
+                row.col(|ui| {
+                    ui.label(&seg_lens[i]);
+                });
+                row.col(|ui| {
+                    ui.label(&seg_angs[i]);
+                });
+            }
+            row.col(|ui| {
                 if free && icons::button(ui, Icon::Plus, tr("Inserts a point in the middle of the segment")).clicked() {
                     act = Some(Act::Insert(i));
                 }
-                ui.end_row();
-            }
+            });
         });
     });
     match act {
@@ -513,29 +624,142 @@ pub enum DeviceAction {
     Place,
     StopPlacing,
     Rename,
+    SelectPart,
+    /// Of a device without a symbol: the device goes with its data.
+    Delete,
 }
 
-/// Context menu of a device in the device navigator. `placed` and `named`: why none of its functions may be placed and
-/// why it may not be renamed.
-pub fn device_menu(ui: &mut egui::Ui, placing: bool, placed: Option<&str>, named: Option<&str>) -> Option<DeviceAction> {
+/// Why working sections keep a device as it is: what none of its functions may be placed for, its name and its data.
+#[derive(Default)]
+pub struct MenuKeeps<'a> {
+    pub place: Option<&'a str>,
+    pub name: Option<&'a str>,
+    pub data: Option<&'a str>,
+}
+
+/// Context menu of a device in the device navigator; `placed`: a symbol of it is on a page.
+pub fn device_menu(ui: &mut egui::Ui, placing: bool, placed: bool, keeps: &MenuKeeps<'_>) -> Option<DeviceAction> {
+    let item = |ui: &mut egui::Ui, text: &str, why: Option<&str>| ui.add_enabled(why.is_none(), egui::Button::new(text)).on_disabled_hover_text(why.unwrap_or_default());
     let mut a = None;
-    if ui.button(tr("Select on this page")).clicked() {
+    if placed && ui.button(tr("Select on this page")).clicked() {
         a = Some(DeviceAction::Select);
     }
-    let place = ui.add_enabled(placed.is_none(), egui::Button::new(tr("Place functions of this device"))).on_disabled_hover_text(placed.unwrap_or_default());
-    if place.on_hover_text(tr("Symbols placed next get this device tag (contacts are numbered on)")).clicked() {
+    let (place, hint) = if placed {
+        (tr("Place functions of this device"), tr("Symbols placed next get this device tag (contacts are numbered on)"))
+    } else {
+        (tr("Place this device"), tr("Click into the page to place the main function of its part; without a part choose a symbol in the Insert center, which gets this device tag"))
+    };
+    if item(ui, place, keeps.place).on_hover_text(hint).clicked() {
         a = Some(DeviceAction::Place);
     }
     if placing && ui.button(tr("Stop placing for this device")).clicked() {
         a = Some(DeviceAction::StopPlacing);
     }
-    if ui.add_enabled(named.is_none(), egui::Button::new(tr("Rename…"))).on_disabled_hover_text(named.unwrap_or_default()).clicked() {
+    if item(ui, tr("Rename…"), keeps.name).clicked() {
         a = Some(DeviceAction::Rename);
+    }
+    if item(ui, tr("Select part…"), keeps.data).clicked() {
+        a = Some(DeviceAction::SelectPart);
+    }
+    if !placed && item(ui, tr("Delete device"), keeps.data).on_hover_text(tr("Removes the device with its data, its parts and its place in the panel layout")).clicked() {
+        a = Some(DeviceAction::Delete);
     }
     if a.is_some() {
         ui.close();
     }
     a
+}
+
+/// The dialog for new devices without a symbol.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct NewDevice {
+    pub spec: NewDevices,
+    /// The structure of a tag offered.
+    structure: String,
+    /// The tag last offered: one typed is kept when a part is chosen.
+    offered: String,
+    /// The part selection is open for this dialog.
+    pub picking: bool,
+}
+
+/// What the dialog asks the window to do.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum NewDeviceAsk {
+    Nothing,
+    SelectPart,
+    Create,
+    Cancel,
+}
+
+impl NewDevice {
+    pub fn new(prj: &Project, db: &PartsDb, structure: String) -> Self {
+        let offered = unplaced::next_tag(prj, Some(db), &structure, "");
+        NewDevice { spec: NewDevices { first: offered.clone(), count: 1, ..Default::default() }, structure, offered, picking: false }
+    }
+
+    /// The part `number` was chosen: a tag not typed takes the letters of the part.
+    pub fn take_part(&mut self, prj: &Project, db: &PartsDb, number: &str) {
+        self.picking = false;
+        self.spec.part = number.to_string();
+        if self.spec.first == self.offered {
+            self.offered = unplaced::next_tag(prj, Some(db), &self.structure, number);
+            self.spec.first.clone_from(&self.offered);
+        }
+    }
+
+    pub fn ui(&mut self, ui: &mut egui::Ui, prj: &Project) -> NewDeviceAsk {
+        let mut ask = NewDeviceAsk::Nothing;
+        let mut enter = false;
+        egui::Grid::new("new_device").num_columns(2).show(ui, |ui| {
+            ui.label(tr("Device tag"));
+            let tag = ui.text_edit_singleline(&mut self.spec.first);
+            enter |= tag.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            ui.end_row();
+            ui.label(tr("Number of devices"));
+            ui.add(egui::DragValue::new(&mut self.spec.count).range(1..=unplaced::MAX_NEW).clamp_existing_to_range(false)).on_hover_text(tr("The number at the end of the tag is counted on"));
+            ui.end_row();
+            ui.label(tr("Part"));
+            ui.horizontal(|ui| {
+                if !self.spec.part.is_empty() {
+                    ui.monospace(&self.spec.part);
+                    if icons::button(ui, Icon::Close, tr("Without a part")).clicked() {
+                        self.spec.part.clear();
+                    }
+                }
+                if ui.add_enabled(!self.picking, egui::Button::new(tr("Select part…"))).clicked() {
+                    ask = NewDeviceAsk::SelectPart;
+                }
+            });
+            ui.end_row();
+            ui.label(tr("Description"));
+            ui.text_edit_singleline(&mut self.spec.description);
+            ui.end_row();
+        });
+        let tags = unplaced::new_tags(prj, &self.spec.first, self.spec.count);
+        match &tags {
+            Ok(t) if t.len() > 1 => _ = ui.weak(format!("{} … {}", t[0], t[t.len() - 1])),
+            Ok(_) => {}
+            Err(e) => _ = ui.colored_label(crate::style::error(), e),
+        }
+        ui.horizontal(|ui| {
+            if ui.add_enabled(tags.is_ok(), egui::Button::new(tr("Create"))).clicked() || (enter && tags.is_ok()) {
+                ask = NewDeviceAsk::Create;
+            }
+            if ui.button(tr("Cancel")).clicked() {
+                ask = NewDeviceAsk::Cancel;
+            }
+        });
+        ask
+    }
+}
+
+/// Creates the devices of the dialog as the step `create_devices` of the command line, with the
+/// parts of the editor's database. Gives their tags.
+pub fn create_devices(session: &mut Session, db: &PartsDb, new: &NewDevices) -> Result<Vec<String>, String> {
+    edit_step(session, "create_devices", |prj| {
+        let required = !openecraft_core::settings::get_bool(prj, openecraft_core::settings::SKIP_REQUIRED_ACCESSORIES);
+        unplaced::create_devices(prj, db, new, required)
+    })
 }
 
 pub fn shape_title(s: &Shape) -> &'static str {
@@ -558,6 +782,9 @@ pub fn dim_title(kind: DimKind) -> &'static str {
         DimKind::Aligned => tr("Aligned"),
         DimKind::Horizontal => tr("Horizontal"),
         DimKind::Vertical => tr("Vertical"),
+        DimKind::Radius => tr("Radius"),
+        DimKind::Diameter => tr("Diameter"),
+        DimKind::Angle => tr("Angle"),
     }
 }
 
@@ -838,6 +1065,29 @@ fn layer_commands(names: &[String], rename: Option<(String, String)>, remove: Op
     out
 }
 
+/// The pattern of the line type in row `i`, edited as text and taken while it reads as numbers.
+fn pattern_field(ui: &mut egui::Ui, i: usize, pattern: &mut Vec<f32>) {
+    let buffer = ui.make_persistent_id(("line_type_pattern", i));
+    let mut text = ui.data(|d| d.get_temp::<String>(buffer)).unwrap_or_else(|| graphics::pattern_text(pattern));
+    let parsed = graphics::parse_pattern(&text);
+    let w = ui.available_width().max(40.0);
+    let mut edit = openecraft_ui::ui_kit::text_field(ui, &mut text, w);
+    if parsed.is_none() {
+        edit = edit.text_color(ui.visuals().error_fg_color);
+    }
+    let r = ui.add(edit).on_hover_text(tr("One pattern in mm: above 0 a stroke, below 0 a gap, 0 a dot"));
+    if r.changed() {
+        if let Some(p) = graphics::parse_pattern(&text) {
+            *pattern = p;
+        }
+    }
+    if r.has_focus() {
+        ui.data_mut(|d| d.insert_temp(buffer, text));
+    } else {
+        ui.data_mut(|d| d.remove::<String>(buffer));
+    }
+}
+
 /// The line-type table of the project: the edit of its rows as a step, and the commands of
 /// its names and buttons (a new line type, one renamed, one removed).
 fn line_type_table(ui: &mut egui::Ui, table: &[graphics::LineTypeDef]) -> (Option<Step>, Vec<(&'static str, serde_json::Value)>) {
@@ -855,18 +1105,68 @@ fn line_type_table(ui: &mut egui::Ui, table: &[graphics::LineTypeDef]) -> (Optio
         ui.weak(tr("Solid, dashed, dash-dot, dotted and dash-dot-dot are built in"));
         return (None, out);
     }
-    egui::Grid::new("line_types").num_columns(6).striped(true).show(ui, |ui| {
-        for h in [tr("Name"), tr("Pattern"), tr("Pattern length"), tr("Colour index"), tr("Projection"), ""] {
-            ui.label(RichText::new(h).strong());
+    let lt_cols = [
+        Column::new("name", tr("Name")),
+        Column::new("pattern", tr("Pattern")),
+        Column::new("length", tr("Pattern length")),
+        Column::new("color", tr("Colour index")),
+        Column::new("projection", tr("Projection")),
+        Column::new("actions", "").fixed(32.0),
+    ];
+    let mut lt_table = Table::new(ui, "line_types", &lt_cols).max_height(260.0);
+    let patterns: Vec<String> = rows.iter().map(|t| graphics::pattern_text(&t.pattern)).collect();
+    let lengths: Vec<String> = rows.iter().map(|t| format!("{:.1} mm", if t.length == 0.0 { t.own_length() } else { t.length })).collect();
+    let colors: Vec<String> = rows.iter().map(|t| t.color_index.to_string()).collect();
+    if lt_table.fit_all_requested() {
+        lt_table.fit_all_content(ui, |col| -> Vec<&str> {
+            match col {
+                0 => rows.iter().take(500).map(|t| t.name.as_str()).collect(),
+                1 => patterns.iter().take(500).map(String::as_str).collect(),
+                2 => lengths.iter().take(500).map(String::as_str).collect(),
+                3 => colors.iter().take(500).map(String::as_str).collect(),
+                4 => rows.iter().take(500).map(|t| projection_title(t.projection)).collect(),
+                _ => Vec::new(),
+            }
+        });
+    } else if let Some(col) = lt_table.auto_size_column() {
+        match col {
+            0 => lt_table.fit_content(ui, col, rows.iter().map(|t| t.name.as_str())),
+            1 => lt_table.fit_content(ui, col, patterns.iter().map(String::as_str)),
+            2 => lt_table.fit_content(ui, col, lengths.iter().map(String::as_str)),
+            3 => lt_table.fit_content(ui, col, colors.iter().map(String::as_str)),
+            4 => lt_table.fit_content(ui, col, rows.iter().map(|t| projection_title(t.projection))),
+            _ => {}
         }
-        ui.end_row();
-        for (i, t) in rows.iter_mut().enumerate() {
-            let menu = row_menu::begin(ui, ("line type", &t.name));
+    }
+    let mut lt_order: Vec<usize> = (0..rows.len()).collect();
+    if let Some(sort) = lt_table.sort() {
+        lt_order.sort_by(|&a, &b| {
+            let cell = |i: usize| match sort.column {
+                0 => rows[i].name.as_str(),
+                1 => patterns[i].as_str(),
+                2 => lengths[i].as_str(),
+                3 => colors[i].as_str(),
+                4 => projection_title(rows[i].projection),
+                _ => "",
+            };
+            sort.compare(cell(a), cell(b))
+        });
+    }
+    lt_table.hold_order(ui, &mut lt_order);
+    lt_table.show(ui, lt_order.len(), |_, _| {}, |row_ui, mut row| {
+        let i = lt_order[row.index()];
+        let t = &mut rows[i];
+        let menu = row_menu::begin(row_ui, ("line type", &t.name));
+        let mut renamed = None;
+        row.col(|ui| {
             // The name is edited in a scratch copy and renamed once on Enter or when the field is left.
             let buffer = ui.make_persistent_id(("line_type_name", &t.name));
-            let mut name = ui.data(|d| d.get_temp::<String>(buffer)).unwrap_or_else(|| t.name.clone());
+            let typed = ui.data(|d| d.get_temp::<String>(buffer));
+            let pending = typed.is_some();
+            let mut name = typed.unwrap_or_else(|| t.name.clone());
             let problem = graphics::line_type_rename_problem(table, &t.name, &name);
-            let mut edit = openecraft_ui::ui_kit::text_field(ui, &mut name, 110.0);
+            let w = ui.available_width().max(40.0);
+            let mut edit = openecraft_ui::ui_kit::text_field(ui, &mut name, w);
             if problem.is_some() {
                 edit = edit.text_color(ui.visuals().error_fg_color);
             }
@@ -875,60 +1175,56 @@ fn line_type_table(ui: &mut egui::Ui, table: &[graphics::LineTypeDef]) -> (Optio
                 Some(p) => r.on_hover_text(p),
                 None => r,
             };
-            let mut renamed = None;
-            if r.lost_focus() {
+            // Left, or scrolled out of the table while it was typed.
+            if r.lost_focus() || (pending && !r.has_focus()) {
                 ui.data_mut(|d| d.remove::<String>(buffer));
                 renamed = (name.trim() != t.name).then_some(name);
             } else if r.has_focus() {
                 ui.data_mut(|d| d.insert_temp(buffer, name));
             }
-            // The pattern is edited as text and taken while it reads as numbers.
-            let buffer = ui.make_persistent_id(("line_type_pattern", i));
-            let mut text = ui.data(|d| d.get_temp::<String>(buffer)).unwrap_or_else(|| graphics::pattern_text(&t.pattern));
-            let parsed = graphics::parse_pattern(&text);
-            let mut edit = openecraft_ui::ui_kit::text_field(ui, &mut text, 110.0);
-            if parsed.is_none() {
-                edit = edit.text_color(ui.visuals().error_fg_color);
-            }
-            let r = ui.add(edit).on_hover_text(tr("One pattern in mm: above 0 a stroke, below 0 a gap, 0 a dot"));
-            if r.changed() {
-                if let Some(p) = graphics::parse_pattern(&text) {
-                    t.pattern = p;
-                }
-            }
-            if r.has_focus() {
-                ui.data_mut(|d| d.insert_temp(buffer, text));
-            } else {
-                ui.data_mut(|d| d.remove::<String>(buffer));
-            }
-            ui.horizontal(|ui| {
-                ui.add(egui::DragValue::new(&mut t.length).range(0.0..=graphics::MAX_PATTERN).clamp_existing_to_range(false).speed(0.1).suffix(" mm"));
-                if t.length == 0.0 {
-                    ui.weak(tr_fmt!("{} mm", t.own_length()));
-                }
+        });
+        row.col(|ui| {
+            pattern_field(ui, i, &mut t.pattern);
+        });
+        row.col(|ui| {
+            ui.push_id(i, |ui| {
+                ui.horizontal(|ui| {
+                    ui.add(egui::DragValue::new(&mut t.length).range(0.0..=graphics::MAX_PATTERN).clamp_existing_to_range(false).speed(0.1).suffix(" mm"));
+                    if t.length == 0.0 {
+                        ui.weak(tr_fmt!("{} mm", t.own_length()));
+                    }
+                });
             });
-            ui.horizontal(|ui| {
-                ui.add(egui::DragValue::new(&mut t.color_index).range(0..=255).clamp_existing_to_range(false)).on_hover_text(tr("AutoCAD colour index of the lines without a colour of their own; 0 = none"));
-                if t.color_index > 0 {
-                    let [r, g, b] = graphics::aci_rgb(t.color_index);
-                    let (rect, _) = ui.allocate_exact_size(egui::vec2(12.0, 12.0), egui::Sense::hover());
-                    ui.painter().rect_filled(rect, 2.0, egui::Color32::from_rgb(r, g, b));
-                }
+        });
+        row.col(|ui| {
+            ui.push_id(i, |ui| {
+                ui.horizontal(|ui| {
+                    ui.add(egui::DragValue::new(&mut t.color_index).range(0..=255).clamp_existing_to_range(false)).on_hover_text(tr("AutoCAD colour index of the lines without a colour of their own; 0 = none"));
+                    if t.color_index > 0 {
+                        let [r, g, b] = graphics::aci_rgb(t.color_index);
+                        let (rect, _) = ui.allocate_exact_size(egui::vec2(12.0, 12.0), egui::Sense::hover());
+                        ui.painter().rect_filled(rect, 2.0, egui::Color32::from_rgb(r, g, b));
+                    }
+                });
             });
-            egui::ComboBox::from_id_salt(("line_type_projection", i)).selected_text(projection_title(t.projection)).show_ui(ui, |ui| {
+        });
+        row.col(|ui| {
+            let w = ui.available_width().max(40.0);
+            egui::ComboBox::from_id_salt(("line_type_projection", i)).width(w).selected_text(projection_title(t.projection)).show_ui(ui, |ui| {
                 for p in graphics::Projection::ALL {
                     ui.selectable_value(&mut t.projection, p, projection_title(p));
                 }
             });
+        });
+        row.col(|ui| {
             if icons::button(ui, Icon::Delete, tr("Delete the line type; its shapes and layers keep the look older versions draw")).clicked() {
                 // The click also ends the editing of the name, which goes with the line type.
                 out.push(("remove_line_type", serde_json::json!({ "name": t.name })));
             } else if let Some(name) = renamed {
                 out.push(("rename_line_type", serde_json::json!({ "line_type": t.name, "name": name })));
             }
-            ui.end_row();
-            menu.end(ui);
-        }
+        });
+        menu.end_at(row_ui, &[row.response().rect]);
     });
     let edited = !same(&rows.as_slice(), &table);
     (edited.then_some(Step::OpenLineTypes(rows)), out)
@@ -950,6 +1246,165 @@ pub fn drawing_steps(session: &mut Session, plugins: &Plugins, steps: Vec<Step>,
         }
     }
     made
+}
+
+/// The connections [`conndef::existing`] offers a wire, for an analysis.
+type ExistingList = (u64, u64, std::sync::Arc<Vec<conndef::Existing>>);
+
+/// A menu of the connections whose data the connection of the wire `wire` can take, those between its own connection points
+/// first; gives the one chosen, by its id for [`conndef::place`].
+pub fn existing_connection(ui: &mut egui::Ui, session: &Session, wire: u64) -> Option<u64> {
+    let mut chosen = None;
+    ui.menu_button(tr("Data of an existing connection"), |ui| {
+        let (key, typed) = (egui::Id::unique("existing_connections"), egui::Id::unique("existing_connections_filter"));
+        let kept = ui.data(|d| d.get_temp::<ExistingList>(key)).filter(|o| o.0 == session.analysis.id && o.1 == wire);
+        let all = kept.map_or_else(|| std::sync::Arc::new(conndef::existing(&session.prj, &session.analysis.connections, wire)), |o| o.2);
+        let mut filter = ui.data(|d| d.get_temp::<String>(typed)).unwrap_or_default();
+        ui.add(egui::TextEdit::singleline(&mut filter).hint_text(tr("Filter connections…")).desired_width(300.0));
+        let words = filter.to_lowercase();
+        let title = |e: &conndef::Existing| {
+            let data = [&e.number, &e.color, &e.cross_section].into_iter().filter(|v| !v.is_empty()).map(String::as_str).collect::<Vec<_>>().join(" · ");
+            format!("{} – {}  {data}", e.ends[0], e.ends[1])
+        };
+        let shown: Vec<(&conndef::Existing, String)> = all.iter().map(|e| (e, title(e))).filter(|(_, t)| t.to_lowercase().contains(&words)).collect();
+        if shown.is_empty() {
+            ui.weak(tr("(no entries)"));
+        }
+        let row = ui.spacing().interact_size.y;
+        egui::ScrollArea::vertical().max_height(320.0).show_rows(ui, row, shown.len(), |ui, range| {
+            for (e, title) in &shown[range] {
+                let text = RichText::new(title.trim_end()).monospace();
+                let text = match e.fit {
+                    conndef::Fit::Both => text.strong(),
+                    _ if e.planned => text.italics(),
+                    _ => text,
+                };
+                let r = ui.button(text);
+                let r = match e.fit {
+                    conndef::Fit::Both => r.on_hover_text(tr("Between the same two connection points")),
+                    conndef::Fit::One => r.on_hover_text(tr("One connection point in common")),
+                    _ => r,
+                };
+                let r = if e.planned { r.on_hover_text(tr("Unplaced: not drawn yet")) } else { r };
+                if r.clicked() {
+                    chosen = Some(e.id);
+                    ui.close();
+                }
+            }
+        });
+        ui.data_mut(|d| {
+            d.insert_temp(key, (session.analysis.id, wire, all.clone()));
+            d.insert_temp(typed, filter);
+        });
+    })
+    .response
+    .on_hover_text(tr("This connection takes what is set on another one. An unplaced connection is drawn then; a drawn one keeps its number and its length."));
+    chosen
+}
+
+/// The wire type and the part the wire `wire` has, with where they come from, looked for once per analysis: a potential runs
+/// over many pages.
+fn wire_data(ui: &egui::Ui, session: &Session, wire: u64) -> potentials::WireData {
+    let (id, now) = (egui::Id::unique("wire_data"), (session.analysis.id, wire));
+    if let Some((_, known)) = ui.data(|d| d.get_temp::<((u64, u64), potentials::WireData)>(id)).filter(|k| k.0 == now) {
+        return known;
+    }
+    let found = potentials::data_of_wire(&session.prj, &session.analysis.netlist, &session.analysis.open, wire);
+    ui.data_mut(|d| d.insert_temp(id, (now, found.clone())));
+    found
+}
+
+/// Whether the connection of the wire `wire` has definition points to merge ([`conndef::merged`]), looked for once per analysis.
+fn points_to_merge(ui: &egui::Ui, session: &Session, wire: u64) -> bool {
+    let (id, now) = (egui::Id::unique("points_to_merge"), (session.analysis.id, wire));
+    if let Some((_, known)) = ui.data(|d| d.get_temp::<((u64, u64), bool)>(id)).filter(|k| k.0 == now) {
+        return known;
+    }
+    let found = !conndef::merged(&session.prj, &session.analysis.open, Some(&[wire])).is_empty();
+    ui.data_mut(|d| d.insert_temp(id, (now, found)));
+    found
+}
+
+/// How the net of the wire `wire` is wired, for a net of three or more connection points: their order to change, one after
+/// the other or all from the first. Gives the command that changes it, with its arguments.
+pub fn wiring_order(ui: &mut egui::Ui, session: &Session, wire: u64) -> Option<(&'static str, serde_json::Value)> {
+    use openecraft_core::netlist::order;
+    let (prj, an) = (&session.prj, &session.analysis);
+    let net = an.open.net_of_wire(wire)?;
+    // Long nets of potentials are not ordered by hand.
+    if net.fluid || !(3..=60).contains(&net.pins.len()) || order::joined(prj, net).len() < 3 {
+        return None;
+    }
+    const SET: &str = "set_wiring_order";
+    let mut out = None;
+    egui::CollapsingHeader::new(tr("Wiring order")).id_salt("wiring_order").show(ui, |ui| {
+        let index = openecraft_core::model::connection::Index::new(prj, net.wires.iter().map(|w| w.0));
+        let own = order::point_of(prj, &index, net).is_some();
+        if order::drawn(prj, &an.open, net) {
+            ui.weak(tr("The targets of the net are drawn: its connection symbols say how it is wired"));
+            if own && ui.button(tr("As drawn")).clicked() {
+                out = Some((SET, serde_json::json!({ "wire": wire })));
+            }
+            return;
+        }
+        let (mut points, star) = order::current(prj, &an.connections, net);
+        let mut now = star;
+        ui.horizontal(|ui| {
+            ui.selectable_value(&mut now, false, tr("One after the other"));
+            ui.selectable_value(&mut now, true, tr("All from the first"));
+        });
+        let mut moved = None;
+        for (i, p) in points.iter().enumerate() {
+            ui.horizontal(|ui| {
+                if ui.add_enabled_ui(i > 0, |ui| icons::button(ui, Icon::ChevronUp, tr("Move up"))).inner.clicked() {
+                    moved = Some((i, i - 1));
+                }
+                if ui.add_enabled_ui(i + 1 < points.len(), |ui| icons::button(ui, Icon::ChevronDown, tr("Move down"))).inner.clicked() {
+                    moved = Some((i, i + 1));
+                }
+                ui.label(RichText::new(pin_designation(prj, *p)).monospace());
+            });
+        }
+        let reset = own && ui.button(tr("As drawn")).on_hover_text(tr("The net is wired as the drawing and its connection symbols say again")).clicked();
+        let said = egui::Id::unique("shortest_wiring");
+        let button = if prj.wire_settings.wiring_rules.is_empty() {
+            ui.button(tr("Shortest in the panel layout")).on_hover_text(tr("One after the other, with the shortest wires between the devices as they are placed"))
+        } else {
+            ui.button(tr("By the rules")).on_hover_text(tr("As the first rule for this net in Connections › Wire crossings… says; without one the shortest wires between the devices as they are placed"))
+        };
+        if button.clicked() {
+            let found = openecraft_core::panel::shorten::shorter(prj, &an.open, &an.connections, Some(&[wire]));
+            let text = match (found.shorter.first(), found.left.first()) {
+                (Some(s), _) => {
+                    out = Some(("order_wiring", serde_json::json!({ "wires": [wire] })));
+                    match (s.lengths, s.rule) {
+                        (Some([before, after]), _) if after < before => tr_fmt!("{} mm less wire", (before - after).round()),
+                        (_, Some(rule)) => tr_fmt!("Ordered by rule {}", rule + 1),
+                        _ => String::new(),
+                    }
+                }
+                (None, Some((_, why))) => tr_fmt!("Not ordered: {}", tr(why)),
+                (None, None) => tr("There is no order with shorter wires").to_string(),
+            };
+            ui.data_mut(|d| d.insert_temp(said, (wire, text)));
+        }
+        if let Some((_, text)) = ui.data(|d| d.get_temp::<(u64, String)>(said)).filter(|t| t.0 == wire) {
+            ui.weak(text);
+        }
+        if !own {
+            ui.weak(tr("As drawn; a change is kept at a connection definition point on the net."));
+        }
+        if let Some((from, to)) = moved {
+            points.swap(from, to);
+        }
+        if reset {
+            out = Some((SET, serde_json::json!({ "wire": wire })));
+        } else if moved.is_some() || now != star {
+            let keys: Vec<String> = points.iter().map(|p| format!("{}:{}", prj.pages[p.page].symbols[p.sym].id, p.pin)).collect();
+            out = Some((SET, serde_json::json!({ "wire": wire, "points": keys, "star": now })));
+        }
+    });
+    out
 }
 
 impl PropertiesState<'_> {
@@ -1025,7 +1480,7 @@ impl PropertiesState<'_> {
         }
         if let Some(before) = pg.graphics_ready().and_then(|g| g.dimensions().iter().find(|d| d.id == id).cloned()) {
             ui.label(RichText::new(tr("Dimension")).strong());
-            ui.weak(format!("{} {:.2} mm", tr("Measured"), graphics::dim_length(&before).abs()));
+            ui.weak(format!("{} {:.2} {}", tr("Measured"), graphics::dim_length(&before).abs(), if before.kind == DimKind::Angle { "°" } else { "mm" }));
             self.object_cards(ui, pi, vec![Object::Dimension(Box::new(before))], &[], None);
             return true;
         }
@@ -1236,10 +1691,17 @@ impl PropertiesState<'_> {
     pub fn junction_tool_properties(&mut self, ui: &mut egui::Ui) {
         let mut j = self.editor.symbol_proto.clone();
         ui.label(RichText::new(junctions::kind_name(j.kind)).strong());
+        if j.is_break() {
+            ui.weak(junctions::describe(&j));
+            return;
+        }
         let mut tool = Object::Junction(Box::new(j.clone()));
-        let (chosen, _) = self.attr_cards(ui, self.session.page, std::slice::from_ref(&tool), &[Attr::Dot(false)], None);
+        let (chosen, _) = self.attr_cards(ui, self.session.page, std::slice::from_ref(&tool), &[], None);
         attrs::visit(&mut tool, &attrs::On::default(), &mut super::attrs::take_from(&chosen));
         if let Object::Junction(new) = tool {
+            if new.dot != j.dot {
+                self.editor.dots = Some(new.dot);
+            }
             j = *new;
         }
         let keys = &self.editor.shortcuts;
@@ -1275,6 +1737,13 @@ impl PropertiesState<'_> {
         let Some(before) = pg.junctions.iter().find(|j| j.id == id).cloned() else { return };
         ui.label(RichText::new(junctions::kind_name(before.kind)).strong());
         let fits = junctions::fits(&self.session.prj, pg, &before);
+        if before.is_break() {
+            ui.weak(junctions::describe(&before));
+            if !fits {
+                ui.colored_label(crate::style::warning(), tr("It lies on a wire: the connection is not interrupted."));
+            }
+            return;
+        }
         self.object_cards(ui, pi, vec![Object::Junction(Box::new(before.clone()))], &[], None);
         if !fits {
             ui.colored_label(
@@ -1282,7 +1751,7 @@ impl PropertiesState<'_> {
                 match before.kind {
                     JunctionKind::Tee => tr("Three wires must meet here: one in its direction and two across. Until then the connection is chained in schematic order."),
                     JunctionKind::Corner => tr("Two wires must meet here at a right angle. With Auto-connect on, connection points facing its arms are wired to it."),
-                    JunctionKind::Crossing | JunctionKind::Bridge => tr("Wires must leave here in all four directions. Until then the connection is chained in schematic order."),
+                    JunctionKind::Crossing | JunctionKind::Bridge | JunctionKind::Break => tr("Wires must leave here in all four directions. Until then the connection is chained in schematic order."),
                 },
             );
         }
@@ -1320,8 +1789,24 @@ impl PropertiesState<'_> {
         let mut cd = before.clone();
         egui::Grid::new("cdprops").num_columns(2).show(ui, |ui| {
             ui.label(tr("Wire number"));
-            ui.add(egui::TextEdit::singleline(&mut cd.number).hint_text(tr("not numbered")).desired_width(90.0));
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut cd.number).hint_text(tr("not numbered")).desired_width(90.0));
+                super::properties_panel::next_number_button(ui, &self.session.prj, &self.session.analysis.open, &mut cd.number);
+            });
             ui.end_row();
+            ui.label("");
+            let hint = tr("The point gives the wire number only: its other values are taken off it, the wires keep theirs");
+            if ui.checkbox(&mut cd.number_only, tr("Only the wire number")).on_hover_text(hint).changed() {
+                if cd.number_only {
+                    cd.keep_number_only();
+                } else {
+                    conndef::adopt_core(&self.session.prj, &self.session.analysis.open, pi, &mut cd);
+                }
+            }
+            ui.end_row();
+            if cd.number_only {
+                return;
+            }
             ui.label(tr("Cable"));
             let shown = if cd.cable.is_empty() { "(none)".to_string() } else { cd.cable.clone() };
             egui::ComboBox::from_id_salt("cdcable").selected_text(shown).show_ui(ui, |ui| {
@@ -1346,12 +1831,28 @@ impl PropertiesState<'_> {
                 });
                 ui.end_row();
             }
+            ui.label(tr("Part"));
+            let data = on_wire.map(|w| wire_data(ui, self.session, w)).unwrap_or_default();
+            ui.add(egui::TextEdit::singleline(&mut cd.part).hint_text(potentials::WireProps::hint(&data.part, &data.part_source))).on_hover_text(tr("Part number of the wire"));
+            ui.end_row();
+            ui.label(tr("Length"));
+            ui.add(egui::DragValue::new(&mut cd.length).speed(0.1).range(0.0..=conndef::MAX_LENGTH).clamp_existing_to_range(false).max_decimals(3).suffix(" m")).on_hover_text(tr("Length of the connection in metres (0: not set)"));
+            ui.end_row();
             ui.label(tr("Description"));
             ui.text_edit_singleline(&mut cd.description);
             ui.end_row();
         });
+        let taken = on_wire.and_then(|w| Some((existing_connection(ui, self.session, w)?, w)));
+        let order = on_wire.and_then(|w| wiring_order(ui, self.session, w));
+        let several = on_wire.filter(|w| points_to_merge(ui, self.session, *w));
+        let merge = several.filter(|_| ui.button(tr("Merge the points of the connection")).on_hover_text(tr("The point that counts first takes the values of the others, which are deleted; the connection keeps its values")).clicked());
         let reapply = ui.button(tr("Apply to the connection")).on_hover_text(tr("The wires of the connection take these values again")).clicked();
         let mut steps = Vec::new();
+        if let Some((connection, line)) = taken {
+            steps.push(Step::UseConnection { connection, page: pi, line, t: before.t });
+        }
+        steps.extend(order.map(|(name, args)| Step::Run(name, args)));
+        steps.extend(merge.map(|w| Step::Run("merge_definition_points", serde_json::json!({ "wires": [w] }))));
         if !same(&cd, &before) {
             steps.push(Step::OpenConnDef { page: pi, before: Box::new(before), after: Box::new(cd) });
         }

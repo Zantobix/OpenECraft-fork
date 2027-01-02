@@ -20,7 +20,7 @@ Add language	Přidat jazyk
 Add marked parts to the parts database ({})	Přidat označené artikly do databáze artiklů ({})
 Add restricted area	Přidat zakázanou oblast
 Add to the parts database	Přidat do databáze artiklů
-Added or changed by you	Přidáno nebo změněno vámi
+Added or changed	Přidáno nebo změněno
 Adds the macros of the file to the macro library	Přidá makra ze souboru do knihovny maker
 All parts are up to date	Všechny artikly jsou aktuální
 Already in the parts database	Již v databázi artiklů
@@ -40,10 +40,10 @@ Compares the local parts with the parts server: newer versions, phase-out, disco
 Connect to a parts server and search.	Připojte se k serveru artiklů a vyhledávejte.
 Connected: {} {} – {} parts, revision {}, {}	Připojeno: {} {} – artikly: {}, revize {}, {}
 Connection designations	Označení přípojů
+Connection sizes	Velikosti připojení
 Copy report	Kopírovat hlášení
 Copy screenshot	Kopírovat snímek obrazovky
 Copy symbols into the part	Kopírovat symboly do artiklu
-Corner radius	Poloměr rohu
 Could not save the screenshot: {}	Snímek obrazovky nelze uložit: {}
 Create from the 3D model	Vytvořit z 3D modelu
 Cut-out	Výřez
@@ -55,6 +55,7 @@ Deleted user {}	Uživatel {} odstraněn
 Deleting {}…	Odstraňování {}…
 Describe the problem you saw	Popište problém, který jste viděli
 Describe what happened before continuing.	Než budete pokračovat, popište, co se stalo.
+Designation of the terminal, which the numbering of the strip can give	Označení svorky, které může přidělit číslování svorkovnice
 Disclaimer	Vyloučení odpovědnosti
 Door cutouts	Výřezy ve dveřích
 Downloaded {} ({} bytes)	Staženo {} ({} bajtů)
@@ -77,8 +78,8 @@ Function type {}	Typ funkce {}
 Functions the part provides. Used for device selection, the contact image (reserve contacts), the project check and to assign connection designations. Designations are listed in symbol connection order, separated by blanks.	Funkce, které artikl poskytuje. Používají se pro výběr přístroje, zrcadlo kontaktů (rezervní kontakty), kontrolu projektu a přidělování označení přípojů. Označení se uvádějí v pořadí přípojů symbolu, oddělená mezerami.
 Further prices	Další ceny
 Generate from function template	Vytvořit ze šablony funkce
-Group by	Seskupit podle
 Hides this form and takes a screenshot of the window as it is now	Skryje tento formulář a pořídí snímek okna v jeho nynějším stavu
+How far a conductor is stripped for the clamp (0: not known)	Jak daleko se vodič odizoluje pro svorkové místo (0: neznámé)
 Identifying letter of devices using this part (K, Q, S …)	Kódové písmeno přístrojů s tímto artiklem (K, Q, S …)
 Import LDT / IES…	Importovat LDT / IES…
 Import PNG / JPG…	Importovat PNG / JPG…
@@ -94,6 +95,7 @@ Isometric view, everything shown	Izometrický pohled, vše viditelné
 It connects only to the parts server you name, which receives your requests, your sign-in and the parts you save. Its operator has a privacy notice of their own.	Připojuje se pouze k serveru artiklů, který zadáte; ten obdrží vaše požadavky, vaše přihlášení a artikly, které uložíte. Jeho provozovatel má vlastní zásady ochrany osobních údajů.
 It only works attached to one of the parts it fits; the project check reports it on a device without such a part	Funguje jen připevněné k jednomu z dílů, ke kterým se hodí; kontrola projektu je hlásí u přístroje bez takového dílu
 Largest conductor the clamp takes (0: not known)	Největší vodič, který svorka pojme (0: neznámý)
+Least and greatest tightening torque of the screw of the clamp (0: not known)	Nejmenší a největší utahovací moment šroubu svorkového místa (0: neznámý)
 Light distribution (LDT, IES)	Rozložení svítivosti (LDT, IES)
 Links of the catalog {}	Odkazy katalogu {}
 Loaded the library {}	Knihovna {} načtena
@@ -161,8 +163,10 @@ Save screenshot…	Uložit snímek obrazovky…
 Save the file	Uložit soubor
 Saved part {}	Artikl {} uložen
 Saved the library {}	Knihovna {} uložena
+Saved the manufacturers	Výrobci uloženi
 Saves the sign-in securely for this user of the computer; OpenECraft, the command line and MCP use it. Signing out removes it.	Bezpečně uloží přihlášení pro tohoto uživatele počítače; používají ho OpenECraft, příkazový řádek a MCP. Odhlášení ho odstraní.
 Saving favorites…	Ukládání oblíbených…
+Saving the manufacturers…	Ukládání výrobců…
 Saving {}…	Ukládání {}…
 Scale to the width of the part	Přizpůsobit šířce artiklu
 Scale ×	Měřítko ×
@@ -182,6 +186,7 @@ Smallest conductor the clamp takes (0: not known)	Nejmenší vodič, který svor
 Stands on the floor of a room	Stojí na podlaze místnosti
 Stands on the floor of a room, like pumps, tanks and compressors	Stojí na podlaze místnosti, jako čerpadla, nádrže a kompresory
 Steps to reproduce (optional)	Kroky k reprodukci (volitelné)
+Stripping length	Délka odizolování
 Successor {}	Nástupce {}
 Symbol variants	Varianty symbolu
 Symbols already placed stay as they are; another import of the part does not bring the variant back	Již umístěné symboly zůstanou, jak jsou; další import artiklu variantu nevrátí

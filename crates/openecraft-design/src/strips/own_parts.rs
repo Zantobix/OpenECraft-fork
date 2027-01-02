@@ -1,11 +1,11 @@
 //! The parts of single terminals of a strip (#2413). A terminal takes the part of its strip
 //! ([`super::terminal_part`]) unless its function names one of its own among the parts of the strip, by the value
 //! `function.part_number`. The parts are those of the blocks on the rail: a terminal on an upper level has the part
-//! of the block it stands on.
+//! of the block it stands on. An area with a part ([`super::areas`]) comes before both: its terminals keep that part.
 
 use super::{base_of, own_part, terminal_blocks, terminals, uses, Element, ElementKind};
 use crate::model::Project;
-use crate::parts::{self, FnKind, PartRole, PartsDb};
+use crate::parts::{self, PartRole, PartsDb};
 use openecraft_i18n::tr_fmt;
 use std::collections::BTreeSet;
 
@@ -23,6 +23,8 @@ pub struct BlockPart {
     pub part: String,
     /// The part is the terminal's own, not that of the strip.
     pub own: bool,
+    /// The part is that of the area the block stands in ([`super::areas`]).
+    pub area: bool,
 }
 
 /// The blocks of `strip` in strip order, without the spare terminals: those take the part of the strip.
@@ -30,7 +32,7 @@ pub fn blocks(prj: &Project, strip: &str) -> Vec<BlockPart> {
     let list = terminals(prj, strip);
     let own = |id: u64| list.iter().find(|t| t.id == id).is_some_and(|t| own_part(prj, &prj.pages[t.page].symbols[t.sym]).is_some());
     let (elements, ids) = terminal_blocks(prj, strip);
-    elements.into_iter().zip(ids).map(|(e, id)| BlockPart { id, name: name(&e).to_string(), own: own(id), part: e.part }).collect()
+    elements.into_iter().zip(ids).map(|(e, id)| BlockPart { id, name: name(&e).to_string(), own: e.area.is_none() && own(id), area: e.area.is_some(), part: e.part }).collect()
 }
 
 /// The blocks the terminal symbols `ids` of `strip` (or further placements of them) stand on.
@@ -49,12 +51,17 @@ pub fn blocks_of(prj: &Project, strip: &str, ids: &[u64]) -> Result<BTreeSet<u64
 /// leaves the strip, its other parts and accessories stay. The front ends go through
 /// `panel::set_terminal_part`, which also fits the placed strip. Gives the designations of the other terminals that
 /// had no part and take the new one as that of the strip, and of the spare terminals whose part changed: neither can
-/// have a part, or none, of their own.
+/// have a part, or none, of their own. Terminals in an area with a part keep that one: refused where they are named,
+/// left out where the whole strip is meant.
 pub fn set_part(prj: &mut Project, db: &PartsDb, strip: &str, ids: Option<&[u64]>, number: Option<&str>) -> Result<Vec<String>, String> {
+    let (in_areas, free): (Vec<_>, Vec<_>) = blocks(prj, strip).into_iter().partition(|b| b.area);
     let chosen = match ids {
         Some(ids) => blocks_of(prj, strip, ids)?,
-        None => blocks(prj, strip).into_iter().map(|b| b.id).collect(),
+        None => free.iter().map(|b| b.id).collect(),
     };
+    if let Some(b) = in_areas.iter().find(|b| chosen.contains(&b.id) || free.is_empty()) {
+        return Err(tr_fmt!("Terminal {} of strip {} has the part {} of its area: change the part of the area at its main terminal", b.name, strip, b.part));
+    }
     if chosen.is_empty() {
         return Err(tr_fmt!("No terminals on strip {}", strip));
     }
@@ -87,10 +94,7 @@ fn checked(prj: &Project, db: &PartsDb, strip: &str, number: &str) -> Result<Str
     let number = openecraft_model::variant_rules::by_rule(prj, Some(db), strip, number)?;
     let part = parts::find_part(prj, Some(db), &number).ok_or_else(|| tr_fmt!("Unknown part: {}", number))?;
     parts::refuse_list(&part)?;
-    // A part without function templates may be a terminal: many imported ones have none.
-    if part.accessory || (!part.functions.is_empty() && !part.functions.iter().any(|f| f.kind == FnKind::Terminal)) {
-        return Err(tr_fmt!("{} is not a terminal part", number));
-    }
+    parts::refuse_no_terminal(prj, &part)?;
     Ok(number)
 }
 
@@ -127,7 +131,7 @@ fn give_strip(prj: &mut Project, db: &PartsDb, strip: &str, number: &str, all: &
     }
     bind(prj, strip, all, None);
     // The parts list may hold another terminal part first, or this one may have no function template.
-    if terminal_blocks(prj, strip).0.iter().any(|e| e.part != number) {
+    if terminal_blocks(prj, strip).0.iter().any(|e| e.area.is_none() && e.part != number) {
         bind(prj, strip, all, Some(number));
     }
     Ok(())
@@ -159,10 +163,10 @@ fn drop_rows(prj: &mut Project, db: &PartsDb, strip: &str, number: &str) {
     device.parts.retain(|r| !gone.contains(&r.id) && !(gone.contains(&r.accessory_of) && required.contains(&r.number)));
 }
 
-/// The parts the blocks have, each once in strip order.
+/// The parts the blocks have of their own or of the strip, each once in strip order.
 fn used(blocks: &[Element]) -> Vec<&str> {
     let mut out: Vec<&str> = Vec::new();
-    for e in blocks {
+    for e in blocks.iter().filter(|e| e.area.is_none()) {
         if !e.part.is_empty() && !out.contains(&e.part.as_str()) {
             out.push(&e.part);
         }

@@ -28,6 +28,10 @@ impl Workspace for Tools<'_> {
         &self.0.prj
     }
 
+    fn give_weights(&self) -> Option<openecraft_core::analysis::given::GivenWeights> {
+        self.0.give_weights()
+    }
+
     fn read(&mut self, f: &mut dyn FnMut(&mut Project) -> Result<Value, String>) -> Result<Value, String> {
         f(&mut Project::clone(&self.0.prj))
     }
@@ -529,7 +533,7 @@ impl App {
 
     /// Opens the assistant with a request about a message of the project check.
     pub(super) fn ask_about_issue(&mut self, issue: &openecraft_core::issue::Issue) {
-        let place = issue.target.and_then(|(p, _)| self.session.prj.pages.get(p)).map(openecraft_core::structure::page_full_name);
+        let place = issue.target.and_then(|(p, _)| self.session.prj.pages.get(p)).map(|pg| self.session.prj.page_full_name(pg));
         let text = match place {
             Some(page) => tr_fmt!("Explain this message of the project check on page {} and how to fix it: {}", page, issue.message()),
             None => tr_fmt!("Explain this message of the project check and how to fix it: {}", issue.message()),

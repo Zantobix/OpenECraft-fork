@@ -456,6 +456,8 @@ fn the_environment_of_the_user_resolves_from_the_levels_of_this_computer() {
         assert_eq!(color(NEW_OBJECT_COLOR), None);
         assert!(!axis_triad());
     });
+    assert!(!junctions_as_dots());
+    with_levels(user(&[(JUNCTIONS_AS_DOTS, "true")]), || assert!(junctions_as_dots()));
     // A value stored out of range by hand is kept within it.
     with_levels(user(&[(HANDLE_SIZE, "500")]), || assert_eq!(handle_size(), 30.0));
 }
@@ -477,7 +479,7 @@ fn the_environment_takes_colours_and_numbers_in_range_and_no_project_value() {
     let mut prj = Project::default();
     for key in ENVIRONMENT {
         assert!(machine_only(key), "{key}");
-        let valid = if COLORS.contains(&key) { "#000000" } else if key == HIDE_AXIS_TRIAD { "true" } else { "10" };
+        let valid = if COLORS.contains(&key) { "#000000" } else if [HIDE_AXIS_TRIAD, JUNCTIONS_AS_DOTS].contains(&key) { "true" } else { "10" };
         assert!(set_in(&mut Values::new(), key, valid).is_ok(), "{key}");
         assert!(set(&mut prj, key, valid).is_err(), "{key} is refused for the project");
     }
@@ -546,4 +548,17 @@ fn the_placing_of_the_designations_is_the_pages_else_the_projects() {
     assert_eq!(pin_label_placing(&prj, 0), PinLabelPlacing { right: Some(true), offset: [0.0, -2.0] });
     properties::set(&mut prj, &page, "page.pin_label_side", "Left").unwrap();
     assert_eq!(pin_label_placing(&prj, 0).right, Some(false));
+}
+
+#[test]
+fn new_dimensions_follow_their_settings_within_the_ranges() {
+    let mut prj = Project::default();
+    assert_eq!((dimension_end(&prj), dimension_decimals(&prj), dimension_spacing(&prj, 7.0)), (DimEnd::Filled, None, 7.0));
+    for (key, value) in [(DIMENSION_ENDS, "oblique"), (DIMENSION_DECIMALS, "1"), (DIMENSION_SPACING, "9.5")] {
+        set(&mut prj, key, value).unwrap();
+    }
+    assert_eq!((dimension_end(&prj), dimension_decimals(&prj), dimension_spacing(&prj, 7.0)), (DimEnd::Oblique, Some(1), 9.5));
+    for (key, value) in [(DIMENSION_ENDS, "star"), (DIMENSION_DECIMALS, "5"), (DIMENSION_SPACING, "0")] {
+        assert!(set(&mut prj, key, value).is_err(), "{key} {value}");
+    }
 }

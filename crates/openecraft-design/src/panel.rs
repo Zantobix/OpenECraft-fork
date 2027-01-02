@@ -46,6 +46,7 @@ pub mod constraints;
 pub mod dimensions;
 pub mod pairs;
 pub mod part_points;
+pub mod placing;
 pub mod poses;
 pub mod planes;
 pub mod plot;
@@ -54,9 +55,12 @@ pub mod rack;
 pub mod route_rules;
 pub mod crossings;
 pub mod separation;
+pub mod shorten;
+pub mod similar;
 pub mod roofs;
 pub mod solar;
 pub mod rooms;
+pub mod row;
 pub mod stairs;
 pub mod system;
 pub mod thermal;
@@ -64,6 +68,7 @@ pub mod types;
 pub mod weight;
 pub use assembly::{assembly, mounted, Assembly, Piece};
 pub use clipboard::{copy_items, paste_items, PanelClip};
+pub use manufacturing::drilling_problems;
 pub use mounting::{can_mount, carry_mounts, mounted_items, mounting_height, remove_items, support};
 pub use checks::{box_gap, class_collisions, class_title, clearances, data_number, device_class, device_kinds, floor_height, heights, item_class, item_name, validate, CheckKind, ClassRule, Clearances, Finding, PanelRules, CLASSES};
 pub use drives::{drives, Drive, DriveKind, DRIVE, DRIVEN_BY};
@@ -76,7 +81,7 @@ pub use crossings::Crosser;
 pub use network::{Carried, Drawn, Network, Networks, PREFERRED};
 pub use route_rules::{Ruled, RuledWire, WireRules};
 pub use planes::{base_at, drag_plane, plane_over, plane_at, plane_grips, PlaneGrip, swing_blockers, add_plane, default_plane, find_plane, normalize_plane, plane, plane_face_from_key, plane_face_key, plane_face_title, plane_faces, plane_normal, plane_of, remove_plane, sheet_box, standoff_boxes, standoff_part, standoff_points, MountingPlane, PlaneKind, PLANE_BASES};
-pub use points::{device_points, has_openings, nearest_exit, nozzles, opening_depths, point_of, PlacedPoint};
+pub use points::{clamps, device_points, has_clamps, nearest_exit, nozzles, point_of, Clamp, PlacedPoint};
 pub use rack::{is_rack, mount_in_rack, mount_in_rack_on, rack_units, RACK_FACES, RACK_SYSTEM, RACK_UNIT, RACK_WIDTH};
 pub use rooms::{
     add_inner_wall, add_opening, add_pipe_run, add_wall_profile, pipe_run_offset, pipe_run_on_face, PIPE_RUN_WIDTH, inner_sides, moved_corner, moved_inner_end, moved_inner_wall, remove_inner_wall, side, INNER_WALL, door_zone, opening_sill, set_opening, SLIDE_DEPTH, entries, entry_direction, entry_point, ENTRY_SILL, ENTRY_SIZE, DOOR_SIZE, WINDOW_SILL, WINDOW_SIZE, bounds, cabinet_problems, cabinets_in, check_outline, floor_cells, floor_footprint, floor_problems, footprint, inside_outline, mount_ok, mount_on_wall, moved_wall, new_room, normalize_outline, outline, room_face_from_key, room_face_key, room_face_title, room_faces,
@@ -339,14 +344,19 @@ pub fn mounting_origin(text: &str) -> Option<[f32; 3]> {
 
 /// Rail or duct between two points (orientation by the dominant direction).
 pub fn new_profile(prj: &mut Project, kind: ItemKind, part: &str, a: P, b: P) -> PanelItem {
-    let (pw, pd) = profile(prj, kind, part);
+    let size = profile(prj, kind, part);
+    PanelItem { id: prj.new_id(), ..profile_between(kind, part, size, a, b) }
+}
+
+/// [`new_profile`] without an id, of a part with this profile ([`part_profile`]).
+pub fn profile_between(kind: ItemKind, part: &str, (pw, pd): (f32, f32), a: P, b: P) -> PanelItem {
     let horizontal = (b.x - a.x).abs() >= (b.y - a.y).abs();
     let (x, y, w, h) = if horizontal {
         (a.x.min(b.x), a.y - pw / 2.0, (b.x - a.x).abs(), pw)
     } else {
         (a.x - pw / 2.0, a.y.min(b.y), pw, (b.y - a.y).abs())
     };
-    PanelItem { id: prj.new_id(), kind, part: part.into(), x, y, w: w.max(SNAP), h: h.max(SNAP), d: pd, ..Default::default() }
+    PanelItem { kind, part: part.into(), x, y, w: w.max(SNAP), h: h.max(SNAP), d: pd, ..Default::default() }
 }
 
 /// The bars of the busbar system `bar` run along x: a system as wide across its bars
@@ -527,6 +537,9 @@ pub struct DeviceSize {
     pub from_part: bool,
 }
 
+/// The most copies of a model side by side in one item, 50 m of 5 mm terminals: one stretched model stands for more.
+const MAX_TILES: f32 = 10_000.0;
+
 /// Number of copies of a model of width `model_w` side by side in an item of width
 /// `item_w` (terminal strips show one model per terminal).
 pub fn tiles(item_w: f32, model_w: f32) -> usize {
@@ -534,7 +547,7 @@ pub fn tiles(item_w: f32, model_w: f32) -> usize {
         return 1;
     }
     let n = (item_w / model_w).round();
-    if n >= 2.0 && (n * model_w - item_w).abs() < 0.5 {
+    if (2.0..=MAX_TILES).contains(&n) && (n * model_w - item_w).abs() < 0.5 {
         n as usize
     } else {
         1
@@ -791,7 +804,7 @@ pub fn rail_mesh(prj: &Project, it: &PanelItem) -> Vec<(Tri, Option<[u8; 3]>)> {
     let r = (4.75f32).min((c1 - c0) / 2.0 - 0.2).max(1.0);
     let room = (it.d - t - 0.3).max(0.5);
     let c = (c0 + c1) / 2.0;
-    for a in crate::production::rail_fixings(it, &prj.parts) {
+    for a in crate::production::rail_fixings(it, prj) {
         match fastening {
             Fastening::Rivet => {
                 // The dome head with the broken mandrel in its middle.
@@ -1172,6 +1185,13 @@ impl<'a> DeviceItems<'a> {
     pub fn locate(&self,prj:&'a Project,s:&crate::model::SymbolInst)->Option<(usize,&'a PanelItem)> {
         locate_symbol_by(prj,s,&|tag| self.0.get(tag).cloned().unwrap_or_default())
     }
+
+    /// The enclosures the device `tag` has items in, else the one [`locate`] finds it in; an enclosure may come twice.
+    pub fn enclosures(&self,prj:&'a Project,tag:&str)->Vec<usize> {
+        let own:Vec<usize>=self.0.get(tag).into_iter().flatten().map(|(ei,_)|*ei).collect();
+        if !own.is_empty() {return own;}
+        locate_by(prj,tag,&|t|self.0.get(t).and_then(|v|v.first().copied())).map(|(ei,_)|ei).into_iter().collect()
+    }
 }
 
 /// [`DeviceItems`] that borrow nothing, to be kept beside the project they are of.
@@ -1267,8 +1287,11 @@ pub fn device_preview(prj: &Project, e: &Enclosure, tag: &str, at: P, face: Face
         from_part: false,
     });
     let rail_mount = part_by_number(prj, &size.part).map(|p| p.effective_rail_mount()).unwrap_or_default();
+    // Placed again it keeps the drilling pattern chosen for it.
+    let was = prj.layout.find_device(tag).map(|(_, was)| was).filter(|was| !tag.is_empty() && was.part == size.part);
     let mut item = PanelItem {
         rail_mount,
+        pattern: was.map(|was| was.pattern.clone()).unwrap_or_default(),
         kind: ItemKind::Device,
         tag: tag.into(),
         part: size.part,
@@ -1304,6 +1327,22 @@ pub fn allowed_faces(part: &crate::parts::Part) -> Vec<Face> {
         Some(list) => list.split([',', ';']).filter_map(Face::from_key).collect(),
         None => Face::ALL.to_vec(),
     }
+}
+
+/// A cutout item over `area` of a face, through its sheet.
+pub fn new_cutout(prj: &mut Project, ei: usize, face: Face, area: R) -> PanelItem {
+    let e = &prj.layout.enclosures[ei];
+    let (z, d) = match face {
+        Face::Plate => (-PLATE_THICKNESS, PLATE_THICKNESS),
+        Face::Door => (0.0, 2.0),
+        // Through the sheet of a mounting plane.
+        Face::Plane(..) => {
+            let sheet = plane_of(e, face).map_or(PLATE_THICKNESS, |pl| pl.thickness);
+            (-sheet, sheet)
+        }
+        _ => (-e.wall(), e.wall()),
+    };
+    PanelItem { id: prj.new_id(), kind: ItemKind::Cutout, x: area.min.x, y: area.min.y, w: area.width(), h: area.height(), z, d, face, ..Default::default() }
 }
 
 /// An accessory (fan, gland, light, …) of a part with its top left corner at `at` on
@@ -1502,8 +1541,9 @@ pub fn collisions(e: &Enclosure, parts: &[crate::parts::Part]) -> Vec<(u64, u64)
     let mut v = Vec::new();
     for (i, a) in e.items.iter().enumerate() {
         for b in &e.items[i + 1..] {
-            let ra = a.rect();
-            let rb = b.rect();
+            // A turned cutout reaches over its width and height.
+            let area = |i: &PanelItem| if i.kind == ItemKind::Cutout && i.cutout.angle != 0.0 { crate::production::item_opening(i).bounds() } else { i.rect() };
+            let (ra, rb) = (area(a), area(b));
             let eps = 0.01;
             let xy = ra.min.x < rb.max.x - eps && rb.min.x < ra.max.x - eps && ra.min.y < rb.max.y - eps && rb.min.y < ra.max.y - eps;
             if a.kind == ItemKind::Cutout || b.kind == ItemKind::Cutout {
@@ -2350,6 +2390,8 @@ pub struct OpenWire {
     pub potential: String,
     /// Wire number of the connection.
     pub number: String,
+    /// Cable the wire is a core of; empty for a single wire.
+    pub cable: String,
     pub reason: &'static str,
 }
 
@@ -2377,7 +2419,7 @@ pub fn links(table: &crate::symlib::Symbols, c: &Connection, sa: &crate::model::
     if same || bridged {
         return Links::Never;
     }
-    let terminal = |s: &crate::model::SymbolInst| table.get(&s.sym).is_some_and(|d| s.func(&d) == crate::symbols::Func::Terminal);
+    let terminal = |s: &crate::model::SymbolInst| s.is_piece() || table.get(&s.sym).is_some_and(|d| s.func(&d) == crate::symbols::Func::Terminal);
     if terminal(sa) && terminal(sb) { Links::Always } else { Links::Once }
 }
 
@@ -2446,7 +2488,7 @@ fn wire_with(prj: &Project, conns: &[Connection], led: Option<&crate::model::rou
             _ => {}
         }
         let (Some((ea, ia)), Some((eb, ib))) = (items.locate(prj, sa), items.locate(prj, sb)) else {
-            open.push(OpenWire { from, to, net: c.net.clone(), potential: c.potential.clone(), number: c.number.clone(), reason: NOT_PLACED });
+            open.push(OpenWire { from, to, net: c.net.clone(), potential: c.potential.clone(), number: c.number.clone(), cable: c.cable.clone(), reason: NOT_PLACED });
             open_at.push(n);
             continue;
         };
@@ -2490,7 +2532,7 @@ fn wire_with(prj: &Project, conns: &[Connection], led: Option<&crate::model::rou
         let (pa, la, ka, da, ra, (ta, xa)) = end(ea, ia, sa, c.a.pin, false);
         let (pb, lb, kb, db, rb, (tb, xb)) = end(eb, ib, sb, c.b.pin, true);
         let link = sa.tag == sb.tag && ia.id == ib.id;
-        let bundled = bundles.get(&c.key).filter(|_| c.cable.is_empty() && !link).cloned();
+        let bundled = bundles.get(&c.key).filter(|_| !link).cloned();
         let e = &prj.layout.enclosures[ea];
         let carried = Carried::laid(prj, &c.cable, &c.net);
         let usable = !rules.is_empty() && route_rules::can_be_led(&prj.layout, &c.cable, (ea, eb), (ia.id, ib.id), (ia.face, ib.face));
@@ -2538,7 +2580,7 @@ fn wire_with(prj: &Project, conns: &[Connection], led: Option<&crate::model::rou
                         (r, plate + la + lb, (ra, rb), legs)
                     }
                     Err(reason) => {
-                        open.push(OpenWire { from, to, net: c.net.clone(), potential: c.potential.clone(), number: c.number.clone(), reason });
+                        open.push(OpenWire { from, to, net: c.net.clone(), potential: c.potential.clone(), number: c.number.clone(), cable: c.cable.clone(), reason });
                         open_at.push(n);
                         continue;
                     }
@@ -2618,7 +2660,10 @@ pub(crate) fn reroute_overfull(prj: &Project, routed: &mut [RoutedWire], ends: &
 /// A duct is filled above the limit by `routed`.
 pub fn overfull(prj: &Project, routed: &[RoutedWire]) -> bool {
     let limit = prj.layout.duct_fill_limit;
-    duct_fill(prj, routed, &[]).iter().any(|f| f.percent > limit)
+    // The cables are not laid yet: here those in bundles count by their cores too, as the others do.
+    let cores = routed.iter().filter(|w| !w.cable.is_empty()).filter_map(|w| w.bundled.as_ref().map(|b| (b, crate::harness::outer_diameter(&w.cross_section))));
+    let cores: Vec<DuctContent> = cores.flat_map(|(b, diameter)| b.runs.iter().map(move |(enclosure, r)| DuctContent { enclosure: *enclosure, runs: vec![*r], diameter })).collect();
+    duct_fill(prj, routed, &cores).iter().any(|f| f.percent > limit)
 }
 
 /// The second pass of [`virtual_wiring`], whether or not a duct is overfull.
@@ -2969,7 +3014,7 @@ pub fn layout_material(prj: &Project) -> Vec<(String, f32, Vec<String>)> {
             .iter()
             .filter(|i| i.kind == ItemKind::Rail && i.face == Face::Plate && mounting_height(e,i).is_some_and(|h|h>0.01))
             .filter(|i| prj.layout.hardware || !(i.mounting_explicit || i.mounted_on != 0))
-            .map(|i| crate::production::item_holes(i, &prj.parts).len())
+            .map(|i| crate::production::item_holes(i, prj).len())
             .sum();
         if standoffs > 0 {
             add(&mut out, crate::parts::mechanics::RAIL_STANDOFF, standoffs as f32, e.name.clone());

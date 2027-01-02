@@ -76,7 +76,7 @@ pub static TOOLS: &[Tool] = &[
             optional("dry_run", Kind::Bool, tr_const!("Only list what the import would change (default: true)")),
             optional("overwrite", Kind::Bool, tr_const!("Also take over values changed on both sides since the last export")),
             optional("only", Kind::Str, tr_const!("Imports only the rows of these keys (device tags, part numbers, pages), separated by commas (default: all but deletions; a device is deleted only when its tag is named here)")),
-            optional("scheme", Kind::Str, tr_const!("Import scheme of the project, else of its master library, that says which columns hold the tag, the ID and the fields (list_import_schemes)")),
+            optional("scheme", Kind::Str, tr_const!("Import scheme of the project, else of its master library, that says which columns hold the tag, the ID and the fields (list_import_schemes); empty: none. Left out: that of the workflow bundle the project uses")),
         ],
         needs_project: true,
         run: import_into,
@@ -292,20 +292,25 @@ fn import_project(s: &mut Session, a: &Args) -> Result<Value, String> {
     .clone();
     let bytes = std::fs::read(path).map_err(|e| tr_fmt!("Cannot read {}: {}", path, e))?;
     if inspect {
-        let parameters: Vec<Value> = importer.params.iter().map(|p| json!({ "name": p.name, "help": openecraft_api::params::text(&p.help) })).collect();
+        let parameters: Vec<Value> = importer.asked().iter().map(|p| json!({ "name": p.name, "help": openecraft_api::params::text(&p.help) })).collect();
         return Ok(json!({ "importer": importer.name, "notes": importer.notes_of(&bytes)?, "parameters": parameters }));
     }
+    let asked = importer.asked();
     let mut options = serde_json::Map::new();
     for (k, v) in super::output::split_options(a.str("options").unwrap_or_default())? {
-        let p = importer.params.iter().find(|p| p.name == k).ok_or_else(|| tr_fmt!("Unknown parameter: {}", k))?;
+        let p = asked.iter().find(|p| p.name == k).ok_or_else(|| tr_fmt!("Unknown parameter: {}", k))?;
         let value = p.kind.parse(&v).ok_or_else(|| tr_fmt!("Parameter {} has the wrong type", k))?;
         options.insert(k, value);
     }
-    let got = (importer.run)(&bytes, &openecraft_api::Args(&options))?;
+    let (makers, unread) = s.manufacturers()?;
+    let got = importer.import(&bytes, options, &makers)?;
     s.replace(got.project, None);
     let mut out = summary(s)?;
     out["importer"] = json!(importer.name);
     out["not_imported"] = json!(got.left_out);
+    if let Some(error) = unread {
+        out["manufacturers_error"] = json!(error);
+    }
     Ok(out)
 }
 
@@ -335,7 +340,12 @@ fn import_into(s: &mut Session, a: &Args) -> Result<Value, String> {
         options.insert(k, value);
     }
     let options = openecraft_api::Args(&options);
-    let scheme = a.str("scheme").map(str::trim).filter(|n| !n.is_empty());
+    // Without one named, the scheme the project uses; an empty name: none.
+    let used = match (a.str("scheme"), &merger.run) {
+        (None, Merge::Records(_)) => s.project()?.scheme_in_use("import_scheme"),
+        _ => None,
+    };
+    let scheme = a.str("scheme").or(used.as_deref()).map(str::trim).filter(|n| !n.is_empty());
     // Only a merger that compares the file itself reads the analysis.
     let an = match merger.run {
         Merge::Records(_) => Analysis::default(),

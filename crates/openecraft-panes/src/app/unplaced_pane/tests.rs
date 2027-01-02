@@ -10,7 +10,7 @@ fn plugins() -> Plugins {
 
 /// The groups the pane drew before it drew the view: title, then the entries of each device.
 fn navigator_groups(prj: &Project, db: &PartsDb) -> Vec<(&'static str, Devices<Unplaced>)> {
-    let lists = [(tr("PLC channels"), unplaced::plc_channels(prj)), (tr("Functions of the parts"), device_functions(prj, db)), (tr("Defined potentials"), unplaced::potentials(prj))];
+    let lists = [(tr("Kept with their data"), unplaced::stored(prj)), (tr("PLC channels"), unplaced::plc_channels(prj)), (tr("Functions of the parts"), device_functions(prj, db)), (tr("Defined potentials"), unplaced::potentials(prj))];
     let grouped = |list: Vec<Unplaced>| {
         let mut tags: Vec<&String> = list.iter().map(|u| &u.tag).collect();
         tags.dedup();
@@ -28,7 +28,7 @@ fn device_functions(prj: &Project, db: &PartsDb) -> Vec<Unplaced> {
             let pins = f.pin_list();
             let Some(symbol) = unplaced::symbol_with_pins(f.kind, pins.len()) else { continue };
             let title = [f.kind.title(), &pins.join("-"), f.description.trim()].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ");
-            out.push(Unplaced { tag: tag.clone(), symbol, label: String::new(), pins, title });
+            out.push(Unplaced { tag: tag.clone(), symbol, label: String::new(), pins, title, id: 0 });
         }
     }
     out
@@ -47,7 +47,7 @@ fn update(pane: &mut UnplacedPane, s: &mut Session, db: &PartsDb) {
 #[test]
 fn the_pane_draws_the_groups_and_entries_of_before_on_every_sample_with_and_without_parts() {
     let samples: Vec<Project> = std::iter::once(sample::demo_project()).chain(sample::EXAMPLES.iter().map(|e| (e.build)())).collect();
-    let mut found = [0; 3];
+    let mut found = [0; 4];
     for db in [PartsDb::default(), PartsDb::new(Vec::new())] {
         for (i, prj) in samples.iter().enumerate() {
             let mut s = Session::new(prj.clone(), None);
@@ -61,7 +61,7 @@ fn the_pane_draws_the_groups_and_entries_of_before_on_every_sample_with_and_with
             }
         }
     }
-    assert!(found[0] > 5 && found[1] > 5, "the samples have entries: {found:?}");
+    assert!(found[1] > 5 && found[2] > 5, "the samples have entries: {found:?}");
 }
 
 #[test]
@@ -190,4 +190,23 @@ fn a_view_chosen_shows_in_the_pane_and_the_insert_center_keeps_all_rows() {
     assert_eq!(pane.entries().cloned().collect::<Vec<_>>(), all);
     let shown: Vec<&String> = pane.chosen.iter().flatten().flat_map(|g| &g.1).map(|u| &u.1.tag).collect();
     assert!(!shown.is_empty() && shown.len() < all.len() && shown.iter().all(|t| !t.is_empty()), "{shown:?} of {}", all.len());
+}
+
+#[test]
+fn potentials_are_listed_without_a_level_that_has_no_name() {
+    let mut prj = Project::default();
+    prj.potentials.push(openecraft_core::model::potentials::PotentialDef { name: "L7".into(), ..Default::default() });
+    let mut s = Session::new(prj, None);
+    let (mut pane, db) = (UnplacedPane::default(), PartsDb::default());
+    let ctx = egui::Context::default();
+    let mut texts = Vec::new();
+    for _ in 0..4 {
+        pane.update(&mut s, &plugins(), &PaneViews::default(), &db);
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 600.0))), ..Default::default() };
+        let out = ctx.run_ui(input, |ui| _ = pane.ui(ui, &s, &db, &[]));
+        texts = out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect();
+        out.drop_without_applying_deltas();
+    }
+    assert!(texts.iter().any(|t| t == "L7"), "{texts:?}");
+    assert!(!texts.iter().any(|t| t.trim() == "(1)"), "{texts:?}");
 }

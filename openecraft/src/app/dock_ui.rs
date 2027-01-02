@@ -10,6 +10,7 @@ pub(crate) use openecraft_panes::app::dock_ui::*;
 impl App {
     /// The panes of the workspace as the user arranged them.
     pub(super) fn docked(&mut self, ui: &mut egui::Ui, idx: &Index) {
+        self.side_panels.sync(&mut self.dock, &self.shell.panel_auto_hide);
         let edges = self.edge_tabs(ui);
         let mut tree = std::mem::replace(&mut self.dock, egui_tiles::Tree::empty(egui::Id::unique("dock_swap")));
         let request = self.tree_ui(ui, idx, &mut tree, None);
@@ -23,6 +24,9 @@ impl App {
         }
         if let Some(r) = request {
             self.pane_request(r, None);
+        }
+        if self.side_panels.sync(&mut self.dock, &self.shell.panel_auto_hide) {
+            ui.ctx().request_repaint();
         }
         self.edge_peek(ui.ctx(), idx, edges);
     }
@@ -197,7 +201,14 @@ impl App {
                 self.show_pane(p);
             }
             PaneRequest::Hide(p) => self.hide_pane(p),
+            PaneRequest::AutoHideSide(p, edge, hide) => {
+                self.shell.panel_auto_hide.set(p, edge, hide);
+                if !hide {
+                    self.side_panels.clear_manual(edge);
+                }
+            }
         }
+        self.side_panels.sync(&mut self.dock, &self.shell.panel_auto_hide);
     }
 
     /// Panes shown as windows, opening at the right of the editor; Dock puts them into
@@ -225,17 +236,26 @@ impl App {
             };
             let size = egui::vec2(w.min(screen.width() * 0.9), h.min(screen.height() * 0.8));
             // Over the right side of the editor (the Insert center and the properties),
-            // so that the page stays visible; egui keeps where and how large the user
-            // left the window.
-            let at = egui::pos2(screen.right() - 16.0, screen.top() + 140.0) + egui::vec2(-24.0, 24.0) * (i % 8) as f32;
+            // so that the page stays visible; anchored by the left-top corner so resizing
+            // keeps the left edge fixed. Old RIGHT_TOP states are converted once.
+            let offset = egui::vec2(-24.0, 24.0) * (i % 8) as f32;
+            let at = egui::pos2((screen.right() - 16.0 - size.x + offset.x).max(screen.left()), screen.top() + 140.0 + offset.y);
+            let layer = egui::LayerId::new(egui::Order::Middle, id);
+            if let Some(area) = egui::AreaState::load(ctx, id).filter(|area| area.pivot != egui::Align2::LEFT_TOP) {
+                let left_top = if area.size.is_some() { area.left_top_pos() } else { at };
+                ctx.memory_mut(|mem| mem.areas_mut().set_state(layer, egui::AreaState { pivot: egui::Align2::LEFT_TOP, pivot_pos: Some(left_top), ..area }));
+            }
             if self.raise == Some(pane) {
                 self.raise = None;
-                ctx.move_to_top(egui::LayerId::new(egui::Order::Middle, id));
+                ctx.move_to_top(layer);
             }
             let max = egui::vec2(screen.width() * 0.95, screen.height() * 0.9);
-            egui::Window::new(title).id(id).open(&mut open).default_size(size).max_size(max).constrain(true).default_pos(at).pivot(egui::Align2::RIGHT_TOP).show(ctx, |ui| {
+            let can_dock = !self.closed || self.shell.windows.find(pane).is_none();
+            let mut content_top = 0.0;
+            let resp = egui::Window::new(title).id(id).open(&mut open).collapsible(false).default_size(size).max_size(max).constrain(true).default_pos(at).show(ctx, |ui| {
+                content_top = ui.cursor().top();
                 // A pane of a window of panes waits there for a project.
-                if !self.closed || self.shell.windows.find(pane).is_none() {
+                if can_dock {
                     ui.horizontal(|ui| {
                         if icons::text_button(ui, Icon::Panes, tr("Dock")).on_hover_text(tr("Put the pane back into the workspace")).clicked() {
                             dock_back = true;
@@ -251,6 +271,17 @@ impl App {
                 }
                 self.pane_ui(ui, pane, &idx);
             });
+            if can_dock {
+                if let Some(win) = resp {
+                    let rect = win.response.rect;
+                    let title_rect = egui::Rect::from_min_max(rect.min, egui::pos2((rect.right() - 28.0).max(rect.left()), content_top.max(rect.top())));
+                    let at = ctx.input(|i| if i.pointer.button_double_clicked(egui::PointerButton::Primary) { i.pointer.interact_pos() } else { None });
+                    // Not through a window or a menu that lies over the title bar.
+                    if at.is_some_and(|p| title_rect.contains(p) && ctx.layer_id_at(p) == Some(win.response.layer_id)) {
+                        dock_back = true;
+                    }
+                }
+            }
             if own_window {
                 self.open_in_window(pane);
             } else if !open || dock_back {
@@ -380,9 +411,14 @@ impl App {
                 let out = super::windows::reports_pane(&mut self.session, &self.plugins, &mut self.report_filter, &mut self.report_kind, &mut self.report_section, ui);
                 self.reports_asked(ui.ctx(), out);
             }
+            T::BillOfMaterials => {
+                let (sections, view_only) = (self.sections(), self.view_only());
+                let out = openecraft_panes::app::bill_ui::bill_pane(&mut self.session, &self.plugins, &mut self.bill_ui, self.current, view_only, &sections, ui);
+                self.bill_asked(ui.ctx(), out);
+            }
             T::Tables => {
                 let sections = self.sections();
-                let out = super::tables_ui::tables_pane(&mut self.session, &mut self.tables_ui, &sections, ui);
+                let out = super::tables_ui::tables_pane(&mut self.session, &self.plugins, &mut self.tables_ui, &sections, ui);
                 let ctx = ui.ctx().clone();
                 if let Some((name, csv)) = out.csv {
                     self.export(&ctx, name, ("CSV", "csv"), csv);
@@ -412,6 +448,14 @@ impl App {
                     self.show_pane(pane);
                 }
             }
+            T::PagePreview => {
+                let stamp = self.page_stamp();
+                match openecraft_panes::app::page_preview_ui::page_preview_pane(&self.session, &mut self.page_preview, &mut self.page_marks, stamp, ui) {
+                    navigator::PageAction::Goto(i) => self.goto_page(i, 0),
+                    navigator::PageAction::Properties(i) => self.page_props = Some(i),
+                    _ => {}
+                }
+            }
             T::PageProperties => {
                 let (folder, editable) = (self.ref_folder(), self.page_editable());
                 let read_only = self.page_read_only(self.session.page);
@@ -432,9 +476,16 @@ impl App {
             }
             T::Potentials => {
                 let sections = self.sections();
-                if super::potentials_ui::potentials_pane(&mut self.session, &sections, ui) {
+                let asked = super::potentials_ui::potentials_pane(&mut self.session, &sections, ui);
+                if asked.overview {
                     self.report_kind = ReportKind::PotentialList.into();
                     self.show_reports = true;
+                }
+                if let Some((page, id)) = asked.jump {
+                    self.goto(page, id);
+                }
+                if let Some(wire) = asked.track {
+                    self.follow_wire(&ui.ctx().clone(), Some(wire), openecraft_core::potentials::Extent::Potential);
                 }
             }
             T::ConnectionClasses => {
@@ -458,8 +509,27 @@ impl App {
                 if out.new_strip {
                     self.run(&ctx, Cmd::NewTerminalStrip);
                 }
+                if let Some((strip, id)) = out.area_part {
+                    self.parts_ui.select_for_area(&strip, id);
+                }
                 if let Some((page, id)) = out.jump {
                     self.goto(page, id);
+                }
+            }
+            T::MonitoredParts => {
+                let out = openecraft_panes::app::monitored_ui::monitored_pane(&mut self.session, &self.plugins, &self.parts_db, &mut self.monitored_ui, ui);
+                let ctx = ui.ctx().clone();
+                if let Some(e) = out.error {
+                    self.notify_error(&ctx, e);
+                }
+                if let Some(part) = out.place {
+                    self.pick_up_part(&ctx, part);
+                }
+                if let Some(replace) = out.import {
+                    self.io.open(&ctx, Purpose::MonitoredParts(replace));
+                }
+                if let Some((name, filter, bytes)) = out.export {
+                    self.export_bytes(&ctx, name, filter, &bytes);
                 }
             }
             T::Plugs => {
@@ -469,7 +539,7 @@ impl App {
                     self.report_kind = ReportKind::PlugDiagram.into();
                     self.show_reports = true;
                 }
-                self.places_action(openecraft_panes::app::plc_pane::PlacesOut { jump: out.jump, place: out.place });
+                self.places_action(&ui.ctx().clone(), openecraft_panes::app::plc_pane::PlacesOut { jump: out.jump, place: out.place, delete: None });
                 if let Some(e) = out.error {
                     self.notify_error(ui.ctx(), e);
                 }
@@ -487,13 +557,9 @@ impl App {
                 if let Some(step) = out.step {
                     self.engineering_step(&ctx, step);
                 }
-                if let Some(csv) = out.csv {
-                    self.export(&ctx, "plc_symbols.csv".into(), ("CSV", "csv"), csv);
-                }
-                if out.csv_later {
+                if out.csv {
                     self.when_analysed(&ctx, "plc_symbols", Vec::new(), |app, ctx| {
-                        let csv = super::engineering::symbol_table(&mut app.session, &app.plugins);
-                        app.export(ctx, "plc_symbols.csv".into(), ("CSV", "csv"), csv);
+                        app.export_beside(ctx, "plc_symbols.csv".into(), ("CSV", "csv"), |prj, an| Ok(openecraft_core::plc::symbol_table(prj, &an.netlist).into_bytes()));
                     });
                 }
                 if out.import {
@@ -538,6 +604,12 @@ impl App {
                         self.run_exporter_with(&ctx, &e, None, args);
                     }
                 }
+            }
+            T::Machining => {
+                self.machining_ui.selection = (self.session.page, self.editor.selection.clone());
+                self.machining_ui.items = self.panel_ui.selection.clone();
+                let out = super::machining_ui::machining_pane(&mut self.session, &self.plugins, &mut self.machining_ui, self.panel_ui.enclosure, ui);
+                self.machining_asked(ui.ctx(), out);
             }
             T::FieldWiring => {
                 let out = super::field_ui::field_pane(&mut self.session, &self.plugins, &mut self.field_ui, ui);
@@ -612,6 +684,16 @@ impl App {
                 }
             }
             T::LibraryItems => super::library_items_ui::library_items_pane(&self.session, &mut self.library_items, ui),
+            T::Schemes => {
+                let out = super::schemes_ui::schemes_pane(&mut self.session, &self.plugins, &mut self.schemes_ui, ui);
+                let ctx = ui.ctx().clone();
+                if let Some((name, text)) = out.export {
+                    self.save_bytes(&ctx, name, (tr("Scheme (JSON)"), "json"), text.as_bytes());
+                }
+                if out.import {
+                    self.io.open(&ctx, Purpose::Scheme);
+                }
+            }
             T::Standards => {
                 super::standards_ui::standards_pane(&mut self.session, &self.plugins, &mut self.standards_ui, ui);
                 self.standards_asked(ui.ctx());
@@ -678,6 +760,12 @@ impl App {
                     self.compare_ui.set_kept(c.name, c.project);
                     self.compare_ui.show = c.object;
                     self.show_pane(Pane::Tool(T::Compare));
+                }
+            }
+            T::SessionLog => {
+                if let Some(csv) = openecraft_panes::app::session_log_ui::session_log_pane(&mut self.session_log, ui) {
+                    let ctx = ui.ctx().clone();
+                    self.export(&ctx, "session_log.csv".into(), ("CSV", "csv"), csv);
                 }
             }
             T::ChangeRequests => {
@@ -809,7 +897,9 @@ impl App {
                 self.projects_asked(ui.ctx(), out);
             }
             T::Structure => {
-                let out = super::structure_ui::structure_pane(&mut self.session, &self.plugins, &mut self.structure_ui, ui);
+                let (view_only, sections) = (self.view_only(), self.sections());
+                let st = self.structure_ui.entry(self.current).or_default();
+                let out = super::structure_ui::structure_pane(&mut self.session, &self.plugins, st, view_only, &sections, ui);
                 let ctx = ui.ctx().clone();
                 if let Some(e) = out.error {
                     self.notify_error(&ctx, e);
@@ -1073,6 +1163,9 @@ impl App {
         if let Some(req) = out.place_function {
             self.place_function(&ctx, req);
         }
+        if let Some(req) = out.place_stored {
+            self.place_stored(&ctx, req);
+        }
         if let Some(c) = out.place_copies {
             self.multiple_copy(&ctx, c.items, c.count, (c.by.x, c.by.y));
         }
@@ -1229,7 +1322,7 @@ impl App {
                 ui.separator();
             }
             if let Some(tag) = self.selected_tag() {
-                for c in [Cmd::RenameDevice, Cmd::PartSelection].into_iter().filter(|c| shown(*c)) {
+                for c in [Cmd::RenameDevice, Cmd::ExchangeDeviceTags, Cmd::PartSelection].into_iter().filter(|c| shown(*c)) {
                     self.cmd_button(ui, c);
                 }
                 // A socket outlet, switch, light or box in a room: its variant and text.
@@ -1250,9 +1343,10 @@ impl App {
                 for c in placed {
                     self.cmd_button(ui, c);
                 }
+                ui.menu_button(tr("Go to"), |ui| self.cmd_menu(ui, Cmd::GoTo));
             }
             // The definition of the placed symbol, in the symbol editor; another symbol for it.
-            let symbol: Vec<Cmd> = [Cmd::EditSymbol, Cmd::CopySymbolToProject, Cmd::ReplaceSymbol, Cmd::PlaceInAnotherRepresentation].into_iter().filter(|c| self.cmd_enabled(*c)).collect();
+            let symbol: Vec<Cmd> = [Cmd::EditSymbol, Cmd::CopySymbolToProject, Cmd::ReplaceSymbol, Cmd::PlaceInAnotherRepresentation, Cmd::UnplaceFunction].into_iter().filter(|c| self.cmd_enabled(*c)).collect();
             for c in &symbol {
                 self.cmd_button(ui, *c);
             }
@@ -1286,7 +1380,7 @@ impl App {
                 });
                 icons::before_text(ui, &menu.response, Icon::ToFront, false);
             }
-            for c in [Cmd::MoveBy, Cmd::MultipleCopy, Cmd::AutoConnectSelection, Cmd::SaveSelectionAsMacro].into_iter().filter(|c| shown(*c)) {
+            for c in [Cmd::SelectSameType, Cmd::SelectSameTypeInFrame, Cmd::MoveBy, Cmd::MultipleCopy, Cmd::AutoConnectSelection, Cmd::SaveSelectionAsMacro].into_iter().filter(|c| shown(*c)) {
                 self.cmd_button(ui, c);
             }
             ui.separator();
@@ -1414,6 +1508,13 @@ impl egui_tiles::Behavior<Pane> for Docked<'_> {
             let top = r.rect.shrink2(egui::vec2(0.5, 0.0));
             ui.painter().line_segment([top.left_top(), top.right_top()], egui::Stroke::new(2.0, ui.visuals().selection.stroke.color));
         }
+        if let Some(pane) = tiles.get_pane(&tile).copied() {
+            let tabs_len = tiles.parent_of(tile).and_then(|p| tiles.get(p)).map_or(1, |t| match t {
+                egui_tiles::Tile::Container(egui_tiles::Container::Tabs(tabs)) => tabs.children.len(),
+                _ => 1,
+            });
+            r.context_menu(|ui| self.pane_menu_ui(ui, tiles, pane, tabs_len));
+        }
         r
     }
 
@@ -1439,92 +1540,7 @@ impl egui_tiles::Behavior<Pane> for Docked<'_> {
         let compact = !tools && tabs.children.len() > 1 && needed > ui.available_width() - 34.0;
         ui.add_space(4.0);
         let r = icons::button(ui, Icon::Dots, tr("Pane menu"));
-        let table = match pane {
-            Pane::Navigator(tab) => App::navigator_table(tab),
-            _ => None,
-        };
-        let closable = self.host.is_some() || (pane != Pane::Page && (!pane.is_document() || self.documents > 1));
-        let own_windows = self.app.own_windows;
-        egui::Popup::menu(&r).show(|ui| {
-            if let Some(k) = table {
-                if icons::text_button(ui, Icon::Table, tr("Edit in table…")).clicked() {
-                    self.app.tables_ui.show(k, "");
-                    self.request = Some(PaneRequest::Show(Pane::Tool(ToolPane::Tables)));
-                    ui.close();
-                }
-                ui.separator();
-            }
-            if let Pane::Navigator(tab) = pane {
-                self.app.view_menu(ui, tab);
-            }
-            // Closed panes as tabs beside this one, in the sections of View › Panes.
-            let groups = dock::closed_groups(tiles, |p| self.app.pane_shown(p) || self.app.floating.contains(&p) || self.app.shell.windows.find(p).is_some());
-            if !groups.is_empty() {
-                ui.menu_button(tr("Add pane"), |ui| {
-                    for (title, panes) in groups {
-                        ui.menu_button(tr(title), |ui| {
-                            for p in panes {
-                                if ui.button(self.app.pane_title(p)).clicked() {
-                                    self.request = Some(PaneRequest::AddNew(pane, p));
-                                    ui.close();
-                                }
-                            }
-                        });
-                    }
-                });
-                ui.separator();
-            }
-            if tabs.children.len() > 1 {
-                if icons::text_button(ui, Icon::SplitRight, tr("Split right")).on_hover_text(tr("Show the pane beside its tabs")).clicked() {
-                    self.request = Some(PaneRequest::Split(pane, egui_tiles::LinearDir::Horizontal));
-                    ui.close();
-                }
-                if icons::text_button(ui, Icon::SplitDown, tr("Split down")).on_hover_text(tr("Show the pane below its tabs")).clicked() {
-                    self.request = Some(PaneRequest::Split(pane, egui_tiles::LinearDir::Vertical));
-                    ui.close();
-                }
-                ui.separator();
-            }
-            if self.host.is_none() && icons::text_button(ui, Icon::Float, tr("Float")).on_hover_text(tr("Show the pane as a window inside the editor")).clicked() {
-                self.request = Some(PaneRequest::Float(pane));
-                ui.close();
-            }
-            let hide = crate::commands::def(Cmd::HidePane);
-            if self.host.is_none() && closable && pane.edge().is_some() && icons::text_button(ui, hide.icon, tr(hide.title)).on_hover_text(tr(hide.tip)).clicked() {
-                self.request = Some(PaneRequest::Hide(pane));
-                ui.close();
-            }
-            if own_windows && (closable || pane == Pane::Page) && !matches!(pane, Pane::Project(_)) {
-                let alone = self.host.is_some() && tabs.children.len() == 1 && self.documents_in_window(tiles) == 1;
-                if !alone && icons::text_button(ui, Icon::Float, tr("Open in new window")).on_hover_text(tr("Show the pane in a window of its own, to move to another monitor and maximize")).clicked() {
-                    self.request = Some(PaneRequest::NewWindow(pane));
-                    ui.close();
-                }
-                let others: Vec<u32> = self.windows.iter().copied().filter(|w| Some(*w) != self.host).collect();
-                if !others.is_empty() {
-                    ui.menu_button(tr("Move to window"), |ui| {
-                        for w in others {
-                            if ui.button(tr_fmt!("Window {}", w)).clicked() {
-                                self.request = Some(PaneRequest::MoveTo(pane, w));
-                                ui.close();
-                            }
-                        }
-                    });
-                }
-                if self.host.is_some() && icons::text_button(ui, Icon::Panes, tr("Back to main window")).on_hover_text(tr("Put the pane back into the main window")).clicked() {
-                    self.request = Some(PaneRequest::Back(pane));
-                    ui.close();
-                }
-            }
-            if closable && icons::text_button(ui, Icon::Close, tr("Close")).clicked() {
-                self.request = Some(PaneRequest::Close(pane));
-                ui.close();
-            }
-            if icons::text_button(ui, Icon::Help, tr("Help")).clicked() {
-                self.request = Some(PaneRequest::Help(pane));
-                ui.close();
-            }
-        });
+        egui::Popup::menu(&r).show(|ui| self.pane_menu_ui(ui, tiles, pane, tabs.children.len()));
         if compact {
             self.compact.extend(tabs.children.iter().copied());
             let r = icons::button(ui, Icon::ChevronDown, tr("All tabs"));
@@ -1589,6 +1605,107 @@ impl egui_tiles::Behavior<Pane> for Docked<'_> {
 }
 
 impl Docked<'_> {
+    /// Contents of the pane menu (`…` button and right-click on a pane tab).
+    fn pane_menu_ui(&mut self, ui: &mut egui::Ui, tiles: &egui_tiles::Tiles<Pane>, pane: Pane, tabs_len: usize) {
+        let table = match pane {
+            Pane::Navigator(tab) => App::navigator_table(tab),
+            _ => None,
+        };
+        let closable = self.host.is_some() || (pane != Pane::Page && (!pane.is_document() || self.documents > 1));
+        let own_windows = self.app.own_windows;
+        if let Some(k) = table {
+            if icons::text_button(ui, Icon::Table, tr("Edit in table…")).clicked() {
+                self.app.tables_ui.show(k, "");
+                self.request = Some(PaneRequest::Show(Pane::Tool(ToolPane::Tables)));
+                ui.close();
+            }
+            ui.separator();
+        }
+        if let Pane::Navigator(tab) = pane {
+            self.app.view_menu(ui, tab);
+        }
+        // Closed panes as tabs beside this one, in the sections of View › Panes.
+        let groups = dock::closed_groups(tiles, |p| self.app.pane_shown(p) || self.app.floating.contains(&p) || self.app.shell.windows.find(p).is_some());
+        if !groups.is_empty() {
+            ui.menu_button(tr("Add pane"), |ui| {
+                for (title, panes) in groups {
+                    ui.menu_button(tr(title), |ui| {
+                        for p in panes {
+                            if ui.button(self.app.pane_title(p)).clicked() {
+                                self.request = Some(PaneRequest::AddNew(pane, p));
+                                ui.close();
+                            }
+                        }
+                    });
+                }
+            });
+            ui.separator();
+        }
+        if tabs_len > 1 {
+            if icons::text_button(ui, Icon::SplitRight, tr("Split right")).on_hover_text(tr("Show the pane beside its tabs")).clicked() {
+                self.request = Some(PaneRequest::Split(pane, egui_tiles::LinearDir::Horizontal));
+                ui.close();
+            }
+            if icons::text_button(ui, Icon::SplitDown, tr("Split down")).on_hover_text(tr("Show the pane below its tabs")).clicked() {
+                self.request = Some(PaneRequest::Split(pane, egui_tiles::LinearDir::Vertical));
+                ui.close();
+            }
+            ui.separator();
+        }
+        if self.host.is_none() && pane.is_document() {
+            let title = self.app.pane_title(pane).text().to_string();
+            ui.weak(tr_fmt!("When {} is active", title));
+            let mut hide_left = self.app.shell.panel_auto_hide.hides(pane, dock::Edge::Left);
+            if ui.checkbox(&mut hide_left, tr("Hide left panel")).on_hover_text(tr("Automatically hide the left side panel while this pane is active")).changed() {
+                self.request = Some(PaneRequest::AutoHideSide(pane, dock::Edge::Left, hide_left));
+            }
+            let mut hide_right = self.app.shell.panel_auto_hide.hides(pane, dock::Edge::Right);
+            if ui.checkbox(&mut hide_right, tr("Hide right panel")).on_hover_text(tr("Automatically hide the right side panel while this pane is active")).changed() {
+                self.request = Some(PaneRequest::AutoHideSide(pane, dock::Edge::Right, hide_right));
+            }
+            ui.separator();
+        }
+        if self.host.is_none() && icons::text_button(ui, Icon::Float, tr("Float")).on_hover_text(tr("Show the pane as a window inside the editor")).clicked() {
+            self.request = Some(PaneRequest::Float(pane));
+            ui.close();
+        }
+        let hide = crate::commands::def(Cmd::HidePane);
+        if self.host.is_none() && closable && pane.edge().is_some() && icons::text_button(ui, hide.icon, tr(hide.title)).on_hover_text(tr(hide.tip)).clicked() {
+            self.request = Some(PaneRequest::Hide(pane));
+            ui.close();
+        }
+        if own_windows && (closable || pane == Pane::Page) && !matches!(pane, Pane::Project(_)) {
+            let alone = self.host.is_some() && tabs_len == 1 && self.documents_in_window(tiles) == 1;
+            if !alone && icons::text_button(ui, Icon::Float, tr("Open in new window")).on_hover_text(tr("Show the pane in a window of its own, to move to another monitor and maximize")).clicked() {
+                self.request = Some(PaneRequest::NewWindow(pane));
+                ui.close();
+            }
+            let others: Vec<u32> = self.windows.iter().copied().filter(|w| Some(*w) != self.host).collect();
+            if !others.is_empty() {
+                ui.menu_button(tr("Move to window"), |ui| {
+                    for w in others {
+                        if ui.button(tr_fmt!("Window {}", w)).clicked() {
+                            self.request = Some(PaneRequest::MoveTo(pane, w));
+                            ui.close();
+                        }
+                    }
+                });
+            }
+            if self.host.is_some() && icons::text_button(ui, Icon::Panes, tr("Back to main window")).on_hover_text(tr("Put the pane back into the main window")).clicked() {
+                self.request = Some(PaneRequest::Back(pane));
+                ui.close();
+            }
+        }
+        if closable && icons::text_button(ui, Icon::Close, tr("Close")).clicked() {
+            self.request = Some(PaneRequest::Close(pane));
+            ui.close();
+        }
+        if icons::text_button(ui, Icon::Help, tr("Help")).clicked() {
+            self.request = Some(PaneRequest::Help(pane));
+            ui.close();
+        }
+    }
+
     /// A tab: icon and title, or the icon alone (see `tab_ui`).
     fn tab(&mut self, tiles: &mut egui_tiles::Tiles<Pane>, ui: &mut egui::Ui, id: egui::Id, tile: egui_tiles::TileId, state: &egui_tiles::TabState) -> egui::Response {
         use egui_tiles::Behavior as _;

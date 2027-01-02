@@ -68,6 +68,28 @@ tuyaux. Les projets d'exemple `conveyor`, `cabinet_lineup`, `electrical_room` et
   placer » avec leurs dimensions réelles issues des données d'articles (contacteur +
   bloc auxiliaire s'additionnent en profondeur, les borniers sont aussi longs que
   leurs bornes et leurs réserves) et accrochés sur les rails ; rotation, suppression.
+- Plusieurs appareils en une fois : Ctrl+clic ou Maj+clic les choisit dans la liste, *Placer
+  … appareils en rangée* prend tous ceux qu'elle montre (le filtre la réduit). Un clic pose
+  le premier et chaque autre à côté du précédent : dans la direction et avec l'*Écart*
+  réglés au-dessus de la vue (`R` tourne la direction), au-delà de ce qui gêne. Une rangée
+  suit le rail où se trouve le premier et finit avec lui ; à côté d'un rail elle finit avec
+  la face, et en travers de son rail elle n'a qu'un appareil. Ceux qui ne trouvent pas de
+  place restent à placer au clic suivant. Dans une salle, les appareils se placent un par un.
+  Commande : `place_devices_in_row`.
+- Les *Options de placement* au-dessus de la vue disent comment un appareil, une rangée, un accessoire,
+  un rail, une goulotte ou un jeu de barres est placé dans une armoire, et l'aperçu montre ce que fait
+  le clic. *Point d'accroche* : le point qui pend au pointeur, pour une rangée celui de son premier
+  appareil. *Décalage* : à quelle distance du point cliqué il va. *Centré* : au milieu de l'espace
+  libre, entre ses voisins, sinon sur son rail ou sa face : un appareil le long de son rail, une rangée
+  entière, un rail ou une goulotte le long de sa longueur. Ce qui ne tient pas entre eux va comme sans
+  l'option. *Nombre* (accessoires, rails, goulottes, barres) le répète dans une direction avec un écart,
+  autant de fois qu'il y a de place. *Longueur* (rails, goulottes, barres) prend celle de l'espace libre,
+  celle de toute la face ou de la plaque de montage, ou celle du rail ou de la goulotte la plus proche
+  de même direction : les deux extrémités de celui d'à côté, la longueur de celui en ligne. *Plan de
+  perçage* (appareils et accessoires dont l'article en a d'autres) le monte avec l'un d'eux, dans une
+  rangée chaque appareil dont l'article l'a. Les options restent réglées jusqu'à *Réinitialiser*. Les
+  commandes `place_cabinet_device`, `place_devices_in_row`, `place_accessory` et `place_profile`
+  prennent les mêmes options.
 - **Point d'accroche et point de montage.** Un élément glissé seul ou placé est tenu par l'un
   de ses points, le *point d'accroche* (rouge) : les bords et le milieu du clip de rail d'un
   appareil, les coins, les milieux des bords et le milieu de son dos, ou les perçages et les points d'accroche de son
@@ -286,6 +308,29 @@ tuyaux. Les projets d'exemple `conveyor`, `cabinet_lineup`, `electrical_room` et
   au-dessus du dessous.
 - Saut entre un appareil du schéma et son emplacement dans l'implantation d'armoire.
 
+## Disposer, serrer et insérer
+
+Les propriétés de plusieurs éléments sélectionnés les alignent, les répartissent régulièrement et
+les **serrent** côte à côte vers la gauche, la droite, le haut ou le bas, avec un écart. Le premier
+élément d'une rangée reste en place, les autres s'en rapprochent. Chaque rangée est serrée pour
+elle-même, de même que les éléments de chaque rail et de chaque vantail de porte. Les appareils
+suivent leur rail. Ce qui n'est pas sélectionné, une goulotte par exemple, reste en place et n'est pas
+franchi. Si un élément devait quitter son rail ou la platine ou heurter quelque chose, rien ne
+bouge et la barre d'état l'indique.
+
+*Insérer entre* allonge ou raccourcit les rails, goulottes et jeux de barres sélectionnés, aux deux
+extrémités, jusqu'à la goulotte la plus proche, sinon jusqu'au bord de la platine, de la face ou du
+vantail, avec un écart. Une extrémité qui s'allonge s'arrête aussi devant un appareil ou un autre
+rail sur son chemin. Les goulottes sont ajustées avant les rails. Ce qui est monté sur un rail reste
+où il est. *Longueur* donne à tous une seule longueur ; leur extrémité gauche ou supérieure reste.
+Un rail reste tel quel s'il n'y a pas de place, si une goulotte passe en travers de son milieu ou si
+un appareil monté dessus se retrouvait au-delà de son extrémité ; la barre d'état les compte. Les
+contraintes ne retiennent rien : le contrôle signale celles qui ne sont plus respectées.
+
+La commande est `arrange_panel_items` avec les actions `pack_left`, `pack_right`, `pack_top`,
+`pack_bottom`, `fit`, `fit_left`, `fit_right`, `fit_top`, `fit_bottom` (une seule extrémité) et
+`length`. Pour `fit` et `length`, sa réponse nomme les éléments laissés tels quels dans `refused`.
+
 ## Cotations et unités
 
 *Espace de montage › Cotation* dessine des cotations sur la face affichée dans la vue de face,
@@ -310,6 +355,19 @@ Les champs de saisie des tailles et la vue 3D restent en mm, l'unité enregistr�
 
 Commandes : `add_panel_dimension`, `edit_panel_dimension`, `delete_panel_dimension`,
 `list_panel_dimensions` et `set_layout_units`.
+
+*Espace de montage › Affichage › Vues enregistrées* conserve des vues de la vue 3D dans le
+projet : saisissez un nom et cliquez sur *Enregistrer la vue*. Une vue contient son armoire,
+la direction et l'endroit d'où l'on regarde et ce que *Afficher* a activé ; un clic sur son
+nom rétablit le tout. Avec l'étoile, *Accueil* du cube de vue mène à cette vue tant que son
+armoire est affichée.
+
+*Afficher › Coupe en 3D* ouvre la vue 3D selon un plan : choisissez son axe en bas de la vue,
+faites glisser le curseur, et prenez *Autre côté* pour voir le reste. Ce qui est coupé montre
+son intérieur en rouge. Seul ce qui reste se clique. Une vue enregistrée conserve la coupe.
+
+Commandes : `save_layout_view`, `set_layout_view`, `delete_layout_view` et
+`list_layout_views`.
 
 ## Contrôles de collision et de limites
 
@@ -344,8 +402,9 @@ monté dans la porte, pas devant lui sur la plaque.
 
 Un appareil dont l'article a d'autres plans de perçage (ceux d'un article EPLAN pour le
 raccordement arrière ou tourné de 90°) est monté avec l'un d'eux sous *Plan de perçage*
-dans ses propriétés (`pattern` de `set_panel_item` ; l'élément liste les `patterns` de
-son article) : ses perçages et découpes remplacent ceux de l'article dans la face, avec
+dans ses propriétés ou lors du placement (`pattern` de `set_panel_item` et des commandes
+qui placent des éléments ; l'élément liste les `patterns` de son article). Placé à nouveau,
+il garde ce plan : ses perçages et découpes remplacent ceux de l'article dans la face, avec
 la taille de perçage de l'article là où le plan n'en a pas ; un appareil dans la porte
 garde sa découpe de porte lorsque le plan n'a pas de découpes. Un plan que son article
 n'a pas (ou plus) est percé avec celui de l'article, et les contrôles de fabrication le
@@ -416,6 +475,25 @@ par armoire et par face en DXF ou DWG (contour, un calque par diamètre de trou,
 découpes, celles qui sont tournées ou arrondies par leur contour) ou CSV (avec la
 rotation et le rayon d'angle de chaque découpe).
 
+Un article sans trous de fixation, ou sans découpe pour la porte, est percé par
+supposition : deux trous dans des coins opposés, une découpe selon son contour (Ø 22,5 mm
+pour les appareils de commande et de signalisation). Le contrôle *Données de perçage*
+nomme ces éléments, et `machining_plan` et `cnc_program` les listent (`assumed`).
+*Usinage* dans les propriétés d'un élément, désactivé (`set_panel_item machining=false`),
+omet ses trous et découpes du plan de perçage et des programmes, pour ce qui est fait à la
+main ou déjà présent (`left_out` liste l'élément). Ses vis restent dans la nomenclature,
+le plan d'implantation montre toujours ses trous et découpes, et les contrôles comptent
+toujours leurs distances.
+
+La surface donne la valeur de départ : *Fait par la machine* sous *Stratégie d'usinage* du
+volet *Usinage* (`machining_strategy by_hand=side_panel,bottom`) a la plaque de montage, la
+porte, la paroi latérale, la paroi arrière, le toit, le fond, la séparation, le cadre pivotant
+et la barrière, d'abord tous faits par la machine. Le réglage propre à l'élément l'emporte, et
+*Comme sa surface* (`machining_preset=true`) le retire. Les perçages des rails et des goulottes
+sont répartis régulièrement entre les deux extrémités. Comptés depuis un côté du projet
+(`horizontal_from=left` ou `right`, `vertical_from=top` ou `bottom`), ils gardent l'écart
+complet depuis cette extrémité.
+
 Un rail de montage est toujours vissé ou riveté (*Fixation* dans ses propriétés : trou
 taraudé, trou de passage avec écrou, écrou à sertir, rivet aveugle ou goujon soudé ;
 `set_panel_item fastening=rivet`) : ses points de fixation se trouvent dans les trous
@@ -427,7 +505,10 @@ opération ; un trou d'un diamètre lisse (`Mounting holes: Ø6: …`) là où l
 reçoit des trous taraudés est un *Trou de passage*. Une page *Plan de perçage* d'une armoire (*Nouvelle page de plan de
 perçage*, `add_page kind=drilling enclosure=+CAB1`) dessine ses faces avec leurs trous
 et découpes à une même échelle, cotées depuis ce coin, avec à côté les types de trous et
-de découpes et leur nombre.
+de découpes et leur nombre. Le rapport *Légende des découpes* (`cutout_legend`) ne liste que
+les découpes, chacune avec sa lettre sur cette page, sa forme, son milieu depuis le coin
+inférieur gauche de la face, sa largeur et sa hauteur avant la rotation, son rayon d'angle, sa
+rotation et l'élément auquel elle sert.
 
 Une porte double (voir [Porte de l'armoire](#porte-de-larmoire)) est percée vantail par
 vantail : le rapport, la page et les *Données CN* prennent chaque vantail comme une tôle
@@ -439,6 +520,134 @@ ronde ou tournée reste sur le vantail sous son milieu et est faite à la main. 
 configuration pour le fabricant de l'armoire (`export_enclosure_configuration`) liste
 les vantaux (`door_leaves`) et, pour tout ce qui est sur la porte, son vantail et sa
 place sur lui (`leaf`, `leaf_x`) ; l'import les relit.
+
+Une découpe dans l'implantation est un rectangle, ronde, un trou oblong, un hexagone ou un octogone
+(*Forme* dans ses propriétés). Un rectangle peut avoir un *Rayon d'angle*, et toute découpe sauf
+une ronde une *Rotation* autour de son milieu ; un hexagone et un octogone prennent leur taille
+*Sur plats*. La page d'implantation, le plan de perçage, les données CN et les programmes
+montrent la forme ; la vue 3D ne montre que la largeur et la hauteur. Les commandes sont
+`place_cutout` (par son milieu) et `set_panel_item` (`shape`, `diameter`, `angle`, `radius`).
+
+*Depuis un dessin…* prend le plus grand contour fermé d'un dessin DXF ou DWG comme forme : une
+polyligne fermée, un cercle ou des lignes et des arcs qui se rejoignent. Les commandes le
+prennent par `dxf`, ou les sommets par `outline` (`0,0; 60,0; 60,40; 20,40`, y vers le bas). Le
+contour est fraisé avec l'outil le plus épais qui le suit en entier. Là où chaque outil laisse
+quelque chose dans un angle aigu ou un endroit étroit, le plan dit combien ; une découpe dont
+aucun outil ne fait le tour est laissée au travail manuel.
+
+Les découpes tournées et celles aux angles arrondis sont fraisées le long de leur contour,
+avec l'outil le plus épais qui entre dans les angles ; une poinçonneuse les grignote avec un
+poinçon rond ou prend le poinçon rectangulaire de la taille. Si chaque outil est trop épais
+pour le rayon d'angle, le plan et le contrôle disent quel rayon les angles reçoivent.
+
+La chute d'une découpe fraisée se détache à la fin de la coupe et peut coincer l'outil. La stratégie
+peut la retenir dans la tôle par des attaches : indiquez leur largeur et les longueurs à partir
+desquelles un bord en reçoit une, deux ou trois (`machining_strategy tab_width=2 one_tab_from=100`).
+L'outil est relevé au-dessus de chaque attache, qui garde l'épaisseur de la tôle et s'enlève à la
+main. Un quart de cercle compte comme un bord. Si moins de trois attaches retenaient une chute,
+chacun de ces bords en reçoit une de plus, pour qu'elle ne bascule pas. Le plan compte les attaches
+(`tabs`) et nomme une découpe dont elles ne peuvent pas retenir la chute, parce qu'elle est trop
+étroite, tombe en morceaux ou n'aurait d'attaches que sur un bord : elle est coupée sans attaches.
+Les programmes des poinçonneuses n'en ont pas, et la liste CSV les compte seulement : une machine qui
+la lit doit laisser les attaches elle-même.
+
+Avec `machining_strategy rework=true`, chaque programme qui laisse des attaches est suivi d'un second,
+qui ne coupe que ces attaches, de sorte qu'aucun reste n'est à limer (`cnc_program rework=true` le
+montre). **Une chute encore dans la tôle se détache alors : enlevez ou maintenez d'abord les chutes.** Le
+programme s'arrête pour cela avant de commencer (`M0`, en Heidenhain `STOP M0`). Laissez la tôle bridée à
+sa place entre les deux programmes. D'une attache à l'autre, l'outil passe 50 mm au-dessus de la tôle :
+rien de ce qui maintient une chute ne doit être plus haut ni se trouver là où sont les attaches. Le nom
+se termine par `_rework`, ou comme le dit `rework_suffix` : par des chiffres pour une commande qui
+n'accepte que des numéros. Le programme existe en ISO, en Heidenhain et avec un modèle qui a une section
+`[rework]` ; pour les autres formats il n'y en a pas, et le plan le dit.
+
+Pour une machine qui lit un dessin, la commande `nc_dxf_settings` fixe la façon dont les
+données CN des tôles sont écrites en DXF et DWG (dans l'éditeur : *Plugins › Commandes de
+plugin*) : le calque et la couleur du contour, des perçages, des filetages, des goujons soudés
+et des découpes (`hole_layer`, `hole_color`, …). Un nom de calque peut contenir `{face}`,
+`{diameter}` et `{thread}` : `HOLE_D{diameter}` donne un calque par diamètre. `limit_diameter`
+décide de ce qui est percé : les perçages et découpes ronds jusqu'à ce diamètre sont écrits
+comme perçages, les plus grands comme découpes, mais un trou taraudé est toujours un perçage.
+Un trou taraudé reçoit son avant-trou et son diamètre nominal, ou un seul des deux, alors sur
+le calque des filetages (`thread_circle`). `file_name` accepte `{project}`, `{enclosure}` et
+`{face}` ; l'éditeur nomme aussi ainsi les fichiers qu'il enregistre. Les exports sont
+`nc_dxf`, `nc_dwg` et `nc_csv` (`enclosure`, `face`) et `nc_zip` (`files=dxf`, `dwg` ou
+`csv`), qui écrit chaque tôle avec un perçage ou une découpe dans un fichier ZIP. Les angles
+arrondis des découpes et les extrémités des trous oblongs sont des arcs en DXF et DWG.
+
+`nc_zip` et les programmes (`cnc_programs`) prennent aussi une sélection : `faces=door,left`
+pour quelques tôles et `items=-K1,-K2` (repères ou identifiants) pour les seuls perçages et
+découpes de quelques éléments, d'une armoire ou de tout le projet. Les barres de cuivre ne font
+partie d'aucune sélection.
+
+Un perçage sans foret ou poinçon de sa taille est fraisé ou grignoté, ou laissé au travail
+manuel. La stratégie peut prendre à la place l'outil plus petit ou plus grand suivant
+(`machining_strategy next_tool=bigger next_limit=0.3`), mais pas pour l'avant-trou d'un filetage
+ni pour les découpes. Les exceptions d'une machine disent quel foret ou poinçon rond fait les
+perçages et découpes ronds d'un diamètre
+(`set_cnc_machine id=drill_mill_iso exceptions="4.1 T4"`), un avant-trou aussi. Le plan nomme
+chaque perçage fait avec une autre taille (`other_size` de `machining_plan`
+et de chaque programme du paquet de fabrication).
+
+Une machine dont la commande veut autre chose reçoit un format de programme à elle
+(`set_cnc_machine dialect=template template="…"`), qui commence par le format ISO comme exemple. Le modèle
+est un texte : des réglages, puis une section de lignes pour chaque étape. Les lignes avec `#` avant la
+première section sont des commentaires ; dans une section, chaque ligne est écrite dans le programme.
+
+| Réglages | |
+| --- | --- |
+| `extension` | extension des fichiers |
+| `decimals` | de 2 à 6, 3 par défaut |
+| `trailing_zeros`, `whole_point`, `plus_sign` | `yes` ou `no` : `10.000`, `10.`, `+10` pour les coordonnées |
+| `line_end` | `lf` ou `crlf` |
+| `line_numbers`, `line_prefix` | pas des numéros de ligne (0 : aucun) et le texte qui les précède |
+
+| Sections | Variables |
+| --- | --- |
+| toutes | `{enclosure}`, `{sheet}`, `{program}`, `{width}`, `{height}`, `{thickness}`, `{depth}` (1 mm sous la tôle) |
+| `[header]`, `[rework]`, `[footer]` | |
+| `[tool]`, `[drill_end]`, `[tap_end]`, `[mill_end]` | `{tool}`, `{tool_name}`, `{diameter}`, `{speed}`, `{feed}`, `{plunge}` |
+| `[drill]`, `[drill_next]`, `[punch]`, `[punch_turned]`, `[mill_start]`, `[line]`, `[mill_lift]` | celles de `[tool]`, et `{x}`, `{y}`, `{item}`, `{seq}` |
+| `[tap]`, `[tap_next]` | celles de `[drill]`, et `{thread}`, `{pitch}`, `{tap_feed}` |
+| `[arc_cw]`, `[arc_ccw]` | celles de `[drill]`, et le centre : `{i}`, `{j}` depuis le début de l'arc ou `{cx}`, `{cy}` |
+| `[manual]` | `{x}`, `{y}`, `{item}`, `{seq}`, `{text}` : le travail fait à la main |
+
+`[mill_lift]` mène l'outil au-dessus d'une attache ; sans elle, la coupe s'arrête et reprend derrière
+l'attache. `[rework]` est écrite après l'en-tête du programme qui coupe les attaches et doit arrêter la
+machine, comme le fait `M0`. Sans une ligne qui soit plus qu'un commentaire, ce programme n'existe pas. Il
+va d'une attache à l'autre avec `[mill_end]` et `[mill_start]` : `[mill_end]` doit donc relever l'outil
+au-dessus de tout ce qui maintient les chutes.
+Une variable en capitales écrit sa valeur en capitales, et `{{` est une accolade. Ce pour quoi
+un modèle n'a pas de section est laissé au travail manuel, et le plan le nomme. Un modèle avec un réglage,
+une section ou une variable inconnus, un déplacement sans sa position ou un arc sans son centre est
+refusé. Rien ne vérifie que la machine comprend les lignes : essayez d'abord un nouveau modèle sans pièce.
+
+L'export `cnc_machine` écrit une machine avec ses outils, ses exceptions et son format de programme dans
+un fichier, et `import_cnc_machine` la reprend dans un autre projet. Si le projet a une autre machine du
+même identifiant, elle n'est remplacée qu'avec `replace=true` ; `id=…` garde les deux. Un fichier avec
+des données fausses ou manquantes est refusé. Les réglages que cette version ne connaît pas sont omis et
+nommés dans `unknown`.
+
+`program_name` dit comment les programmes d'une machine sont nommés, pour une commande qui n'accepte que
+des noms courts ou des numéros : `set_cnc_machine program_name="{enclosure_number}{number:3}"` donne
+`1001.nc`. Les variables sont `{project}`, `{revision}`, `{enclosure}`, `{sheet}`, `{enclosure_number}`
+(la place de l'armoire dans le projet) et `{number}` (la place de la tôle dans son armoire, les barres
+de cuivre en dernier) ; `{number:3}` a trois chiffres. En plus, un nom accepte les lettres de A à Z, les
+chiffres, `-` et `_`, et il doit distinguer les armoires et les tôles. Si deux programmes du projet
+avaient quand même le même nom, ou si Windows le réserve, une somme de contrôle est ajoutée et le plan
+le dit. Un numéro change quand une armoire ou une tôle est ajoutée ou supprimée avant lui. Un programme
+Heidenhain porte le même nom à l'intérieur, et un modèle l'a comme `{program}`.
+
+*Espace de montage › Usinage* ouvre l'usinage d'une armoire : chaque face usinée, chaque plan de montage
+et les barres de cuivre avec leur machine, leurs opérations, leur temps et leur programme CNC, et sous
+le tableau ce qui n'est pas fait comme dessiné, avec la raison. La machine d'une face se choisit dans le
+tableau. *Stratégie d'usinage* a les réglages de `machining_strategy`, *Machines et outils* les machines
+avec leurs outils, leurs exceptions, leur format de programme et leurs noms ; une machine modifiée est
+enregistrée avec *Appliquer*, en une seule étape d'annulation. L'icône d'une ligne enregistre son
+programme, *Enregistrer les programmes…* tous dans un fichier ZIP (l'export `cnc_programs`),
+*Enregistrer les faces cochées…* ceux des lignes cochées, *Enregistrer les éléments sélectionnés…* des
+programmes avec seulement les éléments sélectionnés dans l'implantation, et
+*Transmettre comme ordre* les enregistre comme ordre de fabrication.
 
 ## Câblage virtuel et taux de remplissage des goulottes
 
@@ -514,10 +723,27 @@ article ; les rails, goulottes et jeux de barres leur longueur coupée (au mètr
 article vendu au mètre, sinon en pièces de la longueur de l'article). Les articles sans
 poids et les éléments sans article comptent pour 0 kg et sont listés sous la valeur,
 de même qu'une armoire sans article. Le
-poids est recalculé quand un article d'un appareil de l'armoire change. La commande
-`enclosure_weight` donne la même valeur. La visserie, les entretoises des rails, les
-supports de jeux de barres ainsi que les fils et câbles à l'intérieur ne sont pas comptés, et un appareil placé dans plusieurs
-armoires compte entièrement dans chacune.
+poids est recalculé quand un article d'un appareil de l'armoire change. Un appareil placé
+dans plusieurs armoires compte entièrement dans chacune.
+
+Les *barres de cuivre* fabriquées pour l'armoire comptent comme du cuivre (8,93 g/cm³) avec leur
+longueur développée, leur section et leur nombre, sans les trous. Un *câble* compte avec sa
+longueur tracée dans l'armoire, réserve aux extrémités comprise ; un câble qui traverse
+plusieurs armoires juxtaposées, ou qui va dans une salle, compte dans chacune avec sa longueur à cet endroit. Il pèse
+ce qu'indique sa propriété *Poids du câble* (kg/km), sinon ce que pèse son article s'il est
+vendu au mètre. Les conducteurs sont dans le poids du câble et ne sont pas comptés une seconde fois.
+
+Rien n'est estimé. Tant qu'il manque quelque chose de l'armoire dans la valeur, elle porte la mention
+*incomplet*, et les lignes en dessous disent quoi : articles sans poids, éléments sans
+article, câbles sans poids ou sans tracé avec leur désignation, ainsi que le nombre et la longueur
+tracée des fils simples, dont le projet ne connaît pas encore le poids. Il en va de même
+tant que les câbles sont en cours de traçage. Ne sont jamais comptés, ni nommés à cet endroit :
+la visserie, les entretoises des rails, les supports de jeux de barres, les flexibles et les tubes ; ajoutez-les
+avant d'utiliser la valeur pour le levage ou pour la charge d'un plancher.
+
+La commande `enclosure_weight` donne la même valeur avec ses parts ; `complete` vaut false
+quand quelque chose manque. Pour une salle, elle donne ce qui y est monté et posé et nomme
+les armoires qui s'y trouvent, qui ont leur propre poids.
 
 ## Armoires juxtaposées
 
@@ -1460,6 +1686,27 @@ montage ouverts n'en ont pas. Un projet avec des plans de montage est écrit dan
 format de fichier le plus récent, que les versions antérieures ne peuvent pas lire.
 L'exemple *Armoire avec une plaque sur entretoises* montre un relais sur une
 plaque devant la plaque de montage, avec les fils entre les deux niveaux.
+
+## Reprendre d'une armoire semblable
+
+*Armoires semblables* dans les propriétés d'une armoire la compare aux autres armoires du projet et
+liste les dix plus semblables, la meilleure d'abord, avec un pourcentage. Un quart en est la taille de
+l'armoire, le reste ses éléments : un élément compte avec sa taille, sa place sur sa face et son
+article, ou les mots de la description de l'article quand c'en est un autre. Un élément sans
+équivalent ne compte pas.
+
+*Reprendre* donne à l'armoire ce que l'autre a et qui lui manque : plans de montage, surface de la
+plaque de montage, ainsi que la fixation, le plan de perçage, la classe de collision et les réglages de
+goulotte (bloquée, préférée) des éléments qui ont un équivalent. Un plan garde ses distances aux bords
+de la face à laquelle il est parallèle, une séparation ou une barrière celles aux parois, un cadre
+pivotant celle à la porte ; une tôle qui change de taille perd son article. Ce que l'armoire ou
+l'article d'un élément indique reste. Aucun élément n'est ajouté, et un élément garde sa place sur sa
+face, sauf s'il est ancré à un bord qui s'est déplacé. La porte et la juxtaposition restent telles
+quelles.
+
+*À régler à la main* liste ce qui ne tient pas, les tôles auxquelles il faut un article et les
+éléments sans équivalent ; un clic sélectionne les éléments. C'est une seule étape d'annulation.
+Commandes : `similar_enclosures`, `take_over_enclosure`.
 
 ## Séparation interne (IEC 61439-2)
 

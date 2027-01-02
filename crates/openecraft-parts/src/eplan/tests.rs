@@ -310,7 +310,7 @@ fn the_properties_of_a_project_export_record_give_a_part() {
         ("P22014".to_string(), "70".to_string()),
         ("P22145".to_string(), "$(MD_MACROS)\\ACME\\relay.ema".to_string()),
     ]);
-    let part = from_project_properties(&props, &[]).unwrap();
+    let part = from_project_properties(&props, &[], &BUILT_IN).unwrap();
     assert_eq!((part.number.as_str(), part.type_number.as_str(), part.order_number.as_str()), ("ACME.RELAY-1", "RELAY", "REL-1-24DC"));
     assert_eq!((part.manufacturer.as_str(), part.description.as_str()), ("ACME", "Relay 24 V DC"));
     assert_eq!((part.width, part.height, part.depth), (16.0, 80.0, 70.0));
@@ -319,7 +319,7 @@ fn the_properties_of_a_project_export_record_give_a_part() {
     // A record without a part number gives no part.
     let mut no_number = props;
     no_number.remove("P22001");
-    assert!(from_project_properties(&no_number, &[]).is_none());
+    assert!(from_project_properties(&no_number, &[], &BUILT_IN).is_none());
 }
 
 #[test]
@@ -350,7 +350,7 @@ fn an_export_record_and_the_parts_xml_give_the_same_function_templates() {
     ]);
     let from_xml = from_eplan_xml(r#"<r><part P_ARTICLE_PARTNR="ACME.RELAY-1"><variant><functiontemplate connectionDesignation="1&#10;2" connectiondescription="A1&#10;A2" functiondefcategory="200" functiondefgroup="1" functiondefid="1" terminalNr="X1"/><functiontemplate functiondefcategory="1303" functiondefgroup="1" functiondefid="1" pos="1"/></variant></part></r>"#).unwrap().remove(0);
     let record = xml::parse(r#"<O117><P11 P22001="ACME.RELAY-1" P22007="ACME"/><S99x5 A1381="1303" A1382="1" A1383="1"/><S99x5 A1381="200" A1382="1" A1383="1"><P11 P20030="X1" P21000_1="1" P21000_2="2" P21007_2="A2" P21007_1="A1"/></S99x5></O117>"#).unwrap();
-    let from_export = from_project_properties(&props, &function_templates_from_export(&record)).unwrap();
+    let from_export = from_project_properties(&props, &function_templates_from_export(&record), &BUILT_IN).unwrap();
     // Both readers give the same templates: the main function (no connection point)
     // is left out on both sides.
     assert_eq!(from_export.functions, from_xml.functions);
@@ -733,7 +733,7 @@ fn a_manufacturer_is_read_by_name_and_written_by_code() {
     }
     // A part of an EPLAN project export too.
     let props = [("P22001", "SIE.1"), ("P22007", "SIE"), ("P22008", "PXC")].map(|(k, v)| (k.to_string(), v.to_string())).into();
-    assert_eq!(makers(&from_project_properties(&props, &[]).unwrap()), makers(&parts[0]));
+    assert_eq!(makers(&from_project_properties(&props, &[], &BUILT_IN).unwrap()), makers(&parts[0]));
 }
 
 #[test]
@@ -751,4 +751,13 @@ fn the_manufacturers_of_the_database_name_the_imported_parts_and_are_exported_by
     }
     // The built-in table is as it was.
     assert_eq!(from_eplan_xml(&xml("SE")).unwrap()[0].manufacturer, "Schneider Electric");
+}
+
+/// A template of the terminal category is a terminal with its designation; its connection points have no plug.
+#[test]
+fn a_terminal_template_keeps_the_designation_of_the_terminal() {
+    let xml = r#"<r><part P_ARTICLE_PARTNR="ACME.TB-3"><variant><functiontemplate connectionDesignation="1&#10;2" functiondefcategory="100" functiondefgroup="1" functiondefid="1" terminalNr="U1"/><functiontemplate connectionDesignation="1&#10;2" functiondefcategory="100" functiondefgroup="1" functiondefid="1"/></variant></part></r>"#;
+    let part = from_eplan_xml(xml).unwrap().remove(0);
+    let read: Vec<_> = part.functions.iter().map(|f| (f.kind, f.pins.as_str(), f.designation.as_str())).collect();
+    assert_eq!(read, [(FnKind::Terminal, "1 2", "U1"), (FnKind::Terminal, "1 2", "")]);
 }

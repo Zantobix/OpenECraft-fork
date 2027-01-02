@@ -60,6 +60,26 @@ line-ups, rooms of the building with their floor-standing equipment and pipe run
   "devices to place" list with their real dimensions from the parts data (contactor +
   auxiliary block add up in depth, terminal strips are as long as their terminals and
   spares) and snapped onto rails; rotate, delete.
+- Several devices in one go: Ctrl+click or Shift+click chooses them in the list, *Place …
+  devices in a row* takes all it shows (the filter narrows it). One click puts the first one
+  down and each other one beside the one before it: in the direction and with the *Gap* set
+  above the view (`R` turns the direction), past what stands in the way. A row goes along the
+  rail the first one lies on and ends with it; beside a rail it ends with the face, and across
+  its rail it has only one device. Those that find no room stay to be placed with the next
+  click. In a room devices are placed one by one. Command: `place_devices_in_row`.
+- *Placement options* above the view say how a device, a row, an accessory, a rail, a cable duct or a
+  busbar system is placed in a cabinet, and the preview shows what the click does. *Handle*: the
+  point that hangs on the pointer, of a row that of its first device. *Offset*: how far from the
+  point clicked it goes. *Centred*: in the middle of the free space, between its neighbours, else on
+  its rail or face: a device along its rail, a row as a whole, a rail or duct along its length. What
+  does not fit in between goes as without the option. *Count* (accessories, rails, ducts, busbars)
+  repeats it in a direction with a gap, as often as there is room. *Length* (rails, ducts, busbars)
+  takes that of the free space, that of the whole face or mounting plate, or that of the nearest rail
+  or duct that runs the same way: both ends of one beside it, the length of one in line with it.
+  *Drilling pattern* (devices and accessories whose part has further ones) fits it with one of them,
+  in a row every device whose part has it. The options stay set until *Reset*. The
+  commands `place_cabinet_device`, `place_devices_in_row`, `place_accessory` and `place_profile` take
+  the same options.
 - **Handle and mounting point.** An item dragged alone or placed is held by one of its
   points, the *handle* (red): the edges and the middle of the rail clip of a device, the
   corners, edge middles and middle of its back, or the drill holes and handles of its part. `A` takes the next
@@ -251,6 +271,27 @@ line-ups, rooms of the building with their floor-standing equipment and pipe run
   bottom beside it.
 - Jump between a device in the schematic and its place in the panel layout.
 
+## Arrange, pack and fit in
+
+The properties of several selected items align them, space them evenly and **pack** them side by
+side to the left, the right, the top or the bottom, with a gap. The first item of a row stays, the
+others go towards it. Each row is packed for itself, and so are the items of each rail and each
+door leaf. Devices go along with their rail. What is not selected, a cable duct for example, stays
+and is not run over. When an item would leave its rail or the plate or run into something,
+nothing moves and the status line says so.
+
+*Fit in* lengthens or shortens the selected rails, cable ducts and busbars at both ends to the
+nearest cable duct, else to the edge of the plate, the face or the door leaf, with a gap. An end
+that gets longer also stops before a device or another rail in its way. Ducts are fitted before
+rails. What is mounted on a rail stays where it is. *Length* gives all of them one length; their left
+or upper end stays. A rail stays as it is where there is no room, where a duct lies across its
+middle, or where a device on it would be left beyond its end; the status line counts these.
+Constraints hold nothing back: the check reports those that no longer hold.
+
+The command is `arrange_panel_items` with the actions `pack_left`, `pack_right`, `pack_top`,
+`pack_bottom`, `fit`, `fit_left`, `fit_right`, `fit_top`, `fit_bottom` (one end only) and `length`.
+For `fit` and `length` its answer names the items left as they are in `refused`.
+
 ## Dimensions and units
 
 *Layout space › Dimension* draws dimensions on the face shown in the front view, on the
@@ -273,6 +314,18 @@ and the 3D view stay in mm, which is also what is stored.
 
 Commands: `add_panel_dimension`, `edit_panel_dimension`, `delete_panel_dimension`,
 `list_panel_dimensions` and `set_layout_units`.
+
+*Layout space › View › Saved views* keeps views of the 3D view in the project: type a name
+and click *Save view*. A view holds its enclosure, the direction and place it is looked
+from and what *Show* has switched on; a click on its name brings all of that back. With
+the star, *Home* of the view cube goes to this view while its enclosure is shown.
+
+*Show › Section in 3D* cuts the 3D view open at a plane: choose its axis at the bottom of the
+view, drag the slider, and take the *Other side* to see the rest. What is cut shows its inside
+in red. Only what is left is clicked. A saved view keeps the section.
+
+Commands: `save_layout_view`, `set_layout_view`, `delete_layout_view` and
+`list_layout_views`.
 
 ## Collision and boundary checks
 
@@ -303,7 +356,8 @@ in the door, not in front of it on the plate.
 
 A device whose part has further drilling patterns (an EPLAN part's patterns for rear
 connection or turned by 90°) is fitted with one of them under *Drilling pattern* in its
-properties (`pattern` of `set_panel_item`; the item lists the `patterns` of its part):
+properties or when it is placed (`pattern` of `set_panel_item` and of the commands that
+place items; the item lists the `patterns` of its part). Placed again it keeps the pattern:
 its holes and cutouts replace the part's own in the face, with the part's hole size
 where the pattern has none; a device in the door keeps its door cutout when the pattern
 has no cutouts. A pattern its part does not have (anymore) is drilled with the part's
@@ -365,6 +419,23 @@ default holes; **NC export** per enclosure and face as DXF or DWG (outline, one 
 per hole diameter, cutouts, turned or rounded ones as their outline) or CSV (with the
 turn and corner radius of each cutout).
 
+A part without mounting holes, or without a cutout for the door, is drilled by assumption:
+two holes in opposite corners, a cutout of its outline (Ø 22.5 mm for command and signal
+devices). The check *Drilling data* names these items, and `machining_plan` and
+`cnc_program` list them (`assumed`). *Machining* in the properties of an item, switched
+off (`set_panel_item machining=false`), leaves its holes and cutouts out of the drilling
+pattern and the programs, for what is made by hand or is there already (`left_out` lists
+the item). Its screws stay in the bill of materials, the mounting layout still shows its
+holes and cutouts, and the checks still count their distances.
+
+The surface presets the switch: *Made by machine* under *Machining strategy* of the *Machining*
+pane (`machining_strategy by_hand=side_panel,bottom`) has the mounting plate, door, side panel,
+rear wall, roof, bottom, partition, swing frame and barrier, all made by machine at first. The
+item's own switch wins over it, and *As its surface* (`machining_preset=true`) takes the item's
+setting off. The holes of mounting rails and cable ducts are spaced evenly between both ends.
+Counted from one side of the project instead (`horizontal_from=left` or `right`,
+`vertical_from=top` or `bottom`), they keep the full spacing from that end.
+
 A mounting rail is always screwed or riveted (*Fastening* in its properties: tapped
 hole, through hole with nut, rivet nut, blind rivet or weld stud;
 `set_panel_item fastening=rivet`): its fixing points lie in the slots of a perforated
@@ -375,7 +446,10 @@ of every face with its letter, its dimensions from the bottom left corner of the
 (`Mounting holes: Ø6: …`) where the plate takes tapped holes is a *Through hole*. A page *Drilling pattern* of an enclosure
 (*New drilling pattern page*, `add_page kind=drilling enclosure=+CAB1`) draws its faces
 with their holes and cutouts at one scale, dimensioned from that corner, with the kinds
-of holes and cutouts and their counts beside them.
+of holes and cutouts and their counts beside them. The report *Cutout legend* (`cutout_legend`)
+lists the cutouts alone, each with its letter on that page, its shape, its middle from the
+bottom left corner of the face, its width and height before it is turned, its corner radius,
+its turn and the item it is for.
 
 A double door (see [Enclosure door](#enclosure-door)) is drilled leaf by leaf: the
 report, the page and the *NC data* take each leaf as a sheet of its own, dimensioned
@@ -387,6 +461,126 @@ is left to the hand. The configuration for the enclosure maker
 (`export_enclosure_configuration`) lists the leaves (`door_leaves`) and, for everything
 on the door, its leaf and its place across it (`leaf`, `leaf_x`); the import reads them
 back.
+
+A cutout in the panel layout is a rectangle, round, a slotted hole, a hexagon or an octagon (*Shape*
+in its properties). A rectangle may have a *Corner radius*, and every cutout but a round one a
+*Turn* about its middle; a hexagon and an octagon take their size *Across flats*. The mounting
+layout page, the drilling pattern, the NC data and the programs show the shape; the 3D view
+shows the width and height only. The commands are `place_cutout` (by its middle) and
+`set_panel_item` (`shape`, `diameter`, `angle`, `radius`).
+
+*From a drawing…* takes the largest closed outline of a DXF or DWG drawing as the shape: a
+closed polyline, a circle, or lines and arcs that meet. The commands take it as `dxf`, or the
+corners as `outline` (`0,0; 60,0; 60,40; 20,40`, y down). The outline is milled with the
+thickest tool that gets along all of it. Where every tool leaves something in a sharp corner or
+a narrow place, the plan says how much; a cutout no tool gets round is left to the hand.
+
+Turned cutouts and those with rounded corners are milled along their contour, with the
+thickest tool that gets into the corners; a punching machine nibbles them with a round
+punch, or takes the rectangular punch of the size. Where every tool is too thick for the
+corner radius, the plan and the check say which radius the corners get.
+
+A milled cutout comes loose at the end of its cut and can catch the tool. The strategy can keep the
+piece in the sheet with holding tabs: give their width, and the lengths from which an edge gets one,
+two or three (`machining_strategy tab_width=2 one_tab_from=100`). The tool is lifted over each tab,
+which stays as thick as the sheet and has to be removed by hand. A quarter of a circle counts as an
+edge. Where less than three tabs would hold a piece, each of these edges gets one more, so that the
+piece does not tilt. The plan counts the tabs (`tabs`) and names a cutout whose piece they cannot
+hold, because it is too narrow, falls into parts or has tabs on one edge only: it is cut without
+tabs. Programs for punching machines have none, and the CSV list only counts them: a machine that
+reads it has to leave the tabs itself.
+
+With `machining_strategy rework=true` every program that leaves tabs comes with a second one, which cuts
+only these tabs, so that no rest of them has to be filed off (`cnc_program rework=true` shows it).
+**A piece that is still in the sheet comes loose: break out or hold the pieces first.** The program
+stops for that before it starts (`M0`, in Heidenhain `STOP M0`). Leave the sheet clamped in its place
+between the two programs. From tab to tab the tool goes 50 mm above the sheet: nothing that holds a
+piece may be higher or lie where the tabs are. The name ends with `_rework`, or as `rework_suffix`
+says: digits for a control that takes only numbers. The program is made in ISO, in Heidenhain and by a
+template with a section `[rework]`; for other formats there is none, and the plan names it.
+
+For a machine that takes a drawing, the command `nc_dxf_settings` sets how the NC data of the
+sheets is written as DXF and DWG (in the editor: *Plugins › Plugin commands*): the layer and
+the colour of the outline, the holes, the threads, the weld studs and the cutouts
+(`hole_layer`, `hole_color`, …). A layer name may hold `{face}`, `{diameter}` and `{thread}`:
+`HOLE_D{diameter}` makes a layer per diameter. `limit_diameter` decides what is drilled: round
+holes and cutouts up to it are written as holes, larger ones as cutouts, but a tapped hole is
+always a hole. A tapped hole gets its tap drill and its nominal diameter, or only one of them,
+then on the layer of the threads (`thread_circle`). `file_name` takes `{project}`,
+`{enclosure}` and `{face}`; the editor names the files it saves by it too. The exports are
+`nc_dxf`, `nc_dwg` and `nc_csv` (`enclosure`, `face`) and `nc_zip` (`files=dxf`, `dwg` or
+`csv`), which writes every sheet with a hole or a cutout into one ZIP file. Rounded corners of
+cutouts and the ends of slots are arcs in the DXF and DWG.
+
+`nc_zip` and the programs (`cnc_programs`) also take a selection: `faces=door,left` for some
+sheets and `items=-K1,-K2` (tags or ids) for the holes and cutouts of some items only, from one
+enclosure or the whole project. The copper bars are no part of a selection.
+
+A hole without a drill or punch of its size is milled or nibbled, or left to the hand. The
+strategy can take the next smaller or the next bigger tool instead
+(`machining_strategy next_tool=bigger next_limit=0.3`), but not for the tap drill of a thread and
+not for cutouts. The exceptions of a machine say which drill or round punch makes round holes and
+cutouts of a diameter (`set_cnc_machine id=drill_mill_iso exceptions="4.1 T4"`), a tap drill too.
+The plan names every hole made with another size (`other_size` of `machining_plan`
+and of each program in the manufacturing package).
+
+A machine whose control wants something else gets a program format of its own
+(`set_cnc_machine dialect=template template="…"`), which starts with the ISO format as an example. The
+template is a text: settings, then a section of lines for every step. Lines with `#` before the first
+section are comments; in a section every line is written to the program.
+
+| Settings | |
+| --- | --- |
+| `extension` | extension of the files |
+| `decimals` | 2 to 6, 3 by default |
+| `trailing_zeros`, `whole_point`, `plus_sign` | `yes` or `no`: `10.000`, `10.`, `+10` for coordinates |
+| `line_end` | `lf` or `crlf` |
+| `line_numbers`, `line_prefix` | step of the line numbers (0: none) and the text before them |
+
+| Sections | Placeholders |
+| --- | --- |
+| all | `{enclosure}`, `{sheet}`, `{program}`, `{width}`, `{height}`, `{thickness}`, `{depth}` (1 mm below the sheet) |
+| `[header]`, `[rework]`, `[footer]` | |
+| `[tool]`, `[drill_end]`, `[tap_end]`, `[mill_end]` | `{tool}`, `{tool_name}`, `{diameter}`, `{speed}`, `{feed}`, `{plunge}` |
+| `[drill]`, `[drill_next]`, `[punch]`, `[punch_turned]`, `[mill_start]`, `[line]`, `[mill_lift]` | those of `[tool]`, and `{x}`, `{y}`, `{item}`, `{seq}` |
+| `[tap]`, `[tap_next]` | those of `[drill]`, and `{thread}`, `{pitch}`, `{tap_feed}` |
+| `[arc_cw]`, `[arc_ccw]` | those of `[drill]`, and the centre: `{i}`, `{j}` from the start of the arc or `{cx}`, `{cy}` |
+| `[manual]` | `{x}`, `{y}`, `{item}`, `{seq}`, `{text}`: work that is done by hand |
+
+`[mill_lift]` leads the tool over a holding tab; without it the cut ends and starts again behind the tab.
+`[rework]` is written behind the header of the program that cuts the holding tabs and has to stop the
+machine, as `M0` does. Without a line in it that is more than a comment there is no such program. That
+program goes from tab to tab with `[mill_end]` and `[mill_start]`, so `[mill_end]` has to lift the tool
+above all that holds the pieces.
+A placeholder in capitals writes its value in capitals, and `{{` is a brace. What a template has no
+section for is left to the hand, and the plan names it. A template with an unknown setting, section or
+placeholder, a move without its place or an arc without its centre is refused. Nothing checks whether the
+machine understands the lines: try a new template without a workpiece first.
+
+The export `cnc_machine` writes a machine with its tools, exceptions and program format as a file, and
+`import_cnc_machine` takes it into another project. If the project has another machine of the same id,
+it is replaced only with `replace=true`; `id=…` keeps both. A file with wrong or missing data is
+refused. Settings that this version does not know are left out and named in `unknown`.
+
+`program_name` says how the programs of a machine are named, for a control that takes only short names
+or numbers: `set_cnc_machine program_name="{enclosure_number}{number:3}"` makes `1001.nc`. The
+placeholders are `{project}`, `{revision}`, `{enclosure}`, `{sheet}`, `{enclosure_number}` (the place
+of the enclosure in the project) and `{number}` (the place of the sheet in its enclosure, the copper
+bars last); `{number:3}` has three digits. Beside them a name takes letters from A to Z, digits, `-` and
+`_`, and it has to tell enclosures and sheets apart. If two programs of the project would still get the
+same name, or Windows reserves it, a checksum is added and the plan names it. A number changes when an
+enclosure or a sheet before it is added or removed. A Heidenhain program holds the same name inside,
+and a template has it as `{program}`.
+
+*Layout space › Machining* opens the machining of an enclosure: every machined face, mounting plane
+and the copper bars with their machine, operations, time and CNC program, and below the table what is
+not made as drawn, with the reason. The machine of a face is chosen in the table. *Machining strategy*
+has the settings of `machining_strategy`, and *Machines and tools* the machines with their tools,
+exceptions, program format and names; a changed machine is stored with *Apply*, as one undo step. The
+icon of a row saves its program, *Save programs…* all of them in one ZIP file (the export
+`cnc_programs`), *Save ticked faces…* those of the rows that are ticked, *Save selected items…*
+programs with only the items selected in the panel layout, and *Hand off as a job* records all of them
+as a job of the production.
 
 ## Virtual wiring and duct fill levels
 
@@ -452,9 +646,26 @@ accessories and mounting plates count their part; rails, ducts and busbars their
 length (by the metre for a part sold by the metre, otherwise in pieces of the part's
 length). Parts without a weight and items without a part count as 0 kg and are listed
 below the figure, as is an enclosure without a part. The weight is worked out again when a part of a device in the
-enclosure changes. The command `enclosure_weight` gives the same figure. Fastening
-hardware, rail standoffs, busbar holders and the wires and cables inside are not
-counted, and a device placed in several enclosures counts in full in each.
+enclosure changes. A device placed in several enclosures counts in full in each.
+
+The *copper bars* made for the enclosure count as copper (8.93 g/cm³) with their developed
+length, their section and their number, without the holes. A *cable* counts with its
+routed length in the enclosure, the reserve at its ends included; one that runs through
+several enclosures of a line-up, or into a room, counts in each with its length there. It weighs
+what its property *Cable weight* (kg/km) says, otherwise what its part does where that is
+sold by the metre. The cores are in the weight of the cable and not counted again.
+
+Nothing is estimated. While something in the enclosure is missing in the figure it reads
+*incomplete*, and the lines below it say what: parts without a weight, items without a
+part, cables without a weight or a route by their designation, and the number and routed
+length of the single wires, whose weight the project does not know yet. So does the
+figure while the cables are still being routed. Never counted, and not named there, are
+fastening hardware, rail standoffs, busbar holders, hoses and tubes: add them before you
+use the figure for lifting or for the load on a floor.
+
+The command `enclosure_weight` gives the same figure with its shares; `complete` is false
+when something is missing. For a room it gives what is mounted and laid in it and names
+the cabinets standing there, which have a weight of their own.
 
 ## Line-ups
 
@@ -1268,6 +1479,26 @@ none. A project with mounting planes is written in the newest file format, which
 versions before them cannot read. The example
 *Cabinet with a plate on stand-offs* shows a relay on a plate in front of the mounting
 plate with the wires between the two levels.
+
+## Take over from a similar enclosure
+
+*Similar enclosures* in the properties of a cabinet compares it with the other cabinets of the
+project and lists the ten most similar, the best first, with a percentage. A quarter of it is the
+size of the cabinet, the rest its items: an item counts with its size, its place on its face and its
+part, or the words of the part's description where that is another one. An item without a
+counterpart counts nothing.
+
+*Take over* gives the cabinet what the other one has and it lacks: mounting planes, the area of the
+mounting plate, and the fastening, drilling pattern, collision class and duct settings (closed,
+preferred) of the items with a counterpart. A plane keeps its distances to the edges of the face it is
+parallel to, a partition or a barrier those to the walls, a swing frame that to the door; a sheet that
+changes its size loses its part. What the cabinet or the part of an item states stays. No item is added,
+and an item keeps its place on its face unless it is anchored to an edge that moved. The door and the
+line-up stay as they are.
+
+*To be set by hand* lists what does not fit, the sheets that need a part and the items without a
+counterpart; a click selects the items. It is one undo step. Commands: `similar_enclosures`,
+`take_over_enclosure`.
 
 ## Internal separation (IEC 61439-2)
 

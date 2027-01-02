@@ -49,10 +49,12 @@ fn keep_used(sub: &mut Project, prj: &Project) {
     sub.strips.retain(|t, _| tags.contains(t));
     sub.plugs.retain(|t, _| tags.contains(t));
     sub.plc_cards.retain(|t, _| tags.contains(t));
-    // The parts the devices use, a variant with its bases (roadmap 2.22).
+    // The parts the devices and the areas of the terminal strips use, a variant with its bases (roadmap 2.22).
     let mut kept = Vec::new();
-    for r in sub.devices.values().flat_map(|d| &d.parts) {
-        openecraft_parts::variant::push_with_bases(&mut kept, &r.number, &|n| prj.parts.iter().find(|p| p.number == n).cloned());
+    let of_devices = sub.devices.values().flat_map(|d| &d.parts).map(|r| r.number.as_str());
+    let of_areas = sub.pages.iter().flat_map(|p| &p.symbols).map(|s| s.area_part.as_str()).filter(|n| !n.is_empty());
+    for number in of_devices.chain(of_areas) {
+        openecraft_parts::variant::push_with_bases(&mut kept, number, &|n| prj.parts.iter().find(|p| p.number == n).cloned());
     }
     let used: BTreeSet<String> = kept.into_iter().map(|p| p.number).collect();
     sub.parts.retain(|p| used.contains(&p.number));
@@ -67,7 +69,7 @@ fn keep_used(sub: &mut Project, prj: &Project) {
     sub.field = Default::default();
     let ids: BTreeSet<u64> = sub.pages.iter().flat_map(|p| std::iter::once(p.id).chain(crate::options::item_ids(p))).collect();
     for o in &mut sub.model_options.options {
-        o.members.retain(|id| ids.contains(id));
+        o.retain(|id| ids.contains(&id));
     }
     sub.model_options.options.retain(|o| !o.members.is_empty());
 }
@@ -240,10 +242,12 @@ fn insert_whole(prj: &mut Project, sub: &Project, off: &[String], child: Child, 
     // The cores name the symbols by their IDs there too; a row or shield whose id another object has now gets a new one.
     let replaced: BTreeSet<u64> = prj.cables.iter().filter(|x| sub.cable(&x.tag).is_some()).flat_map(|x| x.row_ids()).collect();
     let mut used: BTreeSet<u64> = prj.object_ids().into_iter().filter(|id| !replaced.contains(id)).collect();
-    for c in &sub.cables {
-        let mut c = c.clone();
+    let mut shields: BTreeMap<u64, u64> = BTreeMap::new();
+    for old in &sub.cables {
+        let mut c = old.clone();
         c.remap_connections(renamed);
         c.renew_ids(|id| !used.insert(id), || prj.new_id());
+        shields.extend(old.shields_in(&c));
         match prj.cables.iter_mut().find(|x| x.tag == c.tag) {
             Some(x) => *x = Cable { id: x.id, ..c },
             None => {
@@ -251,6 +255,9 @@ fn insert_whole(prj: &mut Project, sub: &Project, off: &[String], child: Child, 
                 prj.cables.push(Cable { id, ..c });
             }
         }
+    }
+    for pg in prj.pages.iter_mut().skip(at).take(pages_inserted) {
+        pg.map_shields(|id| shields.get(&id).copied().unwrap_or(id));
     }
     prj.migrate_shields();
     for p in &sub.parts {
@@ -271,16 +278,20 @@ fn insert_whole(prj: &mut Project, sub: &Project, off: &[String], child: Child, 
 
     // Option assignments of the inserted pages.
     for o in &mut prj.model_options.options {
-        o.members.retain(|id| !removed_objects.contains(id));
+        o.retain(|id| !removed_objects.contains(&id));
     }
     for so in &sub.model_options.options {
-        let members: BTreeSet<u64> = so.members.iter().filter(|id| inserted_objects.contains(id)).map(|id| moved.get(id).copied().unwrap_or(*id)).collect();
-        if members.is_empty() {
+        let new = |id: u64| inserted_objects.contains(&id).then(|| moved.get(&id).copied().unwrap_or(id));
+        if !so.members.iter().any(|id| new(*id).is_some()) {
             continue;
         }
         match prj.model_options.options.iter_mut().find(|o| o.name == so.name) {
-            Some(o) => o.members.extend(members),
-            None => prj.model_options.options.push(crate::options::ModelOption { active: !off.contains(&so.name), members, ..so.clone() }),
+            Some(o) => o.take_members(so, new),
+            None => {
+                let mut o = crate::options::ModelOption { active: !off.contains(&so.name), members: Default::default(), sections: Default::default(), ..so.clone() };
+                o.take_members(so, new);
+                prj.model_options.options.push(o);
+            }
         }
     }
 

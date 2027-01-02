@@ -20,7 +20,7 @@ Add language	Lägg till språk
 Add marked parts to the parts database ({})	Lägg till markerade artiklar i artikeldatabasen ({})
 Add restricted area	Lägg till spärrat område
 Add to the parts database	Lägg till i artikeldatabasen
-Added or changed by you	Tillagt eller ändrat av dig
+Added or changed	Tillagt eller ändrat
 Adds the macros of the file to the macro library	Lägger till filens makron i makrobiblioteket
 All parts are up to date	Alla artiklar är aktuella
 Already in the parts database	Finns redan i artikeldatabasen
@@ -40,10 +40,10 @@ Compares the local parts with the parts server: newer versions, phase-out, disco
 Connect to a parts server and search.	Anslut till en artikelserver och sök.
 Connected: {} {} – {} parts, revision {}, {}	Ansluten: {} {} – {} artiklar, revision {}, {}
 Connection designations	Förbindelsebeteckningar
+Connection sizes	Anslutningsstorlekar
 Copy report	Kopiera rapporten
 Copy screenshot	Kopiera skärmbilden
 Copy symbols into the part	Kopiera symboler till artikeln
-Corner radius	Hörnradie
 Could not save the screenshot: {}	Skärmbilden kunde inte sparas: {}
 Create from the 3D model	Skapa från 3D-modellen
 Cut-out	Urtag
@@ -55,6 +55,7 @@ Deleted user {}	Användare {} borttagen
 Deleting {}…	Tar bort {}…
 Describe the problem you saw	Beskriv problemet du såg
 Describe what happened before continuing.	Beskriv vad som hände innan du fortsätter.
+Designation of the terminal, which the numbering of the strip can give	Plintens beteckning, som plintradens numrering kan ge
 Disclaimer	Ansvarsfriskrivning
 Door cutouts	Dörrurtag
 Downloaded {} ({} bytes)	{} nedladdad ({} byte)
@@ -77,8 +78,8 @@ Function type {}	Funktionstyp {}
 Functions the part provides. Used for device selection, the contact image (reserve contacts), the project check and to assign connection designations. Designations are listed in symbol connection order, separated by blanks.	Funktioner som artikeln tillhandahåller. Används för apparatval, kontaktbilden (reservkontakter), projektkontrollen och för att tilldela anslutningsbeteckningar. Beteckningarna anges i symbolens anslutningsordning, åtskilda med blanksteg.
 Further prices	Fler priser
 Generate from function template	Generera från funktionsmall
-Group by	Gruppera efter
 Hides this form and takes a screenshot of the window as it is now	Döljer formuläret och tar en skärmbild av fönstret som det ser ut nu
+How far a conductor is stripped for the clamp (0: not known)	Hur långt en ledare avisoleras för klämstället (0: okänt)
 Identifying letter of devices using this part (K, Q, S …)	Kodbokstav för apparater som använder den här artikeln (K, Q, S …)
 Import LDT / IES…	Importera LDT / IES…
 Import PNG / JPG…	Importera PNG / JPG…
@@ -94,6 +95,7 @@ Isometric view, everything shown	Isometrisk vy, allt visas
 It connects only to the parts server you name, which receives your requests, your sign-in and the parts you save. Its operator has a privacy notice of their own.	Den ansluter endast till den artikelserver du anger, som tar emot dina förfrågningar, din inloggning och de artiklar du sparar. Dess operatör har ett eget integritetsmeddelande.
 It only works attached to one of the parts it fits; the project check reports it on a device without such a part	Det fungerar bara monterat på en av de artiklar det passar till; projektkontrollen rapporterar det på en enhet utan en sådan artikel
 Largest conductor the clamp takes (0: not known)	Största ledare som klämman tar (0: okänt)
+Least and greatest tightening torque of the screw of the clamp (0: not known)	Minsta och största åtdragningsmoment för klämställets skruv (0: okänt)
 Light distribution (LDT, IES)	Ljusfördelning (LDT, IES)
 Links of the catalog {}	Länkar i katalogen {}
 Loaded the library {}	Biblioteket {} har lästs in
@@ -161,8 +163,10 @@ Save screenshot…	Spara skärmbilden…
 Save the file	Spara filen
 Saved part {}	Artikel {} sparad
 Saved the library {}	Biblioteket {} har sparats
+Saved the manufacturers	Tillverkarna har sparats
 Saves the sign-in securely for this user of the computer; OpenECraft, the command line and MCP use it. Signing out removes it.	Sparar inloggningen säkert för den här användaren av datorn; OpenECraft, kommandoraden och MCP använder den. Utloggning tar bort den.
 Saving favorites…	Sparar favoriter…
+Saving the manufacturers…	Sparar tillverkarna…
 Saving {}…	Sparar {}…
 Scale to the width of the part	Skala till artikelns bredd
 Scale ×	Skala ×
@@ -182,6 +186,7 @@ Smallest conductor the clamp takes (0: not known)	Minsta ledare som klämman tar
 Stands on the floor of a room	Står på golvet i ett rum
 Stands on the floor of a room, like pumps, tanks and compressors	Står på golvet i ett rum, som pumpar, tankar och kompressorer
 Steps to reproduce (optional)	Steg för att återskapa (valfritt)
+Stripping length	Avisoleringslängd
 Successor {}	Efterföljare {}
 Symbol variants	Symbolvarianter
 Symbols already placed stay as they are; another import of the part does not bring the variant back	Redan placerade symboler förblir som de är; en ny import av artikeln tar inte tillbaka varianten

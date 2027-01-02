@@ -111,7 +111,7 @@ fn header(prj: &Project) -> Project {
     let Project {
         format, info, pages: _, sections: _, parts, import_sources: _, foreign_keys: _, devices: _, layout: _, cables: _, wire_numbering, device_tags, numbering: _, potentials, wire_defaults, connection_classes, wire_colors, wire_settings,
         strips: _, plugs: _, plc_cards: _, plc: _, revisions: _, harnesses: _, symbols, forms, report_blocks, configuration, template, marking, fluid, pct_loops: _, languages,
-        wiring_marks: _, mounting_marks: _, preplanning: _, structures, page_templates, page_types, scripts, numbering_schemes, comparison_schemes, collected_files, component_classes, record_kinds, records: _, layers, line_types, default_layers, plot_table, workflow, baselines: _, review: _, inspection: _,
+        wiring_marks: _, mounting_marks: _, preplanning: _, structures, page_templates, page_types, scripts, numbering_schemes, comparison_schemes, scheme_bundles, member_numberings, collected_files, monitored_parts, component_classes, macro_update_schemes, bill_numbers: _, record_kinds, records: _, layers, line_types, default_layers, plot_table, workflow, baselines: _, review: _, inspection: _,
         electrical, grid, property_db, accept_properties_from_macros, field: _, subprojects: _, model_options, xref, check_settings, revision_marking, protection: _, integration, clients, names: _,
         stored_names: _, library_ids, standards, property_rows, simulation: _, next_id, client, id_floor, symbol_cache: _, function_places: _, extra,
     } = prj;
@@ -141,9 +141,13 @@ fn header(prj: &Project) -> Project {
         scripts: scripts.clone(),
         numbering_schemes: numbering_schemes.clone(),
         comparison_schemes: comparison_schemes.clone(),
+        scheme_bundles: scheme_bundles.clone(),
+        member_numberings: member_numberings.clone(),
         // The properties and the parts that come along may link to them.
         collected_files: collected_files.clone(),
+        monitored_parts: monitored_parts.clone(),
         component_classes: component_classes.clone(),
+        macro_update_schemes: macro_update_schemes.clone(),
         record_kinds: record_kinds.clone(),
         layers: layers.clone(),
         line_types: line_types.clone(),
@@ -221,11 +225,13 @@ pub struct Written {
     /// The links beside the project of a folder that did not come along
     /// ([`crate::store::layout::left_out_text`]).
     pub left_out: Vec<String>,
+    /// What became of the changes only the journal of the original held ([`projects::Read::notes`]).
+    pub notes: Vec<String>,
 }
 
 /// Copies the project of the file, folder or archive `src` with `scope` into the folder
 /// `to`, stored as the original is ([`write_copy`]). The project is only read: a session
-/// of the process that has it open keeps the files it read ([`projects::peek_path`]). An
+/// of the process that has it open keeps the files it read ([`projects::peek`]). An
 /// archive is read once. `reports` gives the reports of the project read (its own
 /// report definitions among them).
 pub fn copy_into(src: &Path, to: &Path, scope: Scope, name: Option<&str>, archive: &archive::ArchiveOptions, reports: &dyn Fn(&Project) -> Vec<archive::Report>) -> Result<Written, String> {
@@ -235,8 +241,24 @@ pub fn copy_into(src: &Path, to: &Path, scope: Scope, name: Option<&str>, archiv
         let original = Original { path: src, archive: archive::is_archive(&bytes).then_some(bytes.as_slice()) };
         return write_copy(copy(&prj, scope), &original, scope, to, name, archive, &reports(&prj));
     }
-    let (prj, _, _) = projects::peek_path(src)?;
-    write_copy(copy(&prj, scope), &Original { path: src, archive: None }, scope, to, name, archive, &reports(&prj))
+    let projects::Read { project: prj, notes, .. } = projects::peek(src)?;
+    let written = write_copy(copy(&prj, scope), &Original { path: src, archive: None }, scope, to, name, archive, &reports(&prj))?;
+    Ok(Written { notes, ..written })
+}
+
+/// The archive of what `scope` takes of `prj`: for a part of it that of a project of its own ([`copy`]), named in the
+/// manifest. `whole` gives the archive of the entire project, for a project folder with the files beside it.
+pub fn archive_scoped(prj: &Project, scope: Scope, opts: &archive::ArchiveOptions, reports: Vec<archive::Report>, whole: impl FnOnce(&archive::ArchiveOptions, Vec<archive::Report>) -> Result<Vec<u8>, String>) -> Result<Vec<u8>, String> {
+    if scope == Scope::Full {
+        return whole(opts, reports);
+    }
+    let opts = archive::ArchiveOptions { scope: scope.key().into(), ..opts.clone() };
+    let part = copy(prj, scope);
+    let inner = archive::ArchiveOptions { pdf: None, ..opts.clone() };
+    match crate::store::layout::archive_copy(&part, &whole(&inner, Vec::new())?, false, &opts, reports.clone()) {
+        Some(out) => out,
+        None => archive::archive_with(&part, &opts, reports),
+    }
 }
 
 fn is_archive_file(path: &Path) -> bool {
@@ -305,7 +327,7 @@ pub fn write_at(copy: &Project, original: Option<&Original>, scope: Scope, path:
     if let Some(bytes) = folder_archive {
         let bytes = bytes?;
         archive::write_file(&path, &bytes)?;
-        return Ok(Written { path, left_out: Vec::new() });
+        return Ok(Written { path, ..Written::default() });
     }
     projects::write_new(&path, copy, &opts, &reports)?;
     // A project never saved has no folder yet.
@@ -314,7 +336,7 @@ pub fn write_at(copy: &Project, original: Option<&Original>, scope: Scope, path:
         Some(from) if layout::is_manifest(&path) => layout::copy_beside_project(from, &path, history)?,
         _ => Vec::new(),
     };
-    Ok(Written { path, left_out })
+    Ok(Written { path, left_out, notes: Vec::new() })
 }
 
 #[cfg(test)]
