@@ -405,3 +405,36 @@ fn a_drawing_tool_shows_what_it_draws_next_with_nothing_chosen() {
     assert!(shown(openecraft_panes::app::symbol_editor::SymTool::Line));
     assert!(!shown(openecraft_panes::app::symbol_editor::SymTool::Select));
 }
+
+/// Upstream #2906 ("Fix symbol editor canvas drift") carried over to the family editor: without zoom or pan the
+/// drawing area stays where it is, frame after frame, at every display scale, also while the pointer moves over it.
+#[test]
+fn the_drawing_area_stays_in_place_without_navigation() {
+    for pixels_per_point in [1.0, 1.25, 1.5, 2.0] {
+        for moving_pointer in [false, true] {
+            let ctx = egui::Context::default();
+            ctx.set_pixels_per_point(pixels_per_point);
+            let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+            app.symed.doc = Doc::Family("socket.schuko".into());
+            (app.symed.row, app.symed.view) = (Row::Base, View::Schematic);
+            let mut areas = Vec::new();
+            for frame in 0..40 {
+                let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1400.0, 1000.0))), time: Some(f64::from(frame) / 60.0), ..Default::default() };
+                if moving_pointer && frame > 2 {
+                    let at = areas.last().map_or(egui::pos2(700.0, 500.0), |a: &egui::Rect| a.center());
+                    input.events.push(egui::Event::PointerMoved(at + vec2((frame % 7) as f32 * 5.0, (frame % 5) as f32 * 5.0)));
+                }
+                let pan = app.symed.pan;
+                ctx.run_ui(input, |ui| app.symbol_editor_body(ui)).drop_without_applying_deltas();
+                let area = ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(CANVAS_RECT))).expect("the drawing area is drawn");
+                if frame > 2 {
+                    assert_eq!(app.symed.pan, pan, "scale {pixels_per_point}, moving pointer {moving_pointer}: panned in frame {frame}");
+                    areas.push(area);
+                }
+            }
+            for area in &areas[1..] {
+                assert!((area.min - areas[0].min).length() < 0.1 && (area.max - areas[0].max).length() < 0.1, "scale {pixels_per_point}, moving pointer {moving_pointer}: {:?} -> {area:?}", areas[0]);
+            }
+        }
+    }
+}
