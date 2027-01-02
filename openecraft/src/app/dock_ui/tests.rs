@@ -980,9 +980,14 @@ fn floating_pane_uses_left_top_pivot_and_converts_legacy_right_top_state() {
 }
 
 #[test]
-fn double_clicking_floating_title_bar_docks_pane_and_symbol_editor_opens_docked() {
+fn double_clicking_floating_title_bar_docks_pane_and_full_page_editors_open_docked() {
     let (ctx, mut app) = app(openecraft_core::sample::demo_project());
-    let editor = Pane::Tool(ToolPane::SymbolEditor);
+    // The symbol (family) editor takes the whole window instead: never docked, never floating.
+    let symbols = Pane::Tool(ToolPane::SymbolEditor);
+    app.show_pane(symbols);
+    assert!(app.symed.open && !app.floating.contains(&symbols) && crate::dock::find(&app.dock, symbols).is_none());
+    app.symed.open = false;
+    let editor = Pane::Tool(ToolPane::Forms);
 
     // Full-page editors open docked by default and auto-hide schematic side panels.
     app.show_pane(editor);
@@ -1020,7 +1025,7 @@ fn double_clicking_floating_title_bar_docks_pane_and_symbol_editor_opens_docked(
 #[test]
 fn a_double_click_on_what_lies_over_a_title_bar_docks_nothing() {
     let (ctx, mut app) = app(openecraft_core::sample::demo_project());
-    let editor = Pane::Tool(ToolPane::SymbolEditor);
+    let editor = Pane::Tool(ToolPane::Forms);
     app.pane_request(PaneRequest::Float(editor), None);
     assert!(app.floating.contains(&editor));
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0));
